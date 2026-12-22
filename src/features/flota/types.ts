@@ -35,4 +35,4 @@ export interface VehiculoEnVivo {
   ts: string
 }
 
-export type EstadoConexion = 'conectando' | 'conectado' | 'reconectando'
+export type EstadoConexion = 'conectando' | 'conectado' | 'reconectando' | 'esperando'

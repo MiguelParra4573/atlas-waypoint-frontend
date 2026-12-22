@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { fetchEventSource } from '@microsoft/fetch-event-source'
 import { useSessionStore } from '../auth/sessionStore'
 import { API_URL } from '../../shared/api/config'
+import { leerRetryAfter } from '../../shared/api/problem'
 import { refreshAccessToken } from '../../shared/api/http'
 import { aplicarEventoNombrado } from './eventosCache'
 import { useFlotaStore } from './flotaStore'
@@ -11,6 +12,13 @@ const ESPERA_MS = 2000
 
 class StreamNoAutorizado extends Error {}
 class StreamCerrado extends Error {}
+class StreamLimitado extends Error {
+  readonly esperaMs: number | null
+  constructor(esperaMs: number | null) {
+    super('Stream: HTTP 429')
+    this.esperaMs = esperaMs
+  }
+}
 
 function esperar(ms: number, senal: AbortSignal): Promise<void> {
   return new Promise((resolver) => {
@@ -49,6 +57,10 @@ export async function mantenerStream(
         headers,
         onopen: async (respuesta) => {
           if (respuesta.status === 401) throw new StreamNoAutorizado()
+          if (respuesta.status === 429) {
+            const s = leerRetryAfter(respuesta.headers)
+            throw new StreamLimitado(s === null ? null : s * 1000)
+          }
           if (!respuesta.ok) throw new Error(`Stream: HTTP ${respuesta.status}`)
           setConexion('conectado')
         },
@@ -72,7 +84,7 @@ export async function mantenerStream(
       })
     } catch (error) {
       if (senal.aborted) return
-      setConexion('reconectando')
+      setConexion(error instanceof StreamLimitado ? 'esperando' : 'reconectando')
       if (error instanceof StreamNoAutorizado || error instanceof StreamCerrado) {
         try {
           // oxlint-disable-next-line no-await-in-loop
@@ -84,7 +96,7 @@ export async function mantenerStream(
         }
       } else {
         // oxlint-disable-next-line no-await-in-loop
-        await esperar(espera, senal)
+        await esperar(error instanceof StreamLimitado ? (error.esperaMs ?? espera) : espera, senal)
       }
     }
   }
