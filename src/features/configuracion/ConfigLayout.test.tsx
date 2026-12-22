@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -5,8 +6,17 @@ import { routes } from '../../app/routes'
 import { useSessionStore } from '../auth/sessionStore'
 import { fetchMock, jwtDePrueba } from '../auth/testing'
 
+// Leaflet necesita un navegador de verdad; las pruebas de la pantalla de geocercas cubren el mapa.
+vi.mock('./geocercas/GeocercasMapa', () => ({ GeocercasMapa: () => null }))
+
 function abrir(ruta: string) {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />)
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />
+    </QueryClientProvider>,
+  )
 }
 
 function iniciarSesion(permisos: string[], rol = 'ADMIN') {
