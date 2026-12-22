@@ -14,13 +14,22 @@ export interface ProblemDetail {
 export class ApiError extends Error {
   readonly status: number
   readonly problem: ProblemDetail | null
+  /** Segundos de la cabecera `Retry-After` (429), si venía. */
+  readonly retryAfterS: number | null
 
-  constructor(status: number, problem: ProblemDetail | null) {
+  constructor(status: number, problem: ProblemDetail | null, retryAfterS: number | null = null) {
     super(problem?.detail ?? problem?.title ?? `Error HTTP ${status}`)
     this.name = 'ApiError'
     this.status = status
     this.problem = problem
+    this.retryAfterS = retryAfterS
   }
+}
+
+/** Segundos de `Retry-After` (formato numérico); `null` si falta o no es válido. */
+export function leerRetryAfter(cabeceras: Headers): number | null {
+  const n = Number(cabeceras.get('Retry-After'))
+  return Number.isFinite(n) && n > 0 ? Math.ceil(n) : null
 }
 
 export function esApiError(error: unknown): error is ApiError {

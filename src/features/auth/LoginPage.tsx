@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { Marca } from '../../shared/ui/Marca'
-import { login, mensajeDeLogin } from './authService'
+import { esApiError } from '../../shared/api/problem'
+import { login, mensajeDeEspera, mensajeDeLogin } from './authService'
 import './login.css'
 import { useSessionStore } from './sessionStore'
 
@@ -20,6 +21,13 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const [espera, setEspera] = useState(0)
+
+  useEffect(() => {
+    if (espera <= 0) return
+    const t = setTimeout(() => setEspera((s) => s - 1), 1000)
+    return () => clearTimeout(t)
+  }, [espera])
 
   if (status === 'authenticated') return <Navigate to={destino} replace />
 
@@ -32,6 +40,7 @@ export function LoginPage() {
       void navigate(destino, { replace: true, state: null })
     } catch (e) {
       setError(mensajeDeLogin(e))
+      if (esApiError(e) && e.status === 429 && e.retryAfterS !== null) setEspera(e.retryAfterS)
       setEnviando(false)
     }
   }
@@ -82,12 +91,16 @@ export function LoginPage() {
               {aviso}
             </p>
           )}
-          {error && (
+          {(error || espera > 0) && (
             <p role="alert" className="login__error">
-              {error}
+              {espera > 0 ? mensajeDeEspera(espera) : error}
             </p>
           )}
-          <button type="submit" className="a-btn a-btn--primary a-btn--block" disabled={enviando}>
+          <button
+            type="submit"
+            className="a-btn a-btn--primary a-btn--block"
+            disabled={enviando || espera > 0}
+          >
             {enviando ? 'Ingresando…' : 'Ingresar'}
           </button>
         </form>

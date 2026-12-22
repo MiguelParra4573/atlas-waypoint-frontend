@@ -129,6 +129,12 @@ function Recorrido({ id }: { id: string }) {
       {track.data && (
         <>
           {track.data.points.length === 0 && <p className="muted">Sin telemetría en el rango.</p>}
+          {track.data.truncated && (
+            <p role="status" className="muted">
+              Recorrido simplificado: {track.data.points.length} de {track.data.originalPoints}{' '}
+              puntos
+            </p>
+          )}
           <div className="ficha__mapa">
             <TrackMap points={track.data.points} />
           </div>

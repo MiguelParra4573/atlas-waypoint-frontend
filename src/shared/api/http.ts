@@ -1,5 +1,5 @@
 import { API_URL } from './config'
-import { ApiError, leerProblema } from './problem'
+import { ApiError, leerProblema, leerRetryAfter } from './problem'
 
 /** Respuesta de `POST /auth/login` y `POST /auth/refresh`. */
 export interface AccessTokenResponse {
@@ -72,7 +72,12 @@ async function enviar(
 }
 
 async function leerCuerpo<T>(respuesta: Response): Promise<T> {
-  if (!respuesta.ok) throw new ApiError(respuesta.status, await leerProblema(respuesta))
+  if (!respuesta.ok)
+    throw new ApiError(
+      respuesta.status,
+      await leerProblema(respuesta),
+      leerRetryAfter(respuesta.headers),
+    )
   if (respuesta.status === 204 || respuesta.headers.get('Content-Length') === '0') {
     return undefined as T
   }

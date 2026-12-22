@@ -113,4 +113,29 @@ describe('restoreSession', () => {
     expect(useSessionStore.getState().status).toBe('anonymous')
     expect(fetchMock).toHaveBeenCalledOnce()
   })
+
+  it('ante un 429 cuenta regresiva desde Retry-After y deshabilita el botón', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      fetchMock.mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: 429, code: 'RATE_LIMITED' }), {
+          status: 429,
+          headers: { 'Content-Type': 'application/problem+json', 'Retry-After': '3' },
+        }),
+      )
+      pantalla()
+      rellenar('ana@waypoint.test', 'x')
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Demasiados intentos. Prueba de nuevo en 3 s',
+      )
+      expect(screen.getByRole('button', { name: 'Ingresar' })).toBeDisabled()
+      await vi.advanceTimersByTimeAsync(1000)
+      await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('en 2 s'))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Ingresar' })).toBeEnabled(), {
+        timeout: 4000,
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
