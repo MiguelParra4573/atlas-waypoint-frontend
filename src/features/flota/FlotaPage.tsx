@@ -88,7 +88,7 @@ export function FlotaPage() {
         <div className="torre__mapa">
           <FlotaMapa vehiculos={lista} ahora={ahora} onSeleccionar={verVehiculo} />
           <p className="torre__lugar">
-            <strong>Bogotá</strong> {todos.length} vehículos con posición
+            <strong>Quito</strong> {todos.length} vehículos con posición
           </p>
           <LeyendaMapa conteos={conteos} sinSenal={todos.length - conSenal} />
         </div>

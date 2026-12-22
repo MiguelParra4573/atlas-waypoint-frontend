@@ -1,0 +1,479 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSessionStore } from '../../auth/sessionStore'
+import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
+import { ToastProvider } from '../../../shared/ui/Toast'
+import { SeccionContext } from '../seccionActual'
+import type { Vertice } from './editorPoligono'
+import { GeocercasPage } from './GeocercasPage'
+
+interface PropsMapa {
+  geocercas: { id: string }[]
+  dibujando: boolean
+  vertices: Vertice[]
+  cerrado: boolean
+  onClicMapa: (v: Vertice) => void
+  onMoverVertice: (i: number, v: Vertice) => void
+  onEliminarVertice: (i: number) => void
+}
+
+// Leaflet necesita un navegador de verdad: el mapa se sustituye por botones que disparan lo mismo.
+vi.mock('./GeocercasMapa', () => ({
+  GeocercasMapa: (p: PropsMapa) => (
+    <div data-testid="mapa">
+      <p>{p.geocercas.length} polígonos</p>
+      <p>{p.dibujando ? `${p.vertices.length} vértices` : 'sin borrador'}</p>
+      <p>{p.cerrado ? 'cerrado' : 'abierto'}</p>
+      <button type="button" onClick={() => p.onClicMapa({ lat: -0.1, lon: -78.1 })}>
+        Clic A
+      </button>
+      <button type="button" onClick={() => p.onClicMapa({ lat: -0.2, lon: -78.2 })}>
+        Clic B
+      </button>
+      <button type="button" onClick={() => p.onClicMapa({ lat: -0.3, lon: -78.1 })}>
+        Clic C
+      </button>
+      <button type="button" onClick={() => p.onMoverVertice(0, { lat: -0.5, lon: -78.5 })}>
+        Mover primer vértice
+      </button>
+      <button type="button" onClick={() => p.onEliminarVertice(0)}>
+        Quitar primer vértice
+      </button>
+    </div>
+  ),
+}))
+
+const ORIENTE = {
+  id: 'g1',
+  name: 'Zona Oriente',
+  polygon: [
+    { lat: -0.1, lon: -78.4 },
+    { lat: -0.2, lon: -78.4 },
+    { lat: -0.2, lon: -78.3 },
+  ],
+  speedLimitKmh: 40,
+  active: true,
+  fleetWide: false,
+  createdAt: '2026-12-01T10:00:00Z',
+}
+const CENTRO = {
+  ...ORIENTE,
+  id: 'g2',
+  name: 'Centro histórico',
+  speedLimitKmh: null,
+  active: false,
+  fleetWide: true,
+}
+const VEHICULOS = [
+  { id: 'v1', plate: 'PBA-1234', type: 'TRUCK', status: 'ACTIVE' },
+  { id: 'v2', plate: 'PCD-5678', type: 'VAN', status: 'IDLE' },
+  { id: 'v3', plate: 'PBA-9999', type: 'VAN', status: 'IDLE' },
+]
+
+type Ruta = (url: string, init: RequestInit | undefined) => Response | undefined
+
+function simular(...rutas: Ruta[]) {
+  fetchMock.mockImplementation((entrada, init) => {
+    const url = String(entrada)
+    for (const ruta of rutas) {
+      const respuesta = ruta(url, init)
+      if (respuesta) return Promise.resolve(respuesta)
+    }
+    return Promise.resolve(respuestaJson({ detail: `sin ruta ${url}` }, 404))
+  })
+}
+
+const pagina = (items: unknown[]) =>
+  respuestaJson({ items, page: 0, size: 200, total: items.length })
+
+const listado: Ruta = (url, init) =>
+  url.includes('/geofences?') && (init?.method ?? 'GET') === 'GET'
+    ? pagina([ORIENTE, CENTRO])
+    : undefined
+const vehiculos: Ruta = (url) => (url.includes('/vehicles?') ? pagina(VEHICULOS) : undefined)
+
+function llamadas(metodo: string, trozo: string) {
+  return fetchMock.mock.calls.filter(
+    ([url, init]) => String(url).includes(trozo) && (init?.method ?? 'GET') === metodo,
+  )
+}
+
+function cuerpo(metodo: string, trozo: string): unknown {
+  const init = llamadas(metodo, trozo)[0]?.[1]
+  return JSON.parse(String(init?.body))
+}
+
+function abrir(permisos = ['GESTIONAR_GEOCERCAS', 'GESTIONAR_FLOTA']) {
+  useSessionStore.getState().setAccessToken(jwtDePrueba(permisos, 'ADMIN'))
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ToastProvider>
+        <SeccionContext
+          value={{ etiqueta: 'Geocercas', grupo: 'Zonas', permiso: 'GESTIONAR_GEOCERCAS' }}
+        >
+          <GeocercasPage />
+        </SeccionContext>
+      </ToastProvider>
+    </QueryClientProvider>,
+  )
+}
+
+const clic = (nombre: string | RegExp) =>
+  fireEvent.click(screen.getByRole('button', { name: nombre }))
+
+async function seleccionarOriente() {
+  fireEvent.click(await screen.findByRole('row', { name: /Zona Oriente/ }))
+  return screen.getByRole('region', { name: 'Detalle de Zona Oriente' })
+}
+
+function dibujarTriangulo() {
+  clic('Nueva geocerca')
+  clic('Clic A')
+  clic('Clic B')
+  clic('Clic C')
+  clic('Cerrar polígono')
+}
+
+describe('GeocercasPage', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock)
+    simular(listado, vehiculos)
+  })
+  afterEach(() => {
+    fetchMock.mockReset()
+    vi.unstubAllGlobals()
+    useSessionStore.getState().clear()
+  })
+
+  it('lista las geocercas con límite y estado y las pinta en el mapa', async () => {
+    abrir()
+
+    const fila = await screen.findByRole('row', { name: /Zona Oriente/ })
+    expect(within(fila).getByText('40 km/h')).toBeInTheDocument()
+    expect(within(fila).getByText('Activa')).toBeInTheDocument()
+    const inactiva = screen.getByRole('row', { name: /Centro histórico/ })
+    expect(within(inactiva).getByText('Global')).toBeInTheDocument()
+    expect(within(inactiva).getByText('Inactiva')).toBeInTheDocument()
+    expect(screen.getByText('2 polígonos')).toBeInTheDocument()
+  })
+
+  it('avisa si no se pueden cargar', async () => {
+    simular()
+
+    abrir()
+
+    expect(await screen.findByText('No se pudieron cargar las geocercas.')).toBeInTheDocument()
+  })
+
+  it('crea una geocerca con los vértices en el orden de los clics', async () => {
+    simular(
+      (url, init) =>
+        url.endsWith('/geofences') && init?.method === 'POST'
+          ? respuestaJson({ ...ORIENTE, id: 'g3', name: 'Zona nueva' }, 201)
+          : undefined,
+      listado,
+    )
+    abrir()
+    await screen.findByRole('row', { name: /Zona Oriente/ })
+
+    dibujarTriangulo()
+    fireEvent.click(screen.getByRole('button', { name: 'Mover primer vértice' }))
+    clic('Guardar geocerca')
+    fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: ' Zona nueva ' } })
+    fireEvent.change(screen.getByLabelText(/Límite/), { target: { value: '60' } })
+    fireEvent.click(screen.getByLabelText('Aplica a toda la flota'))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(llamadas('POST', '/geofences')).toHaveLength(1))
+    expect(cuerpo('POST', '/geofences')).toEqual({
+      name: 'Zona nueva',
+      polygon: [
+        { lat: -0.5, lon: -78.5 },
+        { lat: -0.2, lon: -78.2 },
+        { lat: -0.3, lon: -78.1 },
+      ],
+      speedLimitKmh: 60,
+      fleetWide: true,
+    })
+    expect(await screen.findByText('Geocerca creada.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('sin borrador')).toBeInTheDocument()
+  })
+
+  it('no deja guardar un polígono con menos de tres vértices ni sin cerrar', async () => {
+    abrir()
+    await screen.findByRole('row', { name: /Zona Oriente/ })
+
+    clic('Nueva geocerca')
+    clic('Clic A')
+    clic('Clic B')
+    expect(screen.getByRole('button', { name: 'Cerrar polígono' })).toBeDisabled()
+    clic('Guardar geocerca')
+    expect(screen.getByRole('alert')).toHaveTextContent('al menos 3 vértices')
+
+    clic('Clic C')
+    clic('Guardar geocerca')
+    expect(screen.getByRole('alert')).toHaveTextContent('Cierra el polígono')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('deshacer y quitar vértices reabren el polígono; cancelar descarta el borrador', async () => {
+    abrir()
+    await screen.findByRole('row', { name: /Zona Oriente/ })
+
+    dibujarTriangulo()
+    expect(screen.getByText('cerrado')).toBeInTheDocument()
+    clic('Quitar primer vértice')
+    expect(screen.getByText('2 vértices')).toBeInTheDocument()
+    expect(screen.getByText('abierto')).toBeInTheDocument()
+    clic('Deshacer último')
+    expect(screen.getByText('1 vértices')).toBeInTheDocument()
+    clic('Cancelar')
+
+    expect(screen.getByText('sin borrador')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nueva geocerca' })).toBeEnabled()
+  })
+
+  it('edita una geocerca existente: carga sus vértices y envía el polígono y el límite', async () => {
+    simular(
+      (url, init) =>
+        url.endsWith('/geofences/g1') && init?.method === 'PUT'
+          ? respuestaJson({ ...ORIENTE, speedLimitKmh: 55 })
+          : undefined,
+      listado,
+    )
+    abrir()
+    const detalle = await seleccionarOriente()
+
+    fireEvent.click(within(detalle).getByRole('button', { name: 'Editar' }))
+    expect(screen.getByText('3 vértices')).toBeInTheDocument()
+    clic('Mover primer vértice')
+    clic('Guardar cambios')
+
+    expect(screen.getByRole('dialog', { name: 'Editar Zona Oriente' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/Nombre/)).toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Aplica a toda la flota')).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(/Límite/), { target: { value: '55' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(llamadas('PUT', '/geofences/g1')).toHaveLength(1))
+    expect(cuerpo('PUT', '/geofences/g1')).toEqual({
+      polygon: [
+        { lat: -0.5, lon: -78.5 },
+        { lat: -0.2, lon: -78.4 },
+        { lat: -0.2, lon: -78.3 },
+      ],
+      speedLimitKmh: 55,
+    })
+    expect(await screen.findByText('Geocerca actualizada.')).toBeInTheDocument()
+  })
+
+  it('un límite vacío al editar se envía como null', async () => {
+    simular(
+      (url, init) =>
+        url.endsWith('/geofences/g1') && init?.method === 'PUT'
+          ? respuestaJson({ ...ORIENTE, speedLimitKmh: null })
+          : undefined,
+      listado,
+    )
+    abrir()
+    const detalle = await seleccionarOriente()
+
+    fireEvent.click(within(detalle).getByRole('button', { name: 'Editar' }))
+    clic('Guardar cambios')
+    fireEvent.change(screen.getByLabelText(/Límite/), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(llamadas('PUT', '/geofences/g1')).toHaveLength(1))
+    expect(cuerpo('PUT', '/geofences/g1')).toMatchObject({ speedLimitKmh: null })
+  })
+
+  it('muestra el 422 del backend bajo el campo y conserva el panel abierto', async () => {
+    simular(
+      (url, init) =>
+        url.endsWith('/geofences') && init?.method === 'POST'
+          ? respuestaJson(
+              { status: 422, errors: [{ field: 'name', message: 'Ya existe esa geocerca' }] },
+              422,
+            )
+          : undefined,
+      listado,
+    )
+    abrir()
+    await screen.findByRole('row', { name: /Zona Oriente/ })
+
+    dibujarTriangulo()
+    clic('Guardar geocerca')
+    fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: 'Zona Oriente' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByText('Ya existe esa geocerca')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Nombre/)).toBeInvalid()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('3 vértices', { selector: '.panel__nota' })).toBeInTheDocument()
+  })
+
+  it('valida el nombre y el límite antes de llamar al backend', async () => {
+    abrir()
+    await screen.findByRole('row', { name: /Zona Oriente/ })
+
+    dibujarTriangulo()
+    clic('Guardar geocerca')
+    fireEvent.change(screen.getByLabelText(/Límite/), { target: { value: '-3' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(screen.getByText('El nombre es obligatorio.')).toBeInTheDocument()
+    expect(screen.getByText('Debe ser un entero positivo.')).toBeInTheDocument()
+    expect(llamadas('POST', '/geofences')).toHaveLength(0)
+  })
+
+  it('un error de vértices del backend se muestra como mensaje general', async () => {
+    simular(
+      (url, init) =>
+        url.endsWith('/geofences') && init?.method === 'POST'
+          ? respuestaJson(
+              { status: 422, detail: 'Un polígono debe tener al menos tres', field: 'polygon' },
+              422,
+            )
+          : undefined,
+      listado,
+    )
+    abrir()
+    await screen.findByRole('row', { name: /Zona Oriente/ })
+
+    dibujarTriangulo()
+    clic('Guardar geocerca')
+    fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: 'Otra' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByText(/debe tener al menos tres/)).toBeInTheDocument()
+  })
+
+  it('desactiva con confirmación y solo ofrece desactivar las activas', async () => {
+    simular(
+      (url, init) =>
+        url.endsWith('/geofences/g1/deactivate') && init?.method === 'POST'
+          ? respuestaJson({ ...ORIENTE, active: false })
+          : undefined,
+      listado,
+    )
+    abrir()
+    const detalle = await seleccionarOriente()
+
+    fireEvent.click(within(detalle).getByRole('button', { name: 'Desactivar' }))
+    const dialogo = screen.getByRole('alertdialog')
+    expect(dialogo).toHaveTextContent('Zona Oriente')
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Desactivar' }))
+
+    await waitFor(() => expect(llamadas('POST', '/geofences/g1/deactivate')).toHaveLength(1))
+    expect(await screen.findByText('Geocerca Zona Oriente desactivada.')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('row', { name: /Centro histórico/ }))
+    const otra = screen.getByRole('region', { name: 'Detalle de Centro histórico' })
+    expect(within(otra).queryByRole('button', { name: 'Desactivar' })).not.toBeInTheDocument()
+  })
+
+  it('cancelar la confirmación no desactiva nada', async () => {
+    abrir()
+    const detalle = await seleccionarOriente()
+
+    fireEvent.click(within(detalle).getByRole('button', { name: 'Desactivar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(llamadas('POST', 'deactivate')).toHaveLength(0)
+  })
+
+  it('asigna la geocerca a los vehículos elegidos, buscando por placa', async () => {
+    simular(
+      (url, init) =>
+        /\/vehicles\/v\d\/geofences\/g1$/.test(url) && init?.method === 'PUT'
+          ? new Response(null, { status: 200 })
+          : undefined,
+      listado,
+      vehiculos,
+    )
+    abrir()
+    const detalle = await seleccionarOriente()
+
+    fireEvent.change(await within(detalle).findByLabelText('Buscar vehículo por placa'), {
+      target: { value: 'pba' },
+    })
+    expect(within(detalle).queryByText('PCD-5678')).not.toBeInTheDocument()
+    fireEvent.click(within(detalle).getByLabelText(/PBA-1234/))
+    fireEvent.click(within(detalle).getByLabelText(/PBA-9999/))
+    fireEvent.click(within(detalle).getByRole('button', { name: 'Asignar a 2 vehículo(s)' }))
+
+    await waitFor(() => expect(llamadas('PUT', '/geofences/g1')).toHaveLength(2))
+    expect(llamadas('PUT', '/geofences/g1').map(([url]) => String(url))).toEqual([
+      expect.stringContaining('/vehicles/v1/geofences/g1'),
+      expect.stringContaining('/vehicles/v3/geofences/g1'),
+    ])
+    expect(await screen.findByText('Zona Oriente asignada a 2 vehículo(s).')).toBeInTheDocument()
+  })
+
+  it('si falla una asignación avisa cuáles y deja marcados los que fallaron', async () => {
+    simular(
+      (url, init) =>
+        init?.method === 'PUT' && url.includes('/vehicles/v2/')
+          ? respuestaJson({ detail: 'Vehículo no encontrado' }, 404)
+          : init?.method === 'PUT' && url.includes('/geofences/g1')
+            ? new Response(null, { status: 200 })
+            : undefined,
+      listado,
+      vehiculos,
+    )
+    abrir()
+    const detalle = await seleccionarOriente()
+
+    fireEvent.click(await within(detalle).findByLabelText(/PBA-1234/))
+    fireEvent.click(within(detalle).getByLabelText(/PCD-5678/))
+    fireEvent.click(within(detalle).getByRole('button', { name: 'Asignar a 2 vehículo(s)' }))
+
+    expect(await screen.findByText(/Asignada a 1 de 2\. Fallaron: PCD-5678/)).toBeInTheDocument()
+    expect(within(detalle).getByLabelText(/PCD-5678/)).toBeChecked()
+    expect(within(detalle).getByLabelText(/PBA-1234/)).not.toBeChecked()
+  })
+
+  it('sin GESTIONAR_FLOTA oculta la asignación y no consulta los vehículos', async () => {
+    abrir(['GESTIONAR_GEOCERCAS'])
+    const detalle = await seleccionarOriente()
+
+    expect(within(detalle).queryByText('Asignar vehículos')).not.toBeInTheDocument()
+    expect(llamadas('GET', '/vehicles')).toHaveLength(0)
+  })
+
+  it('las geocercas de toda la flota no piden asignación', async () => {
+    simular((url) =>
+      url.includes('/geofences?') ? pagina([{ ...ORIENTE, fleetWide: true }]) : undefined,
+    )
+    abrir()
+    const detalle = await seleccionarOriente()
+
+    expect(within(detalle).getByText('Toda la flota')).toBeInTheDocument()
+    expect(within(detalle).queryByText('Asignar vehículos')).not.toBeInTheDocument()
+  })
+
+  it('un aviso de error de la desactivación llega como toast', async () => {
+    simular(
+      (url, init) =>
+        url.includes('/deactivate') && init?.method === 'POST'
+          ? respuestaJson({ detail: 'Sin permiso' }, 403)
+          : undefined,
+      listado,
+    )
+    abrir()
+    const detalle = await seleccionarOriente()
+
+    fireEvent.click(within(detalle).getByRole('button', { name: 'Desactivar' }))
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Desactivar' }),
+    )
+
+    expect(await screen.findByText('Sin permiso')).toBeInTheDocument()
+  })
+})
