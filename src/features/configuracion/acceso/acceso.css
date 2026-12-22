@@ -1,0 +1,112 @@
+.acc__barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.acc__buscar {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+.acc__sub {
+  display: block;
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 400;
+}
+.acc__fila-acciones {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.acc__temporal {
+  border: 2px solid var(--warning, #b7791f);
+  background: var(--bg-2, #fff8e6);
+  border-radius: var(--r-2, 6px);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.acc__temporal-clave {
+  display: inline-block;
+  margin: 8px 0;
+  padding: 6px 10px;
+  font-family: ui-monospace, monospace;
+  font-size: 18px;
+  letter-spacing: 0.05em;
+  background: #fff;
+  border: 1px solid var(--border, #ccc);
+  user-select: all;
+}
+.acc__temporal-acciones {
+  display: flex;
+  gap: 8px;
+}
+.acc__roles {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.acc__tarjetas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.acc__tarjeta {
+  text-align: left;
+  padding: 14px 16px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #ccc);
+  border-radius: var(--r-2, 6px);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.acc__tarjeta[aria-pressed='true'] {
+  border-color: var(--accent, #3b5f8f);
+  background: var(--accent-bg, #eef4fc);
+}
+.acc__tarjeta-cab {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.acc__editor {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.acc__grupo {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.acc__grupo legend {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  margin-bottom: 8px;
+}
+.acc__permiso {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 6px 0;
+}
+.acc__editor-pie {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.acc__editor-pie .acc__nota {
+  margin-right: auto;
+  color: var(--text-2);
+}
+.acc__error {
+  color: var(--er-fg, #b42318);
+}

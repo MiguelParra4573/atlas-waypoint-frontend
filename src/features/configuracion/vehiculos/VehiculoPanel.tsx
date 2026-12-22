@@ -1,0 +1,109 @@
+import { useState } from 'react'
+import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
+import { Field, Input, Select } from '../../../shared/ui/Field'
+import { etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
+import { SidePanel } from '../../../shared/ui/SidePanel'
+import { useCrearVehiculo, useEditarVehiculo } from './vehiculosQueries'
+import { transicionesDe, type EstadoVehiculo, type Vehiculo } from './vehiculosApi'
+
+interface Props {
+  /** `null` crea un vehículo nuevo; con un vehículo, edita ese. */
+  vehiculo: Vehiculo | null
+  onCerrar: () => void
+  onGuardado: (mensaje: string) => void
+}
+
+/** Alta y edición de un vehículo. La placa solo se fija al crear: el backend no la modifica. */
+export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
+  const crear = useCrearVehiculo()
+  const editar = useEditarVehiculo()
+  const [placa, setPlaca] = useState(vehiculo?.plate ?? '')
+  const [tipo, setTipo] = useState(vehiculo?.type ?? '')
+  const [capacidad, setCapacidad] = useState(vehiculo?.capacityKg?.toString() ?? '')
+  const [estado, setEstado] = useState<EstadoVehiculo>(vehiculo?.status ?? 'IDLE')
+  const [errores, setErrores] = useState<{
+    campos: Record<string, string>
+    general: string | null
+  }>({ campos: {}, general: null })
+
+  const guardando = crear.isPending || editar.isPending
+
+  async function guardar() {
+    const capacityKg = capacidad.trim() === '' ? null : Number(capacidad)
+    if (capacityKg !== null && !Number.isInteger(capacityKg)) {
+      setErrores({ campos: { capacityKg: 'Debe ser un número entero' }, general: null })
+      return
+    }
+    try {
+      if (vehiculo) {
+        await editar.mutateAsync({ vehiculo, datos: { type: tipo.trim(), capacityKg }, estado })
+        onGuardado(`Vehículo ${vehiculo.plate} actualizado`)
+      } else {
+        await crear.mutateAsync({ plate: placa.trim(), type: tipo.trim(), capacityKg })
+        onGuardado(`Vehículo ${placa.trim()} creado`)
+      }
+    } catch (e) {
+      setErrores(erroresDeFormulario(e))
+    }
+  }
+
+  const estados = vehiculo ? [vehiculo.status, ...transicionesDe(vehiculo.status)] : []
+
+  return (
+    <SidePanel
+      abierto
+      seccion="Flota · Vehículos"
+      titulo={vehiculo ? `Editar ${vehiculo.plate}` : 'Nuevo vehículo'}
+      onCerrar={onCerrar}
+      onGuardar={() => void guardar()}
+      guardando={guardando}
+      error={errores.general}
+    >
+      <Field etiqueta="Placa" requerido error={errores.campos.plate}>
+        {(p) => (
+          <Input
+            {...p}
+            value={placa}
+            disabled={vehiculo !== null}
+            onChange={(e) => setPlaca(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field etiqueta="Tipo" requerido error={errores.campos.type} ayuda="Camión, furgoneta, moto…">
+        {(p) => <Input {...p} value={tipo} onChange={(e) => setTipo(e.target.value)} />}
+      </Field>
+      <Field etiqueta="Capacidad (kg)" error={errores.campos.capacityKg}>
+        {(p) => (
+          <Input
+            {...p}
+            type="number"
+            min={0}
+            value={capacidad}
+            onChange={(e) => setCapacidad(e.target.value)}
+          />
+        )}
+      </Field>
+      {vehiculo && (
+        <Field
+          etiqueta="Estado"
+          error={errores.campos.status}
+          ayuda="Solo las transiciones que el backend permite. Para retirarlo use Dar de baja."
+        >
+          {(p) => (
+            <Select
+              {...p}
+              value={estado}
+              onChange={(e) => setEstado(e.target.value as EstadoVehiculo)}
+            >
+              {estados.map((s) => (
+                <option key={s} value={s}>
+                  {etiquetaEstadoVehiculo(s)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      )}
+    </SidePanel>
+  )
+}

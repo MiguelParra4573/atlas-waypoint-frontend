@@ -1,0 +1,620 @@
+/* Sistema de diseño de Atlas Waypoint: tokens, base y componentes compartidos.
+   Fuente: el diseño aprobado (atlas.css del canvas). Tipografías cargadas en index.html. */
+
+:root {
+  /* Escalas 50–900 (iguales en ambos modos; cambia el mapeo semántico) */
+  --n-50: #f5f6f8;
+  --n-100: #eceef1;
+  --n-200: #dde1e6;
+  --n-300: #c5cbd3;
+  --n-400: #9ca4af;
+  --n-500: #737c88;
+  --n-600: #5a626d;
+  --n-700: #444b55;
+  --n-800: #2e343b;
+  --n-900: #1b1f24;
+  --n-950: #121519;
+  --a-50: #fdf7e8;
+  --a-100: #faebc8;
+  --a-200: #f5d891;
+  --a-300: #ecbf59;
+  --a-400: #e3a935;
+  --a-500: #d4941c;
+  --a-600: #b07612;
+  --a-700: #875a10;
+  --a-800: #5f3f0d;
+  --a-900: #3d2909;
+  --ok-50: #eef6f2;
+  --ok-100: #d8ece3;
+  --ok-200: #b2d8c7;
+  --ok-300: #86c0a6;
+  --ok-400: #5fa787;
+  --ok-500: #3f8a6c;
+  --ok-600: #33735a;
+  --ok-700: #2b654e;
+  --ok-800: #1f4a39;
+  --ok-900: #1c3329;
+  --in-50: #eff4fa;
+  --in-100: #dae6f2;
+  --in-200: #b9cfe6;
+  --in-300: #8fb1d6;
+  --in-400: #6f9bc8;
+  --in-500: #4c7baa;
+  --in-600: #3f6a95;
+  --in-700: #335578;
+  --in-800: #24425f;
+  --in-900: #1c2c3d;
+  --wa-50: #faf5ea;
+  --wa-100: #efe4c8;
+  --wa-200: #e2cb91;
+  --wa-300: #d0ae62;
+  --wa-400: #b8933f;
+  --wa-500: #9a7a35;
+  --wa-600: #82662b;
+  --wa-700: #6e5622;
+  --wa-800: #5a4515;
+  --wa-900: #332a16;
+  --er-50: #fcf2ee;
+  --er-100: #f5ddd4;
+  --er-200: #f0ae9c;
+  --er-300: #e28a72;
+  --er-400: #cd6b51;
+  --er-500: #b9553c;
+  --er-600: #a64a33;
+  --er-700: #8c3b28;
+  --er-800: #6e2b1c;
+  --er-900: #3a211b;
+
+  --f-head: 'Barlow Condensed', system-ui, sans-serif;
+  --f-body: 'Barlow', system-ui, sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-12: 48px;
+  --r-1: 2px;
+  --r-2: 4px;
+  --r-3: 8px;
+}
+
+/* Modo claro (por defecto) */
+.a-app,
+:root {
+  color-scheme: light;
+  --bg: var(--n-50);
+  --surface: #ffffff;
+  --surface-2: var(--n-100);
+  --surface-3: var(--n-200);
+  --border: var(--n-200);
+  --border-input: var(--n-500);
+  --text: var(--n-900);
+  --text-2: var(--n-600);
+  --text-3: var(--n-500);
+  --brand: var(--a-400);
+  --brand-hover: var(--a-500);
+  --on-brand: var(--n-900);
+  --brand-soft: var(--a-50);
+  --brand-text: var(--a-700);
+  --focus: var(--a-700);
+  --ok-bg: var(--ok-100);
+  --ok-fg: var(--ok-800);
+  --ok-solid: var(--ok-500);
+  --in-bg: var(--in-100);
+  --in-fg: var(--in-800);
+  --in-solid: var(--in-500);
+  --wa-bg: var(--wa-100);
+  --wa-fg: var(--wa-800);
+  --wa-solid: var(--wa-500);
+  --er-bg: var(--er-100);
+  --er-fg: var(--er-800);
+  --er-solid: var(--er-600);
+  --er-text: var(--er-700);
+  --ne-bg: var(--n-100);
+  --ne-fg: var(--n-800);
+  --ne-solid: var(--n-500);
+  --map-bg: #e9ecef;
+  --route: var(--n-800);
+  --overlay: rgba(18, 21, 25, 0.45);
+  --sh-1: 0 1px 2px rgba(18, 21, 25, 0.08);
+  --sh-2: 0 1px 2px rgba(18, 21, 25, 0.06), 0 4px 12px rgba(18, 21, 25, 0.1);
+  --sh-3: 0 12px 32px rgba(18, 21, 25, 0.2);
+}
+/* Modo oscuro completo */
+.a-dark {
+  color-scheme: dark;
+  --bg: var(--n-950);
+  --surface: var(--n-900);
+  --surface-2: #252a31;
+  --surface-3: var(--n-800);
+  --border: var(--n-800);
+  --border-input: var(--n-400);
+  --text: #e6e9ed;
+  --text-2: #a3abb6;
+  --text-3: #8a929d;
+  --brand: var(--a-400);
+  --brand-hover: var(--a-300);
+  --on-brand: var(--n-950);
+  --brand-soft: rgba(227, 169, 53, 0.14);
+  --brand-text: var(--a-300);
+  --focus: var(--a-300);
+  --ok-bg: var(--ok-900);
+  --ok-fg: var(--ok-200);
+  --ok-solid: var(--ok-400);
+  --in-bg: var(--in-900);
+  --in-fg: var(--in-200);
+  --in-solid: var(--in-400);
+  --wa-bg: var(--wa-900);
+  --wa-fg: var(--wa-200);
+  --wa-solid: var(--wa-400);
+  --er-bg: var(--er-900);
+  --er-fg: var(--er-200);
+  --er-solid: var(--er-400);
+  --er-text: var(--er-200);
+  --ne-bg: #2a2f36;
+  --ne-fg: var(--n-300);
+  --ne-solid: var(--n-400);
+  --map-bg: #171b20;
+  --route: #e6e9ed;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --sh-1: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --sh-2: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 16px rgba(0, 0, 0, 0.45);
+  --sh-3: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* ── Base ─────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 14px/1.5 var(--f-body);
+}
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+a {
+  color: var(--brand-text);
+  text-underline-offset: 3px;
+}
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+[role='alert'] {
+  color: var(--er-text);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.mono {
+  font-family: var(--f-mono);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.muted {
+  color: var(--text-2);
+}
+
+/* Íconos (Lucide, trazo 1.5) como máscara sobre currentColor */
+.i {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: var(--i) center/contain no-repeat;
+  mask: var(--i) center/contain no-repeat;
+}
+.i-20 {
+  width: 20px;
+  height: 20px;
+}
+.i-24 {
+  width: 24px;
+  height: 24px;
+}
+
+/* ── Marca ────────────────────────────────────────────────────── */
+.a-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 18px/1 var(--f-head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.a-brand .i {
+  color: var(--in-solid);
+}
+
+/* ── Botones ──────────────────────────────────────────────────── */
+.a-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-2);
+  border: 1px solid transparent;
+  font: 600 14px/1 var(--f-body);
+  white-space: nowrap;
+  text-decoration: none;
+  background: transparent;
+  color: var(--text);
+}
+.a-btn--primary {
+  background: var(--in-solid);
+  color: #fff;
+}
+.a-btn--primary:hover {
+  background: var(--in-600);
+}
+.a-btn--secondary {
+  background: var(--surface);
+  border-color: var(--border-input);
+}
+.a-btn--secondary:hover {
+  background: var(--surface-2);
+}
+.a-btn--sm {
+  height: 30px;
+  padding: 0 10px;
+}
+.a-btn--block {
+  width: 100%;
+  height: 44px;
+}
+.a-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.a-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--r-2);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+}
+.a-icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* ── Campos ───────────────────────────────────────────────────── */
+.a-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.a-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.a-input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 400 14px/1 var(--f-body);
+}
+.a-input:hover {
+  border-color: var(--text-2);
+}
+.a-input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+  border-color: var(--focus);
+}
+.a-input::placeholder {
+  color: var(--text-3);
+}
+.a-search {
+  position: relative;
+}
+.a-search > .i {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  color: var(--text-2);
+  pointer-events: none;
+}
+.a-search > input {
+  padding-left: 36px;
+}
+
+/* ── Etiquetas de estado, severidad y chips ───────────────────── */
+.a-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-1);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  background: var(--x-bg);
+  color: var(--x-fg);
+}
+.is-ok {
+  --x-bg: var(--ok-bg);
+  --x-fg: var(--ok-fg);
+  --x-solid: var(--ok-solid);
+}
+.is-in {
+  --x-bg: var(--in-bg);
+  --x-fg: var(--in-fg);
+  --x-solid: var(--in-solid);
+}
+.is-wa {
+  --x-bg: var(--wa-bg);
+  --x-fg: var(--wa-fg);
+  --x-solid: var(--wa-solid);
+}
+.is-er {
+  --x-bg: var(--er-bg);
+  --x-fg: var(--er-fg);
+  --x-solid: var(--er-solid);
+}
+.is-ne {
+  --x-bg: var(--ne-bg);
+  --x-fg: var(--ne-fg);
+  --x-solid: var(--ne-solid);
+}
+.a-sev {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--x-fg);
+  white-space: nowrap;
+}
+.a-sev .bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.a-sev .bars i {
+  display: block;
+  width: 3px;
+  background: var(--surface-3);
+}
+.a-sev .bars i:nth-child(1) {
+  height: 5px;
+}
+.a-sev .bars i:nth-child(2) {
+  height: 8px;
+}
+.a-sev .bars i:nth-child(3) {
+  height: 12px;
+}
+.a-sev.lv1 .bars i:nth-child(-n + 1),
+.a-sev.lv2 .bars i:nth-child(-n + 2),
+.a-sev.lv3 .bars i:nth-child(-n + 3) {
+  background: var(--x-solid);
+}
+.a-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--text);
+  font: 500 14px/1 var(--f-body);
+  white-space: nowrap;
+}
+.a-chip:hover {
+  background: var(--surface-2);
+}
+.a-chip[aria-pressed='true'] {
+  background: var(--in-bg);
+  border-color: var(--in-solid);
+  color: var(--in-fg);
+}
+.a-chip .n {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  font-weight: 400;
+}
+.a-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--x-solid);
+}
+
+/* ── Tarjetas, métricas, marco de registro ────────────────────── */
+.a-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-3);
+}
+.a-cap {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.a-h1 {
+  font: 600 28px/1.2 var(--f-head);
+  color: var(--text);
+}
+.a-h2 {
+  font: 600 20px/1.2 var(--f-head);
+}
+.a-kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.a-kv dt {
+  color: var(--text-2);
+}
+.a-kv dd {
+  margin: 0;
+}
+.a-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  min-width: 0;
+}
+.a-metric .v {
+  font: 600 22px/1.2 var(--f-head);
+  font-variant-numeric: tabular-nums;
+}
+.a-bp {
+  position: relative;
+}
+.a-bp > .corner {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  color: var(--text-3);
+}
+.a-bp > .corner::before,
+.a-bp > .corner::after {
+  content: '';
+  position: absolute;
+  background: currentColor;
+}
+.a-bp > .corner::before {
+  left: 5px;
+  top: 0;
+  width: 1px;
+  height: 100%;
+}
+.a-bp > .corner::after {
+  top: 5px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+}
+.a-bp > .tl {
+  top: -6px;
+  left: -6px;
+}
+.a-bp > .tr {
+  top: -6px;
+  right: -6px;
+}
+.a-bp > .bl {
+  bottom: -6px;
+  left: -6px;
+}
+.a-bp > .br {
+  bottom: -6px;
+  right: -6px;
+}
+
+/* ── Íconos (Lucide, trazo 1.5) ───────────────────────────────── */
+.i-search {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+}
+.i-truck {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2'/%3E%3Cpath d='M15 18H9'/%3E%3Cpath d='M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14'/%3E%3Ccircle cx='17' cy='18' r='2'/%3E%3Ccircle cx='7' cy='18' r='2'/%3E%3C/svg%3E");
+}
+.i-pin {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3C/svg%3E");
+}
+.i-logout {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpolyline points='16 17 21 12 16 7'/%3E%3Cline x1='21' x2='9' y1='12' y2='12'/%3E%3C/svg%3E");
+}
+.i-wifioff {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h.01'/%3E%3Cpath d='M8.5 16.429a5 5 0 0 1 7 0'/%3E%3Cpath d='M5 12.859a10 10 0 0 1 5.17-2.69'/%3E%3Cpath d='M19 12.859a10 10 0 0 0-2.007-1.523'/%3E%3Cpath d='M2 8.82a15 15 0 0 1 4.177-2.643'/%3E%3Cpath d='M22 8.82a15 15 0 0 0-11.288-3.764'/%3E%3Cpath d='m2 2 20 20'/%3E%3C/svg%3E");
+}
+.i-alert {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+}
+.i-gauge {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 14 4-4'/%3E%3Cpath d='M3.34 19a10 10 0 1 1 17.32 0'/%3E%3C/svg%3E");
+}
+.i-fence {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3a2 2 0 0 0-2 2'/%3E%3Cpath d='M19 3a2 2 0 0 1 2 2'/%3E%3Cpath d='M21 19a2 2 0 0 1-2 2'/%3E%3Cpath d='M5 21a2 2 0 0 1-2-2'/%3E%3Cpath d='M9 3h1'/%3E%3Cpath d='M9 21h1'/%3E%3Cpath d='M14 3h1'/%3E%3Cpath d='M14 21h1'/%3E%3Cpath d='M3 9v1'/%3E%3Cpath d='M21 9v1'/%3E%3Cpath d='M3 14v1'/%3E%3Cpath d='M21 14v1'/%3E%3C/svg%3E");
+}
+.i-clock {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpolyline points='12 6 12 12 16 14'/%3E%3C/svg%3E");
+}
+.i-pause {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 15V9'/%3E%3Cpath d='M14 15V9'/%3E%3Cpath d='M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z'/%3E%3C/svg%3E");
+}
+.i-late {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l2 2'/%3E%3Cpath d='M5 3 2 6'/%3E%3Cpath d='m22 6-3-3'/%3E%3Cpath d='M6.38 18.7 4 21'/%3E%3Cpath d='M17.64 18.67 20 21'/%3E%3C/svg%3E");
+}
+.i-x {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E");
+}
+.i-check {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+.i-plus {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E");
+}
+.i-minus {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+}
+.i-right {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+}
+.i-left {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E");
+}
+.i-nav {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='3 11 22 2 13 21 11 13 3 11'/%3E%3C/svg%3E");
+}
+.i-locate {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='2' x2='5' y1='12' y2='12'/%3E%3Cline x1='19' x2='22' y1='12' y2='12'/%3E%3Cline x1='12' x2='12' y1='2' y2='5'/%3E%3Cline x1='12' x2='12' y1='19' y2='22'/%3E%3Ccircle cx='12' cy='12' r='7'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+}

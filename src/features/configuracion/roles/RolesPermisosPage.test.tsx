@@ -1,0 +1,121 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ToastProvider } from '../../../shared/ui/Toast'
+import { fetchMock, respuestaJson } from '../../auth/testing'
+import { SeccionContext } from '../seccionActual'
+import { RolesPermisosPage } from './RolesPermisosPage'
+
+const ROLES = [
+  { code: 'ADMIN', description: 'Acceso total', permissions: ['VER_OPERACION'] },
+  { code: 'BODEGA', description: 'Jefe de bodega', permissions: ['VER_OPERACION'] },
+]
+const PERMISOS = [
+  { code: 'VER_OPERACION', description: 'Ver mapa, flota y alertas' },
+  { code: 'GESTIONAR_FLOTA', description: 'Gestionar vehículos' },
+  { code: 'RECONOCER_ALERTAS', description: 'Reconocer alertas' },
+]
+
+let llamadas: { url: string; method: string; body: unknown }[]
+
+function servidor(extra: (url: string, method: string) => Response | undefined = () => undefined) {
+  fetchMock.mockImplementation((entrada, init) => {
+    const url = String(entrada).replace(/^.*?(?=\/(roles|permissions))/, '')
+    const method = init?.method ?? 'GET'
+    llamadas.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined })
+    const propia = extra(url, method)
+    if (propia) return Promise.resolve(propia)
+    if (url.startsWith('/roles?')) return Promise.resolve(respuestaJson({ items: ROLES, total: 2 }))
+    if (url === '/permissions') return Promise.resolve(respuestaJson(PERMISOS))
+    return Promise.resolve(respuestaJson({}, 404))
+  })
+}
+
+function montar() {
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ToastProvider>
+        <SeccionContext
+          value={{ etiqueta: 'Roles y permisos', grupo: 'Acceso', permiso: 'GESTIONAR_USUARIOS' }}
+        >
+          <RolesPermisosPage />
+        </SeccionContext>
+      </ToastProvider>
+    </QueryClientProvider>,
+  )
+}
+
+describe('RolesPermisosPage', () => {
+  beforeEach(() => {
+    llamadas = []
+    vi.stubGlobal('fetch', fetchMock)
+  })
+  afterEach(() => {
+    fetchMock.mockReset()
+    vi.unstubAllGlobals()
+  })
+
+  it('distingue roles de sistema y personalizados y no deja borrar los de sistema', async () => {
+    servidor()
+    montar()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Administrador/ }))
+    expect(screen.getByText('Sistema')).toBeInTheDocument()
+    expect(screen.getByText('Personalizado')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Eliminar rol' })).toBeDisabled()
+    expect(screen.getByLabelText(/Ver mapa/)).toBeChecked()
+    expect(screen.getByLabelText(/Gestionar vehículos/)).not.toBeChecked()
+  })
+
+  it('crea un rol con permisos', async () => {
+    servidor((url, method) =>
+      url === '/roles' && method === 'POST'
+        ? respuestaJson(
+            {
+              code: 'NUEVO',
+              description: 'Rol nuevo',
+              permissions: ['VER_OPERACION', 'GESTIONAR_FLOTA'],
+            },
+            201,
+          )
+        : undefined,
+    )
+    montar()
+    await screen.findByText('Jefe de bodega')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo rol' }))
+    fireEvent.change(await screen.findByLabelText(/Código del rol/), { target: { value: 'nuevo' } })
+    fireEvent.change(screen.getByLabelText(/Descripción/), { target: { value: 'Rol nuevo' } })
+    fireEvent.click(await screen.findByLabelText(/Ver mapa/))
+    fireEvent.click(screen.getByLabelText(/Gestionar vehículos/))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar rol' }))
+
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.method === 'POST')?.body).toEqual({
+        code: 'NUEVO',
+        description: 'Rol nuevo',
+        permissions: ['GESTIONAR_FLOTA', 'VER_OPERACION'],
+      }),
+    )
+  })
+
+  it('borrar un rol en uso muestra el 409 del backend', async () => {
+    servidor((url, method) =>
+      url === '/roles/BODEGA' && method === 'DELETE'
+        ? respuestaJson({ status: 409, detail: 'El rol BODEGA tiene usuarios asignados' }, 409)
+        : undefined,
+    )
+    montar()
+
+    fireEvent.click(await screen.findByRole('button', { name: /BODEGA/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar rol' }))
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Eliminar' }),
+    )
+
+    expect(await screen.findByText('El rol BODEGA tiene usuarios asignados')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+})
