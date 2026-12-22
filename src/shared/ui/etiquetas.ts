@@ -1,0 +1,59 @@
+/** Etiquetas en español de los valores del backend. Un valor desconocido se muestra tal cual. */
+
+export type Tono = 'ok' | 'in' | 'wa' | 'er' | 'ne'
+
+function mapa(etiquetas: Record<string, string>) {
+  return (valor: string | null | undefined): string => (valor ? (etiquetas[valor] ?? valor) : '—')
+}
+
+export const etiquetaTipoAlerta = mapa({
+  SPEEDING: 'Exceso de velocidad',
+  GEOFENCE_EXIT: 'Salida de zona',
+  LONG_STOP: 'Parada prolongada',
+  NO_SIGNAL: 'Sin señal',
+  DELIVERY_DELAYED: 'Entrega retrasada',
+})
+
+export const etiquetaSeveridad = mapa({ HIGH: 'Alta', MEDIUM: 'Media', LOW: 'Baja' })
+
+export const etiquetaEstadoAlerta = mapa({
+  ACTIVE: 'Sin reconocer',
+  ACKNOWLEDGED: 'Reconocida',
+  RESOLVED: 'Resuelta',
+})
+
+export const etiquetaEstadoVehiculo = mapa({
+  ACTIVE: 'Activo',
+  IDLE: 'Disponible',
+  MAINTENANCE: 'Mantenimiento',
+  DECOMMISSIONED: 'De baja',
+})
+
+export const etiquetaEstadoEntrega = mapa({
+  PENDING: 'Pendiente',
+  IN_TRANSIT: 'En tránsito',
+  DELIVERED: 'Entregada',
+  DELAYED: 'Retrasada',
+})
+
+/** Nivel de severidad para las barras del indicador (1 a 3); 0 si no se conoce. */
+export function nivelSeveridad(severidad: string): 0 | 1 | 2 | 3 {
+  return severidad === 'HIGH' ? 3 : severidad === 'MEDIUM' ? 2 : severidad === 'LOW' ? 1 : 0
+}
+
+export function tonoSeveridad(severidad: string): Tono {
+  return severidad === 'HIGH' ? 'er' : severidad === 'MEDIUM' ? 'wa' : 'ne'
+}
+
+export function tonoEstadoVehiculo(estado: string): Tono {
+  switch (estado) {
+    case 'ACTIVE':
+      return 'in'
+    case 'IDLE':
+      return 'ok'
+    case 'MAINTENANCE':
+      return 'wa'
+    default:
+      return 'ne'
+  }
+}
