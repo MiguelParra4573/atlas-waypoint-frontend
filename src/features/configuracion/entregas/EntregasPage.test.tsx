@@ -212,6 +212,50 @@ describe('EntregasPage', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
+  it('filtra por estado con GET /deliveries?status y pagina', async () => {
+    const ENTREGADA = { ...ENTREGA, id: 'e2', vehicleId: 'v1', status: 'DELIVERED' }
+    servidor((u) =>
+      u.includes('/deliveries?status=DELIVERED')
+        ? respuestaJson({ items: [ENTREGADA], page: 0, size: 25, total: 60 })
+        : undefined,
+    )
+    pantalla()
+    await screen.findByText('Sin asignar')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entregada' }))
+
+    expect(await screen.findByText('PBA-1234')).toBeInTheDocument()
+    expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /vehículo de la entrega/ })).toBeNull()
+    const url = String(fetchMock.mock.calls.at(-1)![0])
+    expect(url).toContain('/deliveries?status=DELIVERED&page=0&size=25')
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await waitFor(() =>
+      expect(String(fetchMock.mock.calls.at(-1)![0])).toContain('status=DELIVERED&page=1'),
+    )
+  })
+
+  it('muestra el 422 de cargoKg cuando la carga excede la capacidad', async () => {
+    servidor((_u, metodo) =>
+      metodo === 'PUT'
+        ? respuestaJson(
+            { status: 422, field: 'cargoKg', detail: 'La carga supera la capacidad del vehículo' },
+            422,
+          )
+        : undefined,
+    )
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: /Asignar vehículo/ }))
+    await screen.findByRole('option', { name: 'PBA-1234 · Disponible' })
+    fireEvent.change(screen.getByLabelText(/^Vehículo/), { target: { value: 'v1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Asignar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'La carga supera la capacidad del vehículo',
+    )
+    expect(screen.getByLabelText(/^Vehículo/)).toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('muestra el conflicto al asignar un vehículo no disponible', async () => {
     servidor((_u, metodo) =>
       metodo === 'PUT'

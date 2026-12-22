@@ -30,6 +30,9 @@ export function AppLayout() {
         <div className="layout__usuario">
           {enTorre && <ConexionEnVivo />}
           <span className="layout__rol">{user?.role}</span>
+          <NavLink to="/cambiar-clave" className="layout__enlace-clave">
+            Cambiar contraseña
+          </NavLink>
           <button
             type="button"
             className="a-icon-btn"

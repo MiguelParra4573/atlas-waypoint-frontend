@@ -2,7 +2,7 @@ import { apiFetch } from '../../../shared/api/http'
 
 export const CLAVE_PUNTOS = ['locations'] as const
 
-/** `LocationResponse` del backend. El listado solo trae los puntos activos. */
+/** `LocationResponse` del backend. Sin filtro el listado solo trae los puntos activos. */
 export interface PuntoDeEntrega {
   id: string
   name: string
@@ -27,8 +27,11 @@ export interface PuntoNuevo {
   radiusM: number | undefined
 }
 
-export async function listarPuntos(): Promise<PuntoDeEntrega[]> {
-  const pagina = await apiFetch<Pagina<PuntoDeEntrega>>('/locations?size=200')
+/** `active` del backend: `true` (defecto), `false` o `all`. */
+export type EstadoPuntos = 'true' | 'false' | 'all'
+
+export async function listarPuntos(active: EstadoPuntos = 'true'): Promise<PuntoDeEntrega[]> {
+  const pagina = await apiFetch<Pagina<PuntoDeEntrega>>(`/locations?active=${active}&size=200`)
   return pagina.items
 }
 

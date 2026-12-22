@@ -39,7 +39,32 @@ export const listarVehiculos = () => listarTodas<Vehiculo>('/vehicles')
 export const crearVehiculo = (datos: DatosVehiculo) =>
   apiFetch<Vehiculo>('/vehicles', { method: 'POST', json: datos })
 
-export const editarVehiculo = (id: string, datos: Omit<DatosVehiculo, 'plate'>) =>
+export const TAMANO_PAGINA_VEHICULOS = 25
+
+export interface ConsultaVehiculos {
+  /** Sin estado el backend devuelve los operativos (sin retirados). */
+  status?: EstadoVehiculo
+  q?: string
+  page: number
+}
+
+export interface PaginaVehiculos {
+  items: Vehiculo[]
+  page: number
+  size: number
+  total: number
+}
+
+/** Una página filtrada en el servidor (estado y búsqueda por placa), ordenada por placa. */
+export function consultarVehiculos({ status, q, page }: ConsultaVehiculos) {
+  const params = new URLSearchParams({ page: String(page), size: String(TAMANO_PAGINA_VEHICULOS) })
+  if (status) params.set('status', status)
+  if (q?.trim()) params.set('q', q.trim())
+  return apiFetch<PaginaVehiculos>(`/vehicles?${params}`)
+}
+
+/** La placa es opcional: si no cambió no se envía y el backend la conserva. */
+export const editarVehiculo = (id: string, datos: Partial<DatosVehiculo>) =>
   apiFetch<Vehiculo>(`/vehicles/${id}`, { method: 'PUT', json: datos })
 
 export const cambiarEstadoVehiculo = (id: string, status: EstadoVehiculo) =>

@@ -1,3 +1,5 @@
+export * from './reglasAlerta'
+export * from './clave'
 export * from './cedula'
 export * from './coordenadas'
 export * from './correo'

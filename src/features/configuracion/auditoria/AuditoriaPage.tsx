@@ -10,7 +10,8 @@ import {
   etiquetaEntidadAuditoria,
 } from '../../../shared/ui/etiquetas'
 import { validarFechaIso } from '../../../shared/validacion'
-import { listarUsuarios } from '../acceso/accesoApi'
+import { type Usuario } from '../acceso/accesoApi'
+import { listarTodas } from '../listarTodas'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import {
   TAMANO_AUDITORIA,
@@ -41,7 +42,10 @@ const COLUMNAS: Columna<EntradaAuditoria>[] = [
 export function AuditoriaPage() {
   const [filtros, setFiltros] = useState(SIN_FILTROS)
   const [pagina, setPagina] = useState(0)
-  const usuarios = useQuery({ queryKey: ['usuarios'], queryFn: listarUsuarios })
+  const usuarios = useQuery({
+    queryKey: ['configuracion', 'usuarios-todos'],
+    queryFn: () => listarTodas<Usuario>('/users'),
+  })
 
   const errorDesde =
     filtros.desde === '' ? null : validarFechaIso(filtros.desde, 'La fecha inicial')
@@ -93,7 +97,7 @@ export function AuditoriaPage() {
               onChange={(e) => filtrar({ actorId: e.target.value })}
             >
               <option value="">Todos</option>
-              {(usuarios.data?.items ?? []).map((u) => (
+              {(usuarios.data ?? []).map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.fullName} ({u.email})
                 </option>

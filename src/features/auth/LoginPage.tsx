@@ -7,12 +7,15 @@ import { useSessionStore } from './sessionStore'
 
 interface LoginLocationState {
   from?: string
+  aviso?: string
 }
 
 export function LoginPage() {
   const status = useSessionStore((s) => s.status)
   const navigate = useNavigate()
-  const destino = (useLocation().state as LoginLocationState | null)?.from ?? '/flota'
+  const estado = useLocation().state as LoginLocationState | null
+  const destino = estado?.from ?? '/flota'
+  const aviso = estado?.aviso
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -26,7 +29,7 @@ export function LoginPage() {
     setEnviando(true)
     try {
       await login(email.trim(), password)
-      void navigate(destino, { replace: true })
+      void navigate(destino, { replace: true, state: null })
     } catch (e) {
       setError(mensajeDeLogin(e))
       setEnviando(false)
@@ -74,6 +77,11 @@ export function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
+          {aviso && !error && (
+            <p role="status" className="login__aviso">
+              {aviso}
+            </p>
+          )}
           {error && (
             <p role="alert" className="login__error">
               {error}

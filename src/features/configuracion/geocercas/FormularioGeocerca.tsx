@@ -5,7 +5,7 @@ import { Field, Input } from '../../../shared/ui/Field'
 import {
   leerNumero,
   useErroresEnLinea,
-  validarNombre,
+  validarTexto,
   validarVelocidad,
   validarVertices,
 } from '../../../shared/validacion'
@@ -46,7 +46,12 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
   const guardar = useMutation({
     mutationFn: (limiteKmh: number | null) =>
       editada
-        ? editarGeocerca(editada.id, { polygon: vertices, speedLimitKmh: limiteKmh })
+        ? editarGeocerca(editada.id, {
+            name: nombre.trim(),
+            polygon: vertices,
+            speedLimitKmh: limiteKmh,
+            fleetWide: global,
+          })
         : crearGeocerca({
             name: nombre.trim(),
             polygon: vertices,
@@ -68,7 +73,7 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
 
   const v = useErroresEnLinea(
     {
-      name: editada ? null : validarNombre(nombre, 'El nombre'),
+      name: validarTexto(nombre, 'El nombre', 100),
       speedLimitKmh: limite.trim() === '' ? null : validarVelocidad(limite),
     },
     errores.campos,
@@ -92,12 +97,12 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
       nota={`${vertices.length} vértices`}
       error={errores.general}
     >
-      <Field etiqueta="Nombre" requerido={!editada} error={v.error('name')}>
+      <Field etiqueta="Nombre" requerido error={v.error('name')}>
         {(p) => (
           <Input
             {...p}
             value={nombre}
-            readOnly={Boolean(editada)}
+            maxLength={100}
             onChange={(e) => setNombre(e.target.value)}
             onBlur={() => v.tocar('name')}
           />
@@ -124,19 +129,9 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
         </p>
       )}
       <label className="geo__check">
-        <input
-          type="checkbox"
-          checked={global}
-          disabled={Boolean(editada)}
-          onChange={(e) => setGlobal(e.target.checked)}
-        />
+        <input type="checkbox" checked={global} onChange={(e) => setGlobal(e.target.checked)} />
         Aplica a toda la flota
       </label>
-      {editada && (
-        <p className="a-field__ayuda">
-          El nombre y el alcance no se pueden cambiar después de crear la geocerca.
-        </p>
-      )}
     </SidePanel>
   )
 }

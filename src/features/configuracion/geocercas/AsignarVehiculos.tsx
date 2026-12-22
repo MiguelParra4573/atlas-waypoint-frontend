@@ -1,8 +1,14 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Input } from '../../../shared/ui/Field'
 import { useToast } from '../../../shared/ui/useToast'
-import { asignarGeocerca, listarVehiculosAsignables, type Geocerca } from './geocercasApi'
+import {
+  asignarGeocerca,
+  desasignarGeocerca,
+  listarAsignados,
+  listarVehiculosAsignables,
+  type Geocerca,
+} from './geocercasApi'
 
 interface Props {
   geocerca: Geocerca
@@ -11,6 +17,7 @@ interface Props {
 /** Asigna la geocerca a vehículos concretos: un `PUT` por vehículo, con aviso del resultado. */
 export function AsignarVehiculos({ geocerca }: Props) {
   const { avisar } = useToast()
+  const queryClient = useQueryClient()
   const [busqueda, setBusqueda] = useState('')
   const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set())
   const vehiculos = useQuery({
@@ -18,17 +25,40 @@ export function AsignarVehiculos({ geocerca }: Props) {
     queryFn: listarVehiculosAsignables,
   })
 
+  const claveAsignados = ['geocercas', 'asignados', geocerca.id]
+  const asignados = useQuery({
+    queryKey: claveAsignados,
+    queryFn: () => listarAsignados(geocerca.id),
+  })
+  const idsAsignados = useMemo(
+    () => new Set((asignados.data ?? []).map((v) => v.id)),
+    [asignados.data],
+  )
+
   const visibles = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
-    return (vehiculos.data ?? []).filter((v) => v.plate.toLowerCase().includes(texto))
-  }, [vehiculos.data, busqueda])
+    return (vehiculos.data ?? []).filter(
+      (v) => !idsAsignados.has(v.id) && v.plate.toLowerCase().includes(texto),
+    )
+  }, [vehiculos.data, busqueda, idsAsignados])
+
+  const desasignar = useMutation({
+    mutationFn: (vehicleId: string) => desasignarGeocerca(vehicleId, geocerca.id),
+    onSuccess: async (_, vehicleId) => {
+      await queryClient.invalidateQueries({ queryKey: claveAsignados })
+      const placa = vehiculos.data?.find((v) => v.id === vehicleId)?.plate ?? 'Vehículo'
+      avisar(`${placa} desasignado de ${geocerca.name}.`)
+    },
+    onError: (e) => avisar(e.message, 'error'),
+  })
 
   const asignar = useMutation({
     mutationFn: async (ids: string[]) => {
       const resultados = await Promise.allSettled(ids.map((id) => asignarGeocerca(id, geocerca.id)))
       return ids.filter((_, i) => resultados[i]?.status === 'rejected')
     },
-    onSuccess: (fallidos, ids) => {
+    onSuccess: async (fallidos, ids) => {
+      await queryClient.invalidateQueries({ queryKey: claveAsignados })
       const placas = (id: string) => vehiculos.data?.find((v) => v.id === id)?.plate ?? id
       if (fallidos.length === 0) {
         avisar(`${geocerca.name} asignada a ${ids.length} vehículo(s).`)
@@ -52,6 +82,34 @@ export function AsignarVehiculos({ geocerca }: Props) {
 
   return (
     <div className="geo__asignar">
+      <h3 className="a-h2 geo__subtitulo">Vehículos asignados</h3>
+      {asignados.isPending ? (
+        <p role="status" className="muted">
+          Cargando asignados…
+        </p>
+      ) : asignados.isError ? (
+        <p role="alert">No se pudieron cargar los vehículos asignados.</p>
+      ) : (asignados.data ?? []).length === 0 ? (
+        <p className="muted">Ningún vehículo asignado.</p>
+      ) : (
+        <ul className="geo__vehiculos" aria-label="Vehículos asignados">
+          {(asignados.data ?? []).map((v) => (
+            <li key={v.id} className="geo__vehiculo">
+              <span className="mono">{v.plate}</span>
+              <span className="muted">{v.type}</span>
+              <button
+                type="button"
+                className="a-btn a-btn--secondary a-btn--sm"
+                aria-label={`Desasignar ${v.plate}`}
+                disabled={desasignar.isPending}
+                onClick={() => desasignar.mutate(v.id)}
+              >
+                Desasignar
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <h3 className="a-h2 geo__subtitulo">Asignar vehículos</h3>
       <Input
         type="search"

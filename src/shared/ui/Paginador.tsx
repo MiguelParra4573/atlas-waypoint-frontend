@@ -8,15 +8,12 @@ interface Props {
   onCambio: (pagina: number) => void
 }
 
-/** Anterior / Siguiente con el rango visible ("1–50 de 120"). */
+/** Anterior / Siguiente para listados paginados en el servidor. No se pinta con una sola página. */
 export function Paginador({ pagina, tamano, total, onCambio }: Props) {
-  const desde = total === 0 ? 0 : pagina * tamano + 1
-  const hasta = Math.min((pagina + 1) * tamano, total)
+  const paginas = Math.max(1, Math.ceil(total / tamano))
+  if (paginas <= 1) return null
   return (
-    <nav
-      aria-label="Paginación"
-      style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 12 }}
-    >
+    <nav className="paginador" aria-label="Paginación">
       <button
         type="button"
         className="a-btn a-btn--secondary a-btn--sm"
@@ -25,13 +22,13 @@ export function Paginador({ pagina, tamano, total, onCambio }: Props) {
       >
         Anterior
       </button>
-      <span>
-        {desde}–{hasta} de {total}
+      <span className="paginador__texto">
+        Página {pagina + 1} de {paginas}
       </span>
       <button
         type="button"
         className="a-btn a-btn--secondary a-btn--sm"
-        disabled={hasta >= total}
+        disabled={pagina + 1 >= paginas}
         onClick={() => onCambio(pagina + 1)}
       >
         Siguiente

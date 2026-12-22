@@ -4,6 +4,7 @@ import type { Permission } from '../auth/permissions'
 import { RequirePermission } from '../auth/RequirePermission'
 import { AuditoriaPage } from './auditoria/AuditoriaPage'
 import { CentrosPage } from './centros/CentrosPage'
+import { ReglasAlertaPage } from './alertas/ReglasAlertaPage'
 import { ConductoresPage } from './conductores/ConductoresPage'
 import { EntregasPage } from './entregas/EntregasPage'
 import { GeocercasPage } from './geocercas/GeocercasPage'
@@ -34,7 +35,7 @@ export interface GrupoConfiguracion {
  * Los permisos siguen `SecurityConfig` del backend: `/users`, `/roles` -> GESTIONAR_USUARIOS;
  * `/vehicles`, `/drivers` -> GESTIONAR_FLOTA; `/geofences`, `/locations` -> GESTIONAR_GEOCERCAS;
  * `/deliveries`, `/distribution-centers`, `/delivery-window-templates` -> GESTIONAR_ENTREGAS
- * (lectura VER_OPERACION); `/audit` -> GESTIONAR_USUARIOS.
+ * (lectura VER_OPERACION); `/audit` -> GESTIONAR_USUARIOS; `/alert-rules` -> GESTIONAR_ALERTAS.
  */
 export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
   {
@@ -114,6 +115,12 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
         etiqueta: 'Plantillas de ventana',
         permiso: 'GESTIONAR_ENTREGAS',
         pagina: <PlantillasPage />,
+      },
+      {
+        ruta: 'reglas-de-alerta',
+        etiqueta: 'Reglas de alerta',
+        permiso: 'GESTIONAR_ALERTAS',
+        pagina: <ReglasAlertaPage />,
       },
     ],
   },
