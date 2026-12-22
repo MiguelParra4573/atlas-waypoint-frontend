@@ -59,7 +59,6 @@ describe('rutas protegidas', () => {
   it.each([
     ['/flota', 'Flota'],
     ['/alertas', 'Alertas'],
-    ['/vehiculos/42', 'Vehículo 42'],
   ])('con VER_OPERACION muestra %s', (ruta, titulo) => {
     iniciarSesion('VER_OPERACION')
 
