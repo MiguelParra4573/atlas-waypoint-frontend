@@ -68,6 +68,8 @@ describe('FlotaPage', () => {
                   lon: -74,
                   speedKmh: 5,
                   headingDeg: null,
+                  plate: 'ABC123',
+                  status: 'ACTIVE',
                 },
                 {
                   vehicleId: B,
@@ -76,17 +78,11 @@ describe('FlotaPage', () => {
                   lon: -74,
                   speedKmh: 0,
                   headingDeg: null,
+                  plate: 'ZZZ999',
+                  status: 'IDLE',
                 },
               ])
-            : respuestaJson({
-                items: [
-                  { id: A, plate: 'ABC123', status: 'ACTIVE' },
-                  { id: B, plate: 'ZZZ999', status: 'IDLE' },
-                ],
-                page: 0,
-                size: 200,
-                total: 2,
-              }),
+            : respuestaJson({ detail: 'ruta inesperada' }, 404),
       ),
     )
   })
@@ -100,6 +96,7 @@ describe('FlotaPage', () => {
     pantalla()
     expect(await screen.findByRole('button', { name: /ABC123/ })).toBeInTheDocument()
     expect(screen.getByTestId('mapa')).toHaveTextContent('2 marcadores')
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/vehicles'))).toBe(false)
     fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'zzz' } })
     expect(screen.queryByRole('button', { name: /ABC123/ })).not.toBeInTheDocument()
     expect(screen.getByTestId('mapa')).toHaveTextContent('1 marcadores')

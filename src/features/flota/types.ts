@@ -1,7 +1,10 @@
 /** Estado del vehículo (`VehicleStatusDto` del backend). */
 export type VehicleStatus = 'IDLE' | 'ACTIVE' | 'MAINTENANCE' | 'DECOMMISSIONED'
 
-/** `GET /fleet/snapshot`: la última posición de cada vehículo. */
+/**
+ * `GET /fleet/snapshot`: la última posición de cada vehículo, con su placa y estado.
+ * `plate` y `status` vienen nulos si el vehículo no está en el catálogo.
+ */
 export interface UltimaPosicion {
   vehicleId: string
   ts: string
@@ -9,20 +12,8 @@ export interface UltimaPosicion {
   lon: number
   speedKmh: number | null
   headingDeg: number | null
-}
-
-/** Elemento de `GET /vehicles` (solo lo que usa la pantalla). */
-export interface VehiculoResumen {
-  id: string
-  plate: string
-  status: VehicleStatus
-}
-
-export interface VehiculoPagina {
-  items: VehiculoResumen[]
-  page: number
-  size: number
-  total: number
+  plate: string | null
+  status: string | null
 }
 
 /** `data` de cada evento SSE (`EventoDeFlotaResponse`). */

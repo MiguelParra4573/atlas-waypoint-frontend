@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { contarSinReconocer, useAlertas } from '../alertas/alertasQueries'
 import { PanelAlertas } from '../alertas/PanelAlertas'
 import { FlotaMapa } from './FlotaMapa'
-import { pedirSnapshot, pedirVehiculos } from './flotaApi'
+import { pedirSnapshot } from './flotaApi'
 import { useFlotaStore } from './flotaStore'
 import { KpisTorre } from './KpisTorre'
 import { LeyendaMapa } from './LeyendaMapa'
@@ -24,12 +24,12 @@ export function FlotaPage() {
 
   const carga = useQuery({
     queryKey: ['flota', 'inicial'],
-    queryFn: async () => ({ posiciones: await pedirSnapshot(), catalogo: await pedirVehiculos() }),
+    queryFn: pedirSnapshot,
   })
 
   useEffect(() => {
     if (!carga.data) return
-    useFlotaStore.getState().cargar(carga.data.posiciones, carga.data.catalogo)
+    useFlotaStore.getState().cargar(carga.data)
     const control = new AbortController()
     void mantenerStream(control.signal)
     return () => {
