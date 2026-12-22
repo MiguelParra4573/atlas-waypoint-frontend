@@ -1,0 +1,89 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSessionStore } from '../features/auth/sessionStore'
+import { fetchMock, jwtDePrueba } from '../features/auth/testing'
+import { routes } from './routes'
+
+function abrir(ruta: string) {
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />)
+}
+
+function iniciarSesion(...permisos: string[]) {
+  useSessionStore.getState().setAccessToken(jwtDePrueba(permisos))
+}
+
+describe('rutas protegidas', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock)
+    useSessionStore.getState().clear()
+  })
+
+  afterEach(() => {
+    fetchMock.mockReset()
+    vi.unstubAllGlobals()
+  })
+
+  it('sin sesión redirige a /login', async () => {
+    abrir('/flota')
+
+    expect(await screen.findByLabelText('Correo electrónico')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Flota' })).not.toBeInTheDocument()
+  })
+
+  it('mientras comprueba la sesión no redirige ni muestra la página', () => {
+    useSessionStore.setState({ status: 'checking' })
+
+    abrir('/flota')
+
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando sesión')
+  })
+
+  it('sin el permiso muestra prohibido', () => {
+    iniciarSesion('RECONOCER_ALERTAS')
+
+    abrir('/alertas')
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No tienes permiso')
+    expect(screen.queryByRole('heading', { name: 'Alertas' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['/flota', 'Flota'],
+    ['/alertas', 'Alertas'],
+    ['/vehiculos/42', 'Vehículo 42'],
+  ])('con VER_OPERACION muestra %s', (ruta, titulo) => {
+    iniciarSesion('VER_OPERACION')
+
+    abrir(ruta)
+
+    expect(screen.getByRole('heading', { name: titulo })).toBeInTheDocument()
+  })
+
+  it('la raíz lleva a la flota', () => {
+    iniciarSesion('VER_OPERACION')
+
+    abrir('/')
+
+    expect(screen.getByRole('heading', { name: 'Flota' })).toBeInTheDocument()
+  })
+
+  it('una ruta desconocida con sesión muestra no encontrada', () => {
+    iniciarSesion('VER_OPERACION')
+
+    abrir('/nada')
+
+    expect(screen.getByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument()
+  })
+
+  it('cerrar sesión vuelve al login', async () => {
+    iniciarSesion('VER_OPERACION')
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }))
+    abrir('/flota')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(await screen.findByLabelText('Correo electrónico')).toBeInTheDocument()
+    expect(useSessionStore.getState().accessToken).toBeNull()
+  })
+})

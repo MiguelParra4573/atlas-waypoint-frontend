@@ -10,7 +10,8 @@ Requisitos: Node 22.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+cp .env.example .env   # VITE_API_URL del backend (por defecto http://localhost:8080)
+npm run dev        # http://localhost:15373
 ```
 
 ## Scripts
