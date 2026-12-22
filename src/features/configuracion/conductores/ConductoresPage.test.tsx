@@ -22,7 +22,10 @@ const VEHICULOS = [
   { id: 'v1', plate: 'PBA-1234', type: 'Furgoneta', capacityKg: 1000, status: 'IDLE' },
   { id: 'v2', plate: 'PCD-5678', type: 'Camión', capacityKg: 5000, status: 'MAINTENANCE' },
 ]
-const CONDUCTORES = [cond('1', 'Ana Pérez'), cond('2', 'Luis Mora', false, null)]
+const CONDUCTORES = [
+  { ...cond('1', 'Ana Pérez'), vehicleId: 'v1', plate: 'PBA-1234' },
+  { ...cond('2', 'Luis Mora', false, null), vehicleId: null, plate: null },
+]
 
 /** Enruta por método y ruta; `extra` responde lo que no sean las dos listas. */
 function enrutar(extra: (metodo: string, ruta: string) => Response | undefined = () => undefined) {
@@ -148,6 +151,15 @@ describe('ConductoresPage', () => {
     expect(
       llamadas().some((l) => l.startsWith('POST') && l.endsWith('/drivers/1/deactivate')),
     ).toBe(true)
+  })
+
+  it('muestra la placa del vehículo asignado en su columna', async () => {
+    enrutar()
+    pantalla()
+    const fila = (await screen.findByText('Ana Pérez')).closest('tr')
+    expect(fila).not.toBeNull()
+    expect(within(fila as HTMLElement).getByText('PBA-1234')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Vehículo' })).toBeInTheDocument()
   })
 
   it('asignar vehículo ofrece solo los operativos y llama a PUT /drivers/{id}/vehicle', async () => {

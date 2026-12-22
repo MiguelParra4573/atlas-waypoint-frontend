@@ -29,6 +29,11 @@ function columnasConductores({ onEditar, onAsignar, onLiberar, onCambiarActivo }
     { id: 'nombre', encabezado: 'Nombre', celda: (c) => <strong>{c.fullName}</strong> },
     { id: 'documento', encabezado: 'Documento', celda: (c) => c.document ?? '—' },
     {
+      id: 'vehiculo',
+      encabezado: 'Vehículo',
+      celda: (c) => c.plate ?? '—',
+    },
+    {
       id: 'estado',
       encabezado: 'Estado',
       celda: (c) => (
