@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { tienePermiso, useSessionStore } from './sessionStore'
+import { renderHook } from '@testing-library/react'
+import { tienePermiso, useSessionStore, useTieneAlgunPermiso } from './sessionStore'
 import { jwtDePrueba } from './testing'
 
 describe('sessionStore', () => {
@@ -25,5 +26,21 @@ describe('sessionStore', () => {
 
     expect(useSessionStore.getState()).toMatchObject({ accessToken: null, user: null })
     expect(tienePermiso('VER_OPERACION')).toBe(false)
+  })
+
+  it('useTieneAlgunPermiso basta con uno de los permisos', () => {
+    useSessionStore.getState().setAccessToken(jwtDePrueba(['GESTIONAR_FLOTA']))
+
+    const con = renderHook(() => useTieneAlgunPermiso(['GESTIONAR_USUARIOS', 'GESTIONAR_FLOTA']))
+    const sin = renderHook(() => useTieneAlgunPermiso(['GESTIONAR_USUARIOS']))
+
+    expect(con.result.current).toBe(true)
+    expect(sin.result.current).toBe(false)
+  })
+
+  it('useTieneAlgunPermiso sin sesión es false', () => {
+    const { result } = renderHook(() => useTieneAlgunPermiso(['GESTIONAR_FLOTA']))
+
+    expect(result.current).toBe(false)
   })
 })

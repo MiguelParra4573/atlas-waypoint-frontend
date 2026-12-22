@@ -1,0 +1,195 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ToastProvider } from '../../../shared/ui/Toast'
+import { useSessionStore } from '../../auth/sessionStore'
+import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
+import { SeccionContext } from '../seccionActual'
+import { UsuariosPage } from './UsuariosPage'
+
+const ANA = {
+  id: 'u1',
+  email: 'ana@atlas.demo',
+  fullName: 'Ana Yo',
+  role: 'ADMIN',
+  active: true,
+  createdAt: null,
+}
+const LUIS = {
+  ...ANA,
+  id: 'u2',
+  email: 'luis@atlas.demo',
+  fullName: 'Luis Paz',
+  role: 'DESPACHADOR',
+}
+const OLGA = { ...ANA, id: 'u3', email: 'olga@atlas.demo', fullName: 'Olga Ruiz', active: false }
+const ROLES = ['ADMIN', 'DESPACHADOR', 'SUPERVISOR'].map((code) => ({
+  code,
+  description: code,
+  permissions: [],
+}))
+
+let llamadas: { url: string; method: string; body: unknown }[]
+
+function servidor(extra: (url: string, method: string) => Response | undefined = () => undefined) {
+  fetchMock.mockImplementation((entrada, init) => {
+    const url = String(entrada).replace(/^.*?(?=\/(users|roles))/, '')
+    const method = init?.method ?? 'GET'
+    llamadas.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined })
+    const propia = extra(url, method)
+    if (propia) return Promise.resolve(propia)
+    if (url.startsWith('/users?')) {
+      return Promise.resolve(respuestaJson({ items: [ANA, LUIS, OLGA], total: 3 }))
+    }
+    if (url.startsWith('/roles?')) return Promise.resolve(respuestaJson({ items: ROLES, total: 3 }))
+    return Promise.resolve(respuestaJson({}, 404))
+  })
+}
+
+function montar() {
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ToastProvider>
+        <SeccionContext
+          value={{ etiqueta: 'Usuarios', grupo: 'Acceso', permiso: 'GESTIONAR_USUARIOS' }}
+        >
+          <UsuariosPage />
+        </SeccionContext>
+      </ToastProvider>
+    </QueryClientProvider>,
+  )
+}
+
+describe('UsuariosPage', () => {
+  beforeEach(() => {
+    llamadas = []
+    vi.stubGlobal('fetch', fetchMock)
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+    useSessionStore.getState().setAccessToken(jwtDePrueba(['GESTIONAR_USUARIOS'], 'ADMIN', 'u1'))
+  })
+  afterEach(() => {
+    fetchMock.mockReset()
+    vi.unstubAllGlobals()
+  })
+
+  it('lista usuarios con rol en español y filtra por estado y búsqueda', async () => {
+    servidor()
+    montar()
+
+    expect(await screen.findByText('Luis Paz')).toBeInTheDocument()
+    expect(screen.getByLabelText('Rol de luis@atlas.demo')).toHaveValue('DESPACHADOR')
+    expect(
+      within(screen.getByLabelText('Rol de luis@atlas.demo')).getByText('Despachador'),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Inactivos/ }))
+    expect(screen.queryByText('Luis Paz')).not.toBeInTheDocument()
+    expect(screen.getByText('Olga Ruiz')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Todos/ }))
+    fireEvent.change(screen.getByLabelText('Buscar nombre o correo'), { target: { value: 'luis' } })
+    expect(screen.queryByText('Olga Ruiz')).not.toBeInTheDocument()
+    expect(screen.getByText('Luis Paz')).toBeInTheDocument()
+  })
+
+  it('crear usuario muestra la temporal una vez y desaparece al cerrar', async () => {
+    servidor((url, method) =>
+      url === '/users' && method === 'POST'
+        ? respuestaJson(
+            {
+              user: { ...LUIS, id: 'u9', email: 'nuevo@atlas.demo' },
+              temporaryPassword: 'Tmp-1234',
+            },
+            201,
+          )
+        : undefined,
+    )
+    montar()
+    await screen.findByText('Luis Paz')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
+    fireEvent.change(screen.getByLabelText(/Nombre completo/), { target: { value: 'Nuevo Uno' } })
+    fireEvent.change(screen.getByLabelText(/Correo/), { target: { value: 'nuevo@atlas.demo' } })
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Crear usuario' }),
+    )
+
+    const aviso = await screen.findByRole('status', { name: 'Contraseña temporal' })
+    expect(within(aviso).getByText('Tmp-1234')).toBeInTheDocument()
+    expect(within(aviso).getByText(/no se vuelve a mostrar/)).toBeInTheDocument()
+    expect(llamadas.find((l) => l.method === 'POST')?.body).toEqual({
+      email: 'nuevo@atlas.demo',
+      fullName: 'Nuevo Uno',
+      role: 'ADMIN',
+    })
+
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Copiar' }))
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Tmp-1234'))
+
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.queryByText('Tmp-1234')).not.toBeInTheDocument()
+  })
+
+  it('cambia el rol de un usuario', async () => {
+    servidor((url, method) =>
+      url === '/users/u2/role' && method === 'PUT'
+        ? respuestaJson({ ...LUIS, role: 'SUPERVISOR' })
+        : undefined,
+    )
+    montar()
+    await screen.findByText('Luis Paz')
+
+    fireEvent.change(screen.getByLabelText('Rol de luis@atlas.demo'), {
+      target: { value: 'SUPERVISOR' },
+    })
+
+    await waitFor(() =>
+      expect(llamadas.find((l) => l.url === '/users/u2/role')?.body).toEqual({
+        role: 'SUPERVISOR',
+      }),
+    )
+  })
+
+  it('desactiva con confirmación y no deja desactivarse a sí mismo', async () => {
+    servidor((url, method) =>
+      url === '/users/u2/deactivate' && method === 'POST'
+        ? respuestaJson({ ...LUIS, active: false })
+        : undefined,
+    )
+    montar()
+    await screen.findByText('Luis Paz')
+
+    expect(screen.getByRole('button', { name: 'Desactivar ana@atlas.demo' })).toBeDisabled()
+    expect(screen.getByLabelText('Rol de ana@atlas.demo')).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Desactivar luis@atlas.demo' }))
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Desactivar' }),
+    )
+
+    await waitFor(() =>
+      expect(llamadas.some((l) => l.url === '/users/u2/deactivate' && l.method === 'POST')).toBe(
+        true,
+      ),
+    )
+  })
+
+  it('reactivar muestra la temporal nueva', async () => {
+    servidor((url, method) =>
+      url.startsWith('/users/u3/reactivate') && method === 'POST'
+        ? respuestaJson({ user: { ...OLGA, active: true }, temporaryPassword: 'Otra-9' })
+        : undefined,
+    )
+    montar()
+    await screen.findByText('Olga Ruiz')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reactivar olga@atlas.demo' }))
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reactivar' }),
+    )
+
+    expect(await screen.findByText('Otra-9')).toBeInTheDocument()
+  })
+})

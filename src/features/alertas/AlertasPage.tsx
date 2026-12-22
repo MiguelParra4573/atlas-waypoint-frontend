@@ -1,3 +1,12 @@
+import { PanelAlertas } from './PanelAlertas'
+
 export function AlertasPage() {
-  return <h1>Alertas</h1>
+  return (
+    <section className="pagina">
+      <h1 className="a-h1" style={{ marginBottom: 16 }}>
+        Alertas
+      </h1>
+      <PanelAlertas paginado />
+    </section>
+  )
 }
