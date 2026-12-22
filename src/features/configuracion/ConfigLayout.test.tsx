@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,7 +7,15 @@ import { useSessionStore } from '../auth/sessionStore'
 import { fetchMock, jwtDePrueba } from '../auth/testing'
 
 function abrir(ruta: string) {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />)
+  vi.stubGlobal('fetch', fetchMock)
+  fetchMock.mockImplementation(() => new Promise(() => undefined))
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />
+    </QueryClientProvider>,
+  )
 }
 
 function iniciarSesion(permisos: string[], rol = 'ADMIN') {
@@ -130,10 +139,9 @@ describe('Configuración', () => {
   })
 
   it('cerrar sesión vuelve al login', async () => {
-    vi.stubGlobal('fetch', fetchMock)
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }))
     iniciarSesion(TODOS)
-    abrir('/configuracion/usuarios')
+    abrir('/configuracion/vehiculos')
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
 
