@@ -1,13 +1,23 @@
 import { fechaHora } from '../../../shared/tiempo'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input, Select } from '../../../shared/ui/Field'
+import { FilterChips } from '../../../shared/ui/FilterChips'
+import { Paginador } from '../../../shared/ui/Paginador'
+import {
+  useErroresEnLinea,
+  validarCarga,
+  validarFechaIso,
+  validarVentana,
+} from '../../../shared/validacion'
 import { SidePanel } from '../../../shared/ui/SidePanel'
 import { etiquetaEstadoEntrega, etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
 import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
+import { CLAVE_CENTROS, listarCentros } from '../centros/centrosApi'
+import { CLAVE_PLANTILLAS, listarPlantillas } from '../plantillas/plantillasApi'
 import { CLAVE_PUNTOS, listarPuntos, type PuntoDeEntrega } from '../puntos-de-entrega/puntosApi'
 import {
   CLAVE_ENTREGAS,
@@ -15,19 +25,50 @@ import {
   asignarVehiculo,
   crearEntrega,
   listarPendientes,
+  listarPorEstado,
+  TAMANO_PAGINA_ENTREGAS,
   listarVehiculosElegibles,
   type Entrega,
+  type EstadoEntrega,
+  type PaginaEntregas,
   type VehiculoElegible,
 } from './entregasApi'
 
+type TipoOrigen = 'punto' | 'centro'
+type TipoVentana = 'fechas' | 'plantilla'
+
+/** `SIN_VEHICULO`: pendientes todavía sin vehículo (`/deliveries/pending`); el resto filtra por estado. */
+type Filtro = 'SIN_VEHICULO' | EstadoEntrega
+const FILTROS: { valor: Filtro; etiqueta: string }[] = [
+  { valor: 'SIN_VEHICULO', etiqueta: 'Sin vehículo' },
+  { valor: 'PENDING', etiqueta: etiquetaEstadoEntrega('PENDING') },
+  { valor: 'IN_TRANSIT', etiqueta: etiquetaEstadoEntrega('IN_TRANSIT') },
+  { valor: 'DELAYED', etiqueta: etiquetaEstadoEntrega('DELAYED') },
+  { valor: 'DELIVERED', etiqueta: etiquetaEstadoEntrega('DELIVERED') },
+]
+
 interface Formulario {
+  tipoOrigen: TipoOrigen
   origen: string
   destino: string
+  tipoVentana: TipoVentana
   inicio: string
   fin: string
+  plantilla: string
+  fecha: string
   cargaKg: string
 }
-const VACIO: Formulario = { origen: '', destino: '', inicio: '', fin: '', cargaKg: '' }
+const VACIO: Formulario = {
+  tipoOrigen: 'punto',
+  origen: '',
+  destino: '',
+  tipoVentana: 'fechas',
+  inicio: '',
+  fin: '',
+  plantilla: '',
+  fecha: '',
+  cargaKg: '',
+}
 type Errores = { campos: Record<string, string>; general: string | null }
 const SIN_ERRORES: Errores = { campos: {}, general: null }
 
@@ -44,11 +85,16 @@ function formatoVentana(entrega: Entrega): string {
 
 function columnasEntregas(
   nombrePunto: (id: string) => string,
+  nombreOrigen: (e: Entrega) => string,
   placa: (id: string | null) => string,
   asignar: (e: Entrega) => void,
 ): Columna<Entrega>[] {
   return [
-    { id: 'origen', encabezado: 'Origen', celda: (e) => nombrePunto(e.originLocationId) },
+    {
+      id: 'origen',
+      encabezado: 'Origen',
+      celda: (e) => nombreOrigen(e),
+    },
     { id: 'destino', encabezado: 'Destino', celda: (e) => nombrePunto(e.destinationLocationId) },
     { id: 'ventana', encabezado: 'Ventana planificada', celda: formatoVentana },
     {
@@ -66,16 +112,17 @@ function columnasEntregas(
     {
       id: 'acciones',
       encabezado: 'Acciones',
-      celda: (e) => (
-        <button
-          type="button"
-          className="a-btn a-btn--secondary a-btn--sm"
-          aria-label={`${e.vehicleId ? 'Cambiar' : 'Asignar'} vehículo de la entrega a ${nombrePunto(e.destinationLocationId)}`}
-          onClick={() => asignar(e)}
-        >
-          {e.vehicleId ? 'Cambiar vehículo' : 'Asignar vehículo'}
-        </button>
-      ),
+      celda: (e) =>
+        e.status === 'PENDING' && (
+          <button
+            type="button"
+            className="a-btn a-btn--secondary a-btn--sm"
+            aria-label={`${e.vehicleId ? 'Cambiar' : 'Asignar'} vehículo de la entrega a ${nombrePunto(e.destinationLocationId)}`}
+            onClick={() => asignar(e)}
+          >
+            {e.vehicleId ? 'Cambiar vehículo' : 'Asignar vehículo'}
+          </button>
+        ),
     },
   ]
 }
@@ -87,13 +134,28 @@ function textoVehiculo(v: VehiculoElegible): string {
 export function EntregasPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
-  const pendientes = useQuery({ queryKey: CLAVE_ENTREGAS, queryFn: listarPendientes })
-  const puntosConsulta = useQuery({ queryKey: CLAVE_PUNTOS, queryFn: listarPuntos })
+  const [filtro, setFiltro] = useState<Filtro>('SIN_VEHICULO')
+  const [pagina, setPagina] = useState(0)
+  const entregas = useQuery({
+    queryKey: [...CLAVE_ENTREGAS, filtro, filtro === 'SIN_VEHICULO' ? 0 : pagina],
+    queryFn: async (): Promise<PaginaEntregas> => {
+      if (filtro !== 'SIN_VEHICULO') return listarPorEstado(filtro, pagina)
+      const items = await listarPendientes()
+      return { items, page: 0, size: items.length, total: items.length }
+    },
+    placeholderData: keepPreviousData,
+  })
+  const puntosConsulta = useQuery({ queryKey: CLAVE_PUNTOS, queryFn: () => listarPuntos() })
   const vehiculosConsulta = useQuery({
     queryKey: CLAVE_VEHICULOS_ELEGIBLES,
     queryFn: listarVehiculosElegibles,
   })
+  const centrosConsulta = useQuery({ queryKey: CLAVE_CENTROS, queryFn: listarCentros })
+  const plantillasConsulta = useQuery({ queryKey: CLAVE_PLANTILLAS, queryFn: listarPlantillas })
   const puntos: PuntoDeEntrega[] = puntosConsulta.data ?? []
+  const centros = centrosConsulta.data ?? []
+  const centrosActivos = centros.filter((c) => c.active)
+  const plantillasActivas = (plantillasConsulta.data ?? []).filter((p) => p.active)
   const vehiculos = (vehiculosConsulta.data ?? []).filter((v) => v.status !== 'DECOMMISSIONED')
 
   const [nueva, setNueva] = useState(false)
@@ -103,15 +165,43 @@ export function EntregasPage() {
   const [vehiculoElegido, setVehiculoElegido] = useState('')
   const [erroresAsignar, setErroresAsignar] = useState<Errores>(SIN_ERRORES)
 
+  const claveOrigen = form.tipoOrigen === 'punto' ? 'originLocationId' : 'originCenterId'
+  const val = useErroresEnLinea(
+    {
+      [claveOrigen]: form.origen === '' ? 'Elige el origen' : null,
+      destinationLocationId:
+        form.destino === ''
+          ? 'Elige el destino'
+          : form.tipoOrigen === 'punto' && form.destino === form.origen
+            ? 'El destino debe ser distinto del origen'
+            : null,
+      ...(form.tipoVentana === 'fechas'
+        ? {
+            plannedStart: form.inicio === '' ? 'El inicio es obligatorio' : null,
+            plannedEnd:
+              form.fin === '' ? 'El fin es obligatorio' : validarVentana(form.inicio, form.fin),
+          }
+        : {
+            windowTemplateId: form.plantilla === '' ? 'Elige la plantilla' : null,
+            date: validarFechaIso(form.fecha, 'La fecha'),
+          }),
+      cargoKg: validarCarga(form.cargaKg),
+    },
+    errores.campos,
+  )
+
   const refrescar = () => cliente.invalidateQueries({ queryKey: CLAVE_ENTREGAS })
 
   const crear = useMutation({
     mutationFn: () =>
       crearEntrega({
-        originLocationId: form.origen || undefined,
+        ...(form.tipoOrigen === 'punto'
+          ? { originLocationId: form.origen || undefined }
+          : { originCenterId: form.origen || undefined }),
         destinationLocationId: form.destino || undefined,
-        plannedStart: aInstante(form.inicio),
-        plannedEnd: aInstante(form.fin),
+        ...(form.tipoVentana === 'fechas'
+          ? { plannedStart: aInstante(form.inicio), plannedEnd: aInstante(form.fin) }
+          : { windowTemplateId: form.plantilla || undefined, date: form.fecha || undefined }),
         cargoKg: form.cargaKg.trim() === '' ? undefined : Number(form.cargaKg),
       }),
     onSuccess: async () => {
@@ -133,6 +223,12 @@ export function EntregasPage() {
   })
 
   const nombrePunto = (id: string) => puntos.find((p) => p.id === id)?.name ?? id.slice(0, 8)
+  const nombreOrigen = (e: Entrega) =>
+    e.originCenterId
+      ? (centros.find((c) => c.id === e.originCenterId)?.name ?? e.originCenterId.slice(0, 8))
+      : e.originLocationId
+        ? nombrePunto(e.originLocationId)
+        : '—'
   const placa = (id: string | null) =>
     id === null
       ? 'Sin asignar'
@@ -152,7 +248,7 @@ export function EntregasPage() {
     setForm((f) => ({ ...f, [campo]: valor }))
   }
 
-  const filas = pendientes.data ?? []
+  const filas = entregas.data?.items ?? []
   const opcionesPunto = puntos.map((p) => (
     <option key={p.id} value={p.id}>
       {p.name}
@@ -161,21 +257,38 @@ export function EntregasPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${filas.length} entregas pendientes de vehículo.`}
+      subtitulo={`${entregas.data?.total ?? 0} entregas.`}
       acciones={
         <button type="button" className="a-btn a-btn--primary" onClick={abrirNueva}>
           Nueva entrega
         </button>
       }
     >
-      {pendientes.isError && <p role="alert">No se pudieron cargar las entregas.</p>}
+      <div className="cfgbarra">
+        <FilterChips<Filtro>
+          etiqueta="Filtrar por estado"
+          valor={filtro}
+          onCambio={(f) => {
+            setFiltro(f)
+            setPagina(0)
+          }}
+          opciones={FILTROS}
+        />
+      </div>
+      {entregas.isError && <p role="alert">No se pudieron cargar las entregas.</p>}
       <DataTable
-        etiqueta="Entregas pendientes"
-        columnas={columnasEntregas(nombrePunto, placa, abrirAsignar)}
+        etiqueta="Entregas"
+        columnas={columnasEntregas(nombrePunto, nombreOrigen, placa, abrirAsignar)}
         filas={filas}
         clave={(e) => e.id}
-        cargando={pendientes.isPending}
-        vacio="No hay entregas pendientes."
+        cargando={entregas.isPending}
+        vacio="No hay entregas en este estado."
+      />
+      <Paginador
+        pagina={pagina}
+        tamano={TAMANO_PAGINA_ENTREGAS}
+        total={filtro === 'SIN_VEHICULO' ? 0 : (entregas.data?.total ?? 0)}
+        onCambio={setPagina}
       />
 
       <SidePanel
@@ -184,6 +297,7 @@ export function EntregasPage() {
         titulo="Nueva entrega"
         textoGuardar="Crear entrega"
         guardando={crear.isPending}
+        guardarDeshabilitado={val.invalido}
         error={errores.general}
         onCerrar={() => setNueva(false)}
         onGuardar={() => {
@@ -191,53 +305,131 @@ export function EntregasPage() {
           crear.mutate()
         }}
       >
-        <Field etiqueta="Origen" requerido error={errores.campos.originLocationId}>
+        <Field etiqueta="Tipo de origen">
           {(p) => (
-            <Select {...p} value={form.origen} onChange={(e) => cambiar('origen', e.target.value)}>
-              <option value="">Elige un punto</option>
-              {opcionesPunto}
+            <Select
+              {...p}
+              value={form.tipoOrigen}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, tipoOrigen: e.target.value as TipoOrigen, origen: '' }))
+              }
+            >
+              <option value="punto">Punto de entrega</option>
+              <option value="centro">Centro de distribución</option>
             </Select>
           )}
         </Field>
-        <Field etiqueta="Destino" requerido error={errores.campos.destinationLocationId}>
+        <Field etiqueta="Origen" requerido error={val.error(claveOrigen)}>
+          {(p) => (
+            <Select
+              {...p}
+              value={form.origen}
+              onChange={(e) => cambiar('origen', e.target.value)}
+              onBlur={() => val.tocar(claveOrigen)}
+            >
+              <option value="">
+                {form.tipoOrigen === 'punto' ? 'Elige un punto' : 'Elige un centro'}
+              </option>
+              {form.tipoOrigen === 'punto'
+                ? opcionesPunto
+                : centrosActivos.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+            </Select>
+          )}
+        </Field>
+        <Field etiqueta="Destino" requerido error={val.error('destinationLocationId')}>
           {(p) => (
             <Select
               {...p}
               value={form.destino}
               onChange={(e) => cambiar('destino', e.target.value)}
+              onBlur={() => val.tocar('destinationLocationId')}
             >
               <option value="">Elige un punto</option>
               {opcionesPunto}
             </Select>
           )}
         </Field>
-        <Field etiqueta="Inicio planificado" requerido error={errores.campos.plannedStart}>
+        <Field etiqueta="Ventana">
           {(p) => (
-            <Input
+            <Select
               {...p}
-              type="datetime-local"
-              value={form.inicio}
-              onChange={(e) => cambiar('inicio', e.target.value)}
-            />
+              value={form.tipoVentana}
+              onChange={(e) => cambiar('tipoVentana', e.target.value)}
+            >
+              <option value="fechas">Fechas explícitas</option>
+              <option value="plantilla">Plantilla y fecha</option>
+            </Select>
           )}
         </Field>
-        <Field etiqueta="Fin planificado" requerido error={errores.campos.plannedEnd}>
-          {(p) => (
-            <Input
-              {...p}
-              type="datetime-local"
-              value={form.fin}
-              onChange={(e) => cambiar('fin', e.target.value)}
-            />
-          )}
-        </Field>
-        <Field etiqueta="Carga (kg)" requerido error={errores.campos.cargoKg}>
+        {form.tipoVentana === 'fechas' ? (
+          <>
+            <Field etiqueta="Inicio planificado" requerido error={val.error('plannedStart')}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="datetime-local"
+                  value={form.inicio}
+                  onChange={(e) => cambiar('inicio', e.target.value)}
+                  onBlur={() => val.tocar('plannedStart')}
+                />
+              )}
+            </Field>
+            <Field etiqueta="Fin planificado" requerido error={val.error('plannedEnd')}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="datetime-local"
+                  value={form.fin}
+                  onChange={(e) => cambiar('fin', e.target.value)}
+                  onBlur={() => val.tocar('plannedEnd')}
+                />
+              )}
+            </Field>
+          </>
+        ) : (
+          <>
+            <Field etiqueta="Plantilla" requerido error={val.error('windowTemplateId')}>
+              {(p) => (
+                <Select
+                  {...p}
+                  value={form.plantilla}
+                  onChange={(e) => cambiar('plantilla', e.target.value)}
+                  onBlur={() => val.tocar('windowTemplateId')}
+                >
+                  <option value="">Elige una plantilla</option>
+                  {plantillasActivas.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name} ({t.startTime.slice(0, 5)} – {t.endTime.slice(0, 5)})
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field etiqueta="Fecha" requerido error={val.error('date')}>
+              {(p) => (
+                <Input
+                  {...p}
+                  type="date"
+                  value={form.fecha}
+                  onChange={(e) => cambiar('fecha', e.target.value)}
+                  onBlur={() => val.tocar('date')}
+                />
+              )}
+            </Field>
+          </>
+        )}
+        <Field etiqueta="Carga (kg)" requerido error={val.error('cargoKg')}>
           {(p) => (
             <Input
               {...p}
               inputMode="numeric"
               value={form.cargaKg}
               onChange={(e) => cambiar('cargaKg', e.target.value)}
+              onBlur={() => val.tocar('cargoKg')}
             />
           )}
         </Field>
@@ -259,7 +451,7 @@ export function EntregasPage() {
         <Field
           etiqueta="Vehículo"
           requerido
-          error={erroresAsignar.campos.vehicleId}
+          error={erroresAsignar.campos.vehicleId ?? erroresAsignar.campos.cargoKg}
           ayuda="Se valida la disponibilidad y la capacidad de carga."
         >
           {(p) => (

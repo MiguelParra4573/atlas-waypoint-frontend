@@ -79,3 +79,8 @@
   margin: 0 auto;
   padding: 24px 32px 48px;
 }
+
+.layout__enlace-clave {
+  color: var(--text-2);
+  font-size: 13px;
+}

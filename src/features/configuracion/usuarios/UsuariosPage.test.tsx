@@ -84,14 +84,19 @@ describe('UsuariosPage', () => {
       within(screen.getByLabelText('Rol de luis@atlas.demo')).getByText('Despachador'),
     ).toBeInTheDocument()
 
+    const ultima = () => llamadas.filter((l) => l.url.startsWith('/users?')).at(-1)?.url ?? ''
+    expect(ultima()).toContain('page=0&size=25')
+
     fireEvent.click(screen.getByRole('button', { name: /Inactivos/ }))
-    expect(screen.queryByText('Luis Paz')).not.toBeInTheDocument()
-    expect(screen.getByText('Olga Ruiz')).toBeInTheDocument()
+    await waitFor(() => expect(ultima()).toContain('active=false'))
+
+    fireEvent.change(screen.getByLabelText('Filtrar por rol'), { target: { value: 'SUPERVISOR' } })
+    await waitFor(() => expect(ultima()).toContain('role=SUPERVISOR'))
 
     fireEvent.click(screen.getByRole('button', { name: /Todos/ }))
     fireEvent.change(screen.getByLabelText('Buscar nombre o correo'), { target: { value: 'luis' } })
-    expect(screen.queryByText('Olga Ruiz')).not.toBeInTheDocument()
-    expect(screen.getByText('Luis Paz')).toBeInTheDocument()
+    await waitFor(() => expect(ultima()).toContain('q=luis'))
+    expect(ultima()).not.toContain('active=')
   })
 
   it('crear usuario muestra la temporal una vez y desaparece al cerrar', async () => {
@@ -130,6 +135,22 @@ describe('UsuariosPage', () => {
 
     fireEvent.click(within(aviso).getByRole('button', { name: 'Cerrar aviso' }))
     expect(screen.queryByText('Tmp-1234')).not.toBeInTheDocument()
+  })
+
+  it('correo inválido: error en línea y Crear usuario deshabilitado', async () => {
+    servidor()
+    montar()
+    await screen.findByText('Luis Paz')
+    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
+    fireEvent.change(screen.getByLabelText(/Nombre completo/), { target: { value: 'Nuevo Uno' } })
+    const correo = screen.getByLabelText(/Correo/)
+    fireEvent.change(correo, { target: { value: 'nuevo@atlas' } })
+    fireEvent.blur(correo)
+    expect(screen.getByText(/Correo inválido/)).toBeInTheDocument()
+    const crear = within(screen.getByRole('dialog')).getByRole('button', { name: 'Crear usuario' })
+    expect(crear).toBeDisabled()
+    fireEvent.change(correo, { target: { value: 'nuevo@atlas.demo' } })
+    expect(crear).toBeEnabled()
   })
 
   it('cambia el rol de un usuario', async () => {

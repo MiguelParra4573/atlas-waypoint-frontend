@@ -76,7 +76,8 @@ export async function mantenerStream(
       if (error instanceof StreamNoAutorizado || error instanceof StreamCerrado) {
         try {
           // oxlint-disable-next-line no-await-in-loop
-          useSessionStore.getState().setAccessToken((await refreshAccessToken()).accessToken)
+          const r = await refreshAccessToken()
+          useSessionStore.getState().setAccessToken(r.accessToken, r.mustChangePassword)
         } catch {
           useSessionStore.getState().clear()
           return

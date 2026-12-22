@@ -39,10 +39,12 @@ export interface NuevaGeocerca {
   fleetWide: boolean
 }
 
-/** `PUT /geofences/{id}` solo cambia polígono y límite: nombre y alcance no se editan. */
+/** `PUT /geofences/{id}`: un campo nulo conserva el valor actual (el límite nulo no lo borra). */
 export interface CambiosGeocerca {
+  name: string
   polygon: Vertice[]
   speedLimitKmh: number | null
+  fleetWide: boolean
 }
 
 export async function listarGeocercas(): Promise<Geocerca[]> {
@@ -60,6 +62,22 @@ export function editarGeocerca(id: string, cuerpo: CambiosGeocerca): Promise<Geo
 
 export function desactivarGeocerca(id: string): Promise<Geocerca> {
   return apiFetch<Geocerca>(`/geofences/${id}/deactivate`, { method: 'POST' })
+}
+
+export function reactivarGeocerca(id: string): Promise<Geocerca> {
+  return apiFetch<Geocerca>(`/geofences/${id}/reactivate`, { method: 'POST' })
+}
+
+/** Vehículos asignados a la geocerca (vacío si es de toda la flota). */
+export async function listarAsignados(geofenceId: string): Promise<VehiculoAsignable[]> {
+  const pagina = await apiFetch<Pagina<VehiculoAsignable>>(
+    `/geofences/${geofenceId}/vehicles?page=0&size=${TAMANO_MAXIMO}`,
+  )
+  return pagina.items
+}
+
+export function desasignarGeocerca(vehicleId: string, geofenceId: string): Promise<void> {
+  return apiFetch<void>(`/vehicles/${vehicleId}/geofences/${geofenceId}`, { method: 'DELETE' })
 }
 
 export function asignarGeocerca(vehicleId: string, geofenceId: string): Promise<void> {

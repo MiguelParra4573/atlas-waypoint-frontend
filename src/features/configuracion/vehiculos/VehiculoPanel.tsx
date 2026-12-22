@@ -1,8 +1,17 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
+import { esApiError } from '../../../shared/api/problem'
 import { Field, Input, Select } from '../../../shared/ui/Field'
+import {
+  normalizarPlaca,
+  useErroresEnLinea,
+  validarCapacidad,
+  validarPlaca,
+} from '../../../shared/validacion'
 import { etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
 import { SidePanel } from '../../../shared/ui/SidePanel'
+import { CLAVE_TIPOS_ACTIVOS, listarTiposActivos } from '../tipos/tiposApi'
 import { useCrearVehiculo, useEditarVehiculo } from './vehiculosQueries'
 import { transicionesDe, type EstadoVehiculo, type Vehiculo } from './vehiculosApi'
 
@@ -13,7 +22,7 @@ interface Props {
   onGuardado: (mensaje: string) => void
 }
 
-/** Alta y edición de un vehículo. La placa solo se fija al crear: el backend no la modifica. */
+/** Alta y edición de un vehículo. Al editar, la placa solo se envía si cambió. */
 export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
   const crear = useCrearVehiculo()
   const editar = useEditarVehiculo()
@@ -26,24 +35,48 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
     general: string | null
   }>({ campos: {}, general: null })
 
+  const tiposConsulta = useQuery({ queryKey: CLAVE_TIPOS_ACTIVOS, queryFn: listarTiposActivos })
+  const tipos = tiposConsulta.data ?? []
+  // Al editar se conserva el tipo actual aunque esté de baja (el backend lo acepta).
+  const actualFuera = tipo !== '' && !tipos.some((t) => t.code === tipo)
+
   const guardando = crear.isPending || editar.isPending
+  const v = useErroresEnLinea(
+    {
+      plate: validarPlaca(placa),
+      type: tipo === '' ? 'Elige un tipo' : null,
+      capacityKg: capacidad.trim() === '' ? null : validarCapacidad(capacidad),
+    },
+    errores.campos,
+  )
 
   async function guardar() {
     const capacityKg = capacidad.trim() === '' ? null : Number(capacidad)
-    if (capacityKg !== null && !Number.isInteger(capacityKg)) {
-      setErrores({ campos: { capacityKg: 'Debe ser un número entero' }, general: null })
-      return
-    }
     try {
       if (vehiculo) {
-        await editar.mutateAsync({ vehiculo, datos: { type: tipo.trim(), capacityKg }, estado })
-        onGuardado(`Vehículo ${vehiculo.plate} actualizado`)
+        const nueva = placa.trim()
+        await editar.mutateAsync({
+          vehiculo,
+          datos: {
+            ...(nueva !== vehiculo.plate && { plate: nueva }),
+            type: tipo.trim(),
+            capacityKg,
+          },
+          estado,
+        })
+        onGuardado(`Vehículo ${nueva} actualizado`)
       } else {
         await crear.mutateAsync({ plate: placa.trim(), type: tipo.trim(), capacityKg })
         onGuardado(`Vehículo ${placa.trim()} creado`)
       }
     } catch (e) {
-      setErrores(erroresDeFormulario(e))
+      const resultado = erroresDeFormulario(e)
+      // 409: la placa pertenece a otro vehículo; el backend no siempre informa el campo.
+      if (esApiError(e) && e.status === 409 && !resultado.campos.plate) {
+        setErrores({ campos: { plate: e.message }, general: null })
+      } else {
+        setErrores(resultado)
+      }
     }
   }
 
@@ -57,29 +90,46 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
       onCerrar={onCerrar}
       onGuardar={() => void guardar()}
       guardando={guardando}
+      guardarDeshabilitado={v.invalido}
       error={errores.general}
     >
-      <Field etiqueta="Placa" requerido error={errores.campos.plate}>
+      <Field etiqueta="Placa" requerido error={v.error('plate')}>
         {(p) => (
           <Input
             {...p}
             value={placa}
-            disabled={vehiculo !== null}
-            onChange={(e) => setPlaca(e.target.value)}
+            onChange={(e) => setPlaca(normalizarPlaca(e.target.value))}
+            onBlur={() => v.tocar('plate')}
           />
         )}
       </Field>
-      <Field etiqueta="Tipo" requerido error={errores.campos.type} ayuda="Camión, furgoneta, moto…">
-        {(p) => <Input {...p} value={tipo} onChange={(e) => setTipo(e.target.value)} />}
+      <Field etiqueta="Tipo" requerido error={v.error('type')}>
+        {(p) => (
+          <Select
+            {...p}
+            value={tipo}
+            onChange={(e) => setTipo(e.target.value)}
+            onBlur={() => v.tocar('type')}
+          >
+            <option value="">Elige un tipo</option>
+            {actualFuera && <option value={tipo}>{tipo} (de baja)</option>}
+            {tipos.map((t) => (
+              <option key={t.code} value={t.code}>
+                {t.name}
+              </option>
+            ))}
+          </Select>
+        )}
       </Field>
-      <Field etiqueta="Capacidad (kg)" error={errores.campos.capacityKg}>
+      <Field etiqueta="Capacidad (kg)" error={v.error('capacityKg')}>
         {(p) => (
           <Input
             {...p}
             type="number"
-            min={0}
+            min={1}
             value={capacidad}
             onChange={(e) => setCapacidad(e.target.value)}
+            onBlur={() => v.tocar('capacityKg')}
           />
         )}
       </Field>

@@ -5,6 +5,14 @@ import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input } from '../../../shared/ui/Field'
+import { FilterChips } from '../../../shared/ui/FilterChips'
+import {
+  useErroresEnLinea,
+  validarLatitud,
+  validarLongitud,
+  validarNombre,
+  validarRadio,
+} from '../../../shared/validacion'
 import { SidePanel } from '../../../shared/ui/SidePanel'
 import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
@@ -15,6 +23,7 @@ import {
   crearPunto,
   desactivarPunto,
   listarPuntos,
+  type EstadoPuntos,
   type PuntoDeEntrega,
 } from './puntosApi'
 
@@ -64,14 +73,16 @@ function columnasPuntos(
       encabezado: 'Acciones',
       celda: (p) => (
         <span className="cfgpag__acciones">
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
-            aria-label={`Desactivar ${p.name}`}
-            onClick={() => desactivar(p)}
-          >
-            Desactivar
-          </button>
+          {p.active && (
+            <button
+              type="button"
+              className="a-btn a-btn--secondary a-btn--sm"
+              aria-label={`Desactivar ${p.name}`}
+              onClick={() => desactivar(p)}
+            >
+              Desactivar
+            </button>
+          )}
           <button
             type="button"
             className="a-btn a-btn--danger a-btn--sm"
@@ -89,7 +100,11 @@ function columnasPuntos(
 export function PuntosDeEntregaPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
-  const consulta = useQuery({ queryKey: CLAVE_PUNTOS, queryFn: listarPuntos })
+  const [filtro, setFiltro] = useState<EstadoPuntos>('true')
+  const consulta = useQuery({
+    queryKey: [...CLAVE_PUNTOS, filtro],
+    queryFn: () => listarPuntos(filtro),
+  })
   const puntos = consulta.data ?? []
 
   const [panel, setPanel] = useState(false)
@@ -102,6 +117,16 @@ export function PuntosDeEntregaPage() {
   const [aBorrar, setABorrar] = useState<PuntoDeEntrega | null>(null)
   /** El borrado dio 409: el punto lo usan entregas y solo se puede desactivar. */
   const [enUso, setEnUso] = useState(false)
+
+  const v = useErroresEnLinea(
+    {
+      name: validarNombre(form.name, 'El nombre'),
+      radiusM: form.radiusM.trim() === '' ? null : validarRadio(form.radiusM),
+      lat: validarLatitud(form.lat),
+      lon: validarLongitud(form.lon),
+    },
+    errores.campos,
+  )
 
   const refrescar = () => cliente.invalidateQueries({ queryKey: CLAVE_PUNTOS })
 
@@ -182,13 +207,25 @@ export function PuntosDeEntregaPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${puntos.length} puntos activos. Sirven de origen y destino de las entregas.`}
+      subtitulo={`${puntos.length} puntos. Sirven de origen y destino de las entregas.`}
       acciones={
         <button type="button" className="a-btn a-btn--primary" onClick={abrirPanel}>
           Nuevo punto
         </button>
       }
     >
+      <div className="cfgbarra">
+        <FilterChips<EstadoPuntos>
+          etiqueta="Filtrar por estado"
+          valor={filtro}
+          onCambio={setFiltro}
+          opciones={[
+            { valor: 'true', etiqueta: 'Activos' },
+            { valor: 'false', etiqueta: 'Inactivos' },
+            { valor: 'all', etiqueta: 'Todos' },
+          ]}
+        />
+      </div>
       {consulta.isError && <p role="alert">No se pudieron cargar los puntos de entrega.</p>}
       <DataTable
         etiqueta="Puntos de entrega"
@@ -199,7 +236,7 @@ export function PuntosDeEntregaPage() {
         vacio="Todavía no hay puntos de entrega."
       />
       <div style={{ marginTop: 24 }}>
-        <MapaPuntos puntos={puntos} />
+        <MapaPuntos puntos={puntos.filter((p) => p.active)} />
       </div>
 
       <SidePanel
@@ -208,6 +245,7 @@ export function PuntosDeEntregaPage() {
         titulo="Nuevo punto de entrega"
         textoGuardar="Crear punto"
         guardando={crear.isPending}
+        guardarDeshabilitado={v.invalido}
         error={errores.general}
         onCerrar={cerrarPanel}
         onGuardar={() => {
@@ -215,14 +253,19 @@ export function PuntosDeEntregaPage() {
           crear.mutate()
         }}
       >
-        <Field etiqueta="Nombre" requerido error={errores.campos.name}>
+        <Field etiqueta="Nombre" requerido error={v.error('name')}>
           {(p) => (
-            <Input {...p} value={form.name} onChange={(e) => cambiar('name', e.target.value)} />
+            <Input
+              {...p}
+              value={form.name}
+              onChange={(e) => cambiar('name', e.target.value)}
+              onBlur={() => v.tocar('name')}
+            />
           )}
         </Field>
         <Field
           etiqueta="Radio de llegada (m)"
-          error={errores.campos.radiusM}
+          error={v.error('radiusM')}
           ayuda="Vacío usa el radio por defecto del sistema."
         >
           {(p) => (
@@ -231,19 +274,30 @@ export function PuntosDeEntregaPage() {
               inputMode="numeric"
               value={form.radiusM}
               onChange={(e) => cambiar('radiusM', e.target.value)}
+              onBlur={() => v.tocar('radiusM')}
             />
           )}
         </Field>
         <p className="a-field__ayuda">Haz clic en el mapa para elegir la ubicación.</p>
         <MapaPuntos puntos={puntos} elegido={elegido} onElegir={elegirEnMapa} alto={240} />
-        <Field etiqueta="Latitud" requerido error={errores.campos.lat}>
+        <Field etiqueta="Latitud" requerido error={v.error('lat')}>
           {(p) => (
-            <Input {...p} value={form.lat} onChange={(e) => cambiar('lat', e.target.value)} />
+            <Input
+              {...p}
+              value={form.lat}
+              onChange={(e) => cambiar('lat', e.target.value)}
+              onBlur={() => v.tocar('lat')}
+            />
           )}
         </Field>
-        <Field etiqueta="Longitud" requerido error={errores.campos.lon}>
+        <Field etiqueta="Longitud" requerido error={v.error('lon')}>
           {(p) => (
-            <Input {...p} value={form.lon} onChange={(e) => cambiar('lon', e.target.value)} />
+            <Input
+              {...p}
+              value={form.lon}
+              onChange={(e) => cambiar('lon', e.target.value)}
+              onBlur={() => v.tocar('lon')}
+            />
           )}
         </Field>
       </SidePanel>
