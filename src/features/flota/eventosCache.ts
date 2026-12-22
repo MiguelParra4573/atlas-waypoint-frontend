@@ -112,6 +112,8 @@ export function aplicarEventoNombrado(
   datos: unknown,
 ): boolean {
   if (nombre !== 'alert' && nombre !== 'delivery') return false
+  // El backend envuelve la carga en {schemaVersion, tipo, vehicleId, datos}, como en `position`.
+  if (esObjeto(datos) && esObjeto(datos['datos'])) datos = datos['datos']
   if (!esObjeto(datos) || !versionConocida(nombre, datos)) return true
   if (typeof datos['id'] !== 'string') return true
   if (nombre === 'alert') aplicarAlerta(cliente, datos as unknown as EventoAlerta)

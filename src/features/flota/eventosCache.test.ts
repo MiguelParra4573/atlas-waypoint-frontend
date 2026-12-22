@@ -58,6 +58,17 @@ describe('evento alert', () => {
     expect(c.getQueryData<VehicleAlert[]>(['vehiculo', V, 'alertas'])).toHaveLength(1)
   })
 
+  it('acepta la carga envuelta en {schemaVersion, tipo, vehicleId, datos} del backend', () => {
+    const c = cliente()
+    aplicarEventoNombrado(c, 'alert', {
+      schemaVersion: 1,
+      tipo: 'alert',
+      vehicleId: V,
+      datos: alerta(),
+    })
+    expect(pagina0(c).items.map((a) => a.id)).toEqual(['a1'])
+  })
+
   it('reconoce: actualiza el estado sin cambiar el total', () => {
     const c = cliente()
     aplicarEventoNombrado(c, 'alert', alerta())
