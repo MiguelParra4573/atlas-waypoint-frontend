@@ -130,3 +130,20 @@ it('cambiar el rango pide /track con otros parámetros', async () => {
   expect(horas(b!)).toBe(24)
   expect(await screen.findByText('Sin alertas.')).toBeInTheDocument()
 })
+
+it('si el recorrido viene truncado avisa y el selector no pasa de 24 h', async () => {
+  fetchMock.mockImplementation((u) => {
+    const url = String(u)
+    if (url.includes('/detail')) return Promise.resolve(respuestaJson(detalle))
+    if (url.includes('/track'))
+      return Promise.resolve(respuestaJson({ ...track, truncated: true, originalPoints: 5000 }))
+    return Promise.resolve(respuestaJson(alertas))
+  })
+  montar()
+  expect(await screen.findByText(/Recorrido simplificado/)).toHaveTextContent(`de 5000 puntos`)
+  const horas = screen
+    .getAllByRole('option')
+    .map((o) => Number((o as HTMLOptionElement).value))
+    .filter((h) => h > 0)
+  expect(Math.max(...horas)).toBeLessThanOrEqual(24)
+})

@@ -30,6 +30,8 @@ export interface Track {
   from: string
   to: string
   points: TrackPoint[]
+  truncated?: boolean
+  originalPoints?: number
 }
 
 export interface VehicleAlert {

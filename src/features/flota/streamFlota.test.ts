@@ -67,4 +67,27 @@ describe('mantenerStream', () => {
     expect(refrescar).not.toHaveBeenCalled()
     expect(mock).toHaveBeenCalledTimes(2)
   })
+
+  it('un 429 espera Retry-After, muestra el estado de espera y no reintenta antes', async () => {
+    vi.useFakeTimers()
+    try {
+      const control = new AbortController()
+      mock.mockImplementationOnce(async (_url, o: Opciones) => {
+        await o.onopen?.(new Response(null, { status: 429, headers: { 'Retry-After': '7' } }))
+      })
+      mock.mockImplementationOnce(async () => {
+        control.abort()
+      })
+      const fin = mantenerStream(control.signal, new QueryClient(), 0)
+      await vi.advanceTimersByTimeAsync(6900)
+      expect(mock).toHaveBeenCalledTimes(1)
+      expect(useFlotaStore.getState().conexion).toBe('esperando')
+      await vi.advanceTimersByTimeAsync(200)
+      await fin
+      expect(mock).toHaveBeenCalledTimes(2)
+      expect(refrescar).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

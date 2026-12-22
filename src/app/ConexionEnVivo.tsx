@@ -4,6 +4,7 @@ import type { EstadoConexion } from '../features/flota/types'
 const ESTADO: Record<EstadoConexion, { texto: string; tono: string }> = {
   conectado: { texto: 'EN VIVO', tono: 'is-ok' },
   conectando: { texto: 'CONECTANDO…', tono: 'is-ne' },
+  esperando: { texto: 'LÍMITE ALCANZADO, ESPERANDO…', tono: 'is-wa' },
   reconectando: { texto: 'RECONECTANDO…', tono: 'is-wa' },
 }
 

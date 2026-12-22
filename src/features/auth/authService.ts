@@ -71,7 +71,13 @@ export function mensajeDeLogin(error: unknown): string {
   if (esApiError(error)) {
     if (error.status === 401) return 'Correo o contraseña incorrectos.'
     if (error.status === 422) return 'Revisa el correo y la contraseña.'
-    if (error.status === 429) return 'Demasiados intentos. Espera un momento.'
+    if (error.status === 429) return mensajeDeEspera(error.retryAfterS)
   }
   return 'No se pudo iniciar sesión. Intenta de nuevo.'
+}
+
+export function mensajeDeEspera(segundos: number | null): string {
+  return segundos === null
+    ? 'Demasiados intentos. Espera un momento.'
+    : `Demasiados intentos. Prueba de nuevo en ${segundos} s`
 }
