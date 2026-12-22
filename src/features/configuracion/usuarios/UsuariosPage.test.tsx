@@ -132,6 +132,22 @@ describe('UsuariosPage', () => {
     expect(screen.queryByText('Tmp-1234')).not.toBeInTheDocument()
   })
 
+  it('correo inválido: error en línea y Crear usuario deshabilitado', async () => {
+    servidor()
+    montar()
+    await screen.findByText('Luis Paz')
+    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
+    fireEvent.change(screen.getByLabelText(/Nombre completo/), { target: { value: 'Nuevo Uno' } })
+    const correo = screen.getByLabelText(/Correo/)
+    fireEvent.change(correo, { target: { value: 'nuevo@atlas' } })
+    fireEvent.blur(correo)
+    expect(screen.getByText(/Correo inválido/)).toBeInTheDocument()
+    const crear = within(screen.getByRole('dialog')).getByRole('button', { name: 'Crear usuario' })
+    expect(crear).toBeDisabled()
+    fireEvent.change(correo, { target: { value: 'nuevo@atlas.demo' } })
+    expect(crear).toBeEnabled()
+  })
+
   it('cambia el rol de un usuario', async () => {
     servidor((url, method) =>
       url === '/users/u2/role' && method === 'PUT'

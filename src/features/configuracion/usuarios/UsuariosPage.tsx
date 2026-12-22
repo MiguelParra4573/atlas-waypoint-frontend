@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Input, Select } from '../../../shared/ui/Field'
 import { FilterChips } from '../../../shared/ui/FilterChips'
+import { useErroresEnLinea, validarCorreo, validarNombre } from '../../../shared/validacion'
 import { SidePanel } from '../../../shared/ui/SidePanel'
 import { useToast } from '../../../shared/ui/useToast'
 import { useSessionStore } from '../../auth/sessionStore'
@@ -66,6 +67,15 @@ export function UsuariosPage() {
       (texto === '' ||
         u.fullName.toLowerCase().includes(texto) ||
         u.email.toLowerCase().includes(texto)),
+  )
+
+  const val = useErroresEnLinea(
+    {
+      fullName: validarNombre(form.fullName, 'El nombre'),
+      email: validarCorreo(form.email),
+      role: form.role === '' ? 'Elige un rol' : null,
+    },
+    errores,
   )
 
   const refrescar = () => cliente.invalidateQueries({ queryKey: ['usuarios'] })
@@ -228,27 +238,31 @@ export function UsuariosPage() {
         textoGuardar="Crear usuario"
         nota="El sistema genera una contraseña temporal"
         guardando={guardando}
+        guardarDeshabilitado={val.invalido}
         error={errorGeneral}
         onCerrar={() => setPanel(false)}
         onGuardar={() => void crear()}
       >
         <CampoTexto
           etiqueta="Nombre completo"
-          error={errores.fullName}
+          error={val.error('fullName')}
           value={form.fullName}
+          onBlur={() => val.tocar('fullName')}
           onChange={(e) => setForm({ ...form, fullName: e.target.value })}
         />
         <CampoTexto
           etiqueta="Correo"
           type="email"
-          error={errores.email}
+          error={val.error('email')}
           value={form.email}
+          onBlur={() => val.tocar('email')}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
         />
         <CampoSelect
           etiqueta="Rol"
-          error={errores.role}
+          error={val.error('role')}
           value={form.role}
+          onBlur={() => val.tocar('role')}
           onChange={(e) => setForm({ ...form, role: e.target.value })}
         >
           {codigosRol.map((c) => (
