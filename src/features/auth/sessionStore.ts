@@ -38,3 +38,8 @@ export function tienePermiso(permiso: Permission): boolean {
 export function useTienePermiso(permiso: Permission): boolean {
   return useSessionStore((s) => s.user?.permissions.includes(permiso) ?? false)
 }
+
+/** Reactivo: `true` si la sesión tiene al menos uno de los permisos (p. ej. para mostrar un enlace). */
+export function useTieneAlgunPermiso(permisos: readonly Permission[]): boolean {
+  return useSessionStore((s) => permisos.some((p) => s.user?.permissions.includes(p) ?? false))
+}
