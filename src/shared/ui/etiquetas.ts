@@ -57,3 +57,48 @@ export function tonoEstadoVehiculo(estado: string): Tono {
       return 'ne'
   }
 }
+
+export const etiquetaAccionAuditoria = mapa({
+  CREAR: 'Crear',
+  EDITAR: 'Editar',
+  BAJA: 'Dar de baja',
+  REACTIVAR: 'Reactivar',
+  ASIGNAR: 'Asignar',
+  DESASIGNAR: 'Desasignar',
+  CONFIRMAR: 'Confirmar',
+  RESOLVER: 'Resolver',
+  CAMBIAR_ESTADO: 'Cambiar estado',
+  CAMBIAR_ROL: 'Cambiar rol',
+  CAMBIAR_PERMISOS: 'Cambiar permisos',
+})
+
+/** Entidades auditables, en el orden del selector; la clave es el primer segmento de la ruta. */
+export const ENTIDADES_AUDITORIA = [
+  'vehicles',
+  'drivers',
+  'geofences',
+  'locations',
+  'deliveries',
+  'users',
+  'roles',
+  'alert-rules',
+  'distribution-centers',
+  'delivery-window-templates',
+  'gps-devices',
+  'vehicle-types',
+] as const
+
+export const etiquetaEntidadAuditoria = mapa({
+  vehicles: 'Vehículos',
+  drivers: 'Conductores',
+  geofences: 'Geocercas',
+  locations: 'Puntos de entrega',
+  deliveries: 'Entregas',
+  users: 'Usuarios',
+  roles: 'Roles',
+  'alert-rules': 'Reglas de alerta',
+  'distribution-centers': 'Centros de distribución',
+  'delivery-window-templates': 'Plantillas de ventana',
+  'gps-devices': 'Dispositivos GPS',
+  'vehicle-types': 'Tipos de vehículo',
+})

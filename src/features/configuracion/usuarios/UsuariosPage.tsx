@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { esApiError } from '../../../shared/api/problem'
@@ -8,14 +8,17 @@ import { Input, Select } from '../../../shared/ui/Field'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { useErroresEnLinea, validarCorreo, validarNombre } from '../../../shared/validacion'
 import { SidePanel } from '../../../shared/ui/SidePanel'
+import { Paginador } from '../../../shared/ui/Paginador'
 import { useToast } from '../../../shared/ui/useToast'
+import { useValorDiferido } from '../../../shared/ui/useValorDiferido'
 import { useSessionStore } from '../../auth/sessionStore'
 import {
   cambiarRolUsuario,
   crearUsuario,
   desactivarUsuario,
   listarRoles,
-  listarUsuarios,
+  consultarUsuarios,
+  TAMANO_PAGINA_USUARIOS,
   nombreRol,
   reactivarUsuario,
   type Usuario,
@@ -43,11 +46,24 @@ export function UsuariosPage() {
   const { avisar } = useToast()
   const cliente = useQueryClient()
   const yoId = useSessionStore((s) => s.user?.id)
-  const usuarios = useQuery({ queryKey: ['usuarios'], queryFn: listarUsuarios })
-  const roles = useQuery({ queryKey: ['roles'], queryFn: listarRoles })
-
   const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todos')
+  const [rolFiltro, setRolFiltro] = useState('')
+  const [pagina, setPagina] = useState(0)
+  const q = useValorDiferido(busqueda.trim())
+  const consulta = {
+    ...(rolFiltro && { role: rolFiltro }),
+    ...(filtro !== 'todos' && { active: filtro === 'activos' }),
+    q,
+    page: pagina,
+  }
+  const usuarios = useQuery({
+    queryKey: ['usuarios', consulta],
+    queryFn: () => consultarUsuarios(consulta),
+    placeholderData: keepPreviousData,
+  })
+  const roles = useQuery({ queryKey: ['roles'], queryFn: listarRoles })
+
   const [panel, setPanel] = useState(false)
   const [form, setForm] = useState(FORM_VACIO)
   const [errores, setErrores] = useState<Record<string, string>>({})
@@ -60,15 +76,6 @@ export function UsuariosPage() {
 
   const lista = usuarios.data?.items ?? []
   const codigosRol = (roles.data?.items ?? []).map((r) => r.code)
-  const texto = busqueda.trim().toLowerCase()
-  const visibles = lista.filter(
-    (u) =>
-      (filtro === 'todos' || (filtro === 'activos') === u.active) &&
-      (texto === '' ||
-        u.fullName.toLowerCase().includes(texto) ||
-        u.email.toLowerCase().includes(texto)),
-  )
-
   const val = useErroresEnLinea(
     {
       fullName: validarNombre(form.fullName, 'El nombre'),
@@ -162,11 +169,9 @@ export function UsuariosPage() {
     alPedirConfirmacion: setConfirmacion,
   })
 
-  const activos = lista.filter((u) => u.active).length
-
   return (
     <PaginaConfiguracion
-      subtitulo={`${lista.length} usuarios`}
+      subtitulo={`${usuarios.data?.total ?? 0} usuarios`}
       acciones={
         <button type="button" className="a-btn a-btn--primary" onClick={abrirPanel}>
           Crear usuario
@@ -203,19 +208,40 @@ export function UsuariosPage() {
             aria-label="Buscar nombre o correo"
             placeholder="Buscar nombre o correo"
             value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
+            onChange={(e) => {
+              setBusqueda(e.target.value)
+              setPagina(0)
+            }}
           />
         </div>
         <FilterChips<Filtro>
           etiqueta="Filtrar por estado"
           valor={filtro}
-          onCambio={setFiltro}
+          onCambio={(f) => {
+            setFiltro(f)
+            setPagina(0)
+          }}
           opciones={[
-            { valor: 'todos', etiqueta: 'Todos', conteo: lista.length },
-            { valor: 'activos', etiqueta: 'Activos', conteo: activos },
-            { valor: 'inactivos', etiqueta: 'Inactivos', conteo: lista.length - activos },
+            { valor: 'todos', etiqueta: 'Todos' },
+            { valor: 'activos', etiqueta: 'Activos' },
+            { valor: 'inactivos', etiqueta: 'Inactivos' },
           ]}
         />
+        <Select
+          aria-label="Filtrar por rol"
+          value={rolFiltro}
+          onChange={(e) => {
+            setRolFiltro(e.target.value)
+            setPagina(0)
+          }}
+        >
+          <option value="">Todos los roles</option>
+          {codigosRol.map((c) => (
+            <option key={c} value={c}>
+              {nombreRol(c)}
+            </option>
+          ))}
+        </Select>
       </div>
       {usuarios.isError ? (
         <p role="alert" className="acc__error">
@@ -225,11 +251,17 @@ export function UsuariosPage() {
         <DataTable
           etiqueta="Usuarios"
           columnas={columnas}
-          filas={visibles}
+          filas={lista}
           clave={(u) => u.id}
           cargando={usuarios.isPending}
         />
       )}
+      <Paginador
+        pagina={pagina}
+        tamano={TAMANO_PAGINA_USUARIOS}
+        total={usuarios.data?.total ?? 0}
+        onCambio={setPagina}
+      />
 
       <SidePanel
         abierto={panel}

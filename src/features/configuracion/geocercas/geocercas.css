@@ -128,3 +128,6 @@
 .geo__subtitulo {
   font-size: 16px;
 }
+.geo__vehiculo .a-btn {
+  margin-left: auto;
+}

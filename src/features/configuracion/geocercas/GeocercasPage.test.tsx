@@ -91,7 +91,10 @@ const listado: Ruta = (url, init) =>
   url.includes('/geofences?') && (init?.method ?? 'GET') === 'GET'
     ? pagina([ORIENTE, CENTRO])
     : undefined
-const vehiculos: Ruta = (url) => (url.includes('/vehicles?') ? pagina(VEHICULOS) : undefined)
+const vehiculos: Ruta = (url) =>
+  url.includes('/vehicles?') && !url.includes('/geofences/') ? pagina(VEHICULOS) : undefined
+const sinAsignados: Ruta = (url) =>
+  url.includes('/geofences/g1/vehicles?') ? pagina([]) : undefined
 
 function llamadas(metodo: string, trozo: string) {
   return fetchMock.mock.calls.filter(
@@ -140,7 +143,7 @@ function dibujarTriangulo() {
 describe('GeocercasPage', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
-    simular(listado, vehiculos)
+    simular(sinAsignados, listado, vehiculos)
   })
   afterEach(() => {
     fetchMock.mockReset()
@@ -237,7 +240,7 @@ describe('GeocercasPage', () => {
     expect(screen.getByRole('button', { name: 'Nueva geocerca' })).toBeEnabled()
   })
 
-  it('edita una geocerca existente: carga sus vértices y envía el polígono y el límite', async () => {
+  it('edita una geocerca existente: carga sus vértices y envía nombre, polígono, límite y alcance', async () => {
     simular(
       (url, init) =>
         url.endsWith('/geofences/g1') && init?.method === 'PUT'
@@ -254,13 +257,15 @@ describe('GeocercasPage', () => {
     clic('Guardar cambios')
 
     expect(screen.getByRole('dialog', { name: 'Editar Zona Oriente' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/Nombre/)).toHaveAttribute('readonly')
-    expect(screen.getByLabelText('Aplica a toda la flota')).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: ' Oriente 2 ' } })
+    fireEvent.click(screen.getByLabelText('Aplica a toda la flota'))
     fireEvent.change(screen.getByLabelText(/Límite/), { target: { value: '55' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => expect(llamadas('PUT', '/geofences/g1')).toHaveLength(1))
     expect(cuerpo('PUT', '/geofences/g1')).toEqual({
+      name: 'Oriente 2',
+      fleetWide: true,
       polygon: [
         { lat: -0.5, lon: -78.5 },
         { lat: -0.2, lon: -78.4 },
@@ -314,6 +319,63 @@ describe('GeocercasPage', () => {
     expect(screen.getByLabelText(/Nombre/)).toBeInvalid()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText('3 vértices', { selector: '.panel__nota' })).toBeInTheDocument()
+  })
+
+  it('el nombre admite hasta 100 caracteres', async () => {
+    abrir()
+    await screen.findByRole('row', { name: /Zona Oriente/ })
+
+    dibujarTriangulo()
+    clic('Guardar geocerca')
+    const nombre = screen.getByLabelText(/Nombre/)
+    fireEvent.change(nombre, { target: { value: 'x'.repeat(101) } })
+    fireEvent.blur(nombre)
+
+    expect(screen.getByText('El nombre admite hasta 100 caracteres')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
+  })
+
+  it('reactiva una geocerca inactiva', async () => {
+    simular(
+      (url, init) =>
+        url.endsWith('/geofences/g2/reactivate') && init?.method === 'POST'
+          ? respuestaJson({ ...CENTRO, active: true })
+          : undefined,
+      listado,
+    )
+    abrir()
+    fireEvent.click(await screen.findByRole('row', { name: /Centro histórico/ }))
+    const detalle = screen.getByRole('region', { name: 'Detalle de Centro histórico' })
+
+    fireEvent.click(within(detalle).getByRole('button', { name: 'Reactivar' }))
+
+    await waitFor(() => expect(llamadas('POST', '/geofences/g2/reactivate')).toHaveLength(1))
+    expect(await screen.findByText('Geocerca Centro histórico reactivada.')).toBeInTheDocument()
+  })
+
+  it('lista los vehículos asignados y permite desasignarlos', async () => {
+    simular(
+      (url, init) =>
+        /\/vehicles\/v1\/geofences\/g1$/.test(url) && init?.method === 'DELETE'
+          ? new Response(null, { status: 204 })
+          : undefined,
+      (url) => (url.includes('/geofences/g1/vehicles?') ? pagina([VEHICULOS[0]]) : undefined),
+      listado,
+      vehiculos,
+    )
+    abrir()
+    const detalle = await seleccionarOriente()
+
+    const asignados = await within(detalle).findByRole('list', { name: 'Vehículos asignados' })
+    expect(within(asignados).getByText('PBA-1234')).toBeInTheDocument()
+    // Un vehículo ya asignado no se ofrece otra vez para asignar.
+    await within(detalle).findByLabelText(/PCD-5678/)
+    expect(within(detalle).queryByRole('checkbox', { name: /PBA-1234/ })).toBeNull()
+
+    fireEvent.click(within(asignados).getByRole('button', { name: 'Desasignar PBA-1234' }))
+
+    await waitFor(() => expect(llamadas('DELETE', '/vehicles/v1/geofences/g1')).toHaveLength(1))
+    expect(await screen.findByText('PBA-1234 desasignado de Zona Oriente.')).toBeInTheDocument()
   })
 
   it('valida el nombre y el límite antes de llamar al backend', async () => {

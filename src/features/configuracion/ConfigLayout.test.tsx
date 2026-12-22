@@ -74,11 +74,16 @@ describe('Configuración', () => {
     expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual([
       'Usuarios',
       'Roles y permisos',
+      'Auditoría',
       'Vehículos',
       'Conductores',
+      'Tipos de vehículo',
+      'Dispositivos GPS',
       'Geocercas',
       'Puntos de entrega',
+      'Centros de distribución',
       'Entregas',
+      'Plantillas de ventana',
     ])
     expect(menu.getByRole('link', { name: 'Conductores' })).toHaveAttribute('aria-current', 'page')
     expect(menu.getByRole('link', { name: 'Geocercas' })).toHaveAttribute(
@@ -96,6 +101,8 @@ describe('Configuración', () => {
     expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual([
       'Vehículos',
       'Conductores',
+      'Tipos de vehículo',
+      'Dispositivos GPS',
     ])
     expect(menu.queryByRole('group', { name: 'Acceso' })).not.toBeInTheDocument()
   })

@@ -62,6 +62,34 @@ describe('PuntosDeEntregaPage', () => {
     expect(screen.getAllByTestId('circulo').map((c) => c.textContent)).toEqual(['150', '80'])
   })
 
+  it('filtra por activos, inactivos y todos con el parámetro active del backend', async () => {
+    fetchMock.mockImplementation((url) =>
+      Promise.resolve(
+        respuestaJson({
+          items: String(url).includes('active=false')
+            ? [{ ...PUNTOS[0]!, id: 'p9', name: 'Vieja Bodega', active: false }]
+            : PUNTOS,
+          page: 0,
+          size: 200,
+          total: 1,
+        }),
+      ),
+    )
+    pantalla()
+    await screen.findByText('Bodega Norte')
+    expect(String(fetchMock.mock.calls[0]![0])).toContain('/locations?active=true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Inactivos' }))
+    expect(await screen.findByText('Vieja Bodega')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Desactivar Vieja Bodega' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Borrar Vieja Bodega' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Todos' }))
+    await waitFor(() =>
+      expect(String(fetchMock.mock.calls.at(-1)![0])).toContain('/locations?active=all'),
+    )
+  })
+
   it('crea un punto con la ubicación elegida con clic en el mapa', async () => {
     fetchMock.mockImplementation((_url, init) =>
       Promise.resolve(

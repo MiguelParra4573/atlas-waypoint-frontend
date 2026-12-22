@@ -9,13 +9,24 @@ import { VehiculosPage } from './VehiculosPage'
 const veh = (id: string, plate: string, status = 'IDLE', capacityKg: number | null = 1000) => ({
   id,
   plate,
-  type: 'Furgoneta',
+  type: 'FURGONETA',
   capacityKg,
   status,
 })
+const TIPOS = [
+  { code: 'FURGONETA', name: 'Furgoneta', active: true },
+  { code: 'CAMION', name: 'Camión', active: true },
+  { code: 'MOTO', name: 'Moto', active: true },
+]
 const pagina = (items: unknown[]) => ({ items, page: 0, size: 200, total: items.length })
 
 function pantalla() {
+  const base = fetchMock.getMockImplementation()
+  fetchMock.mockImplementation((url, init) =>
+    String(url).includes('/vehicle-types')
+      ? Promise.resolve(respuestaJson(pagina(TIPOS)))
+      : base!(url, init),
+  )
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
@@ -28,6 +39,10 @@ function pantalla() {
       </ToastProvider>
     </QueryClientProvider>,
   )
+}
+
+function urls() {
+  return fetchMock.mock.calls.map(([url]) => String(url))
 }
 
 function metodos() {
@@ -49,20 +64,69 @@ describe('VehiculosPage', () => {
     vi.unstubAllGlobals()
   })
 
-  it('lista los vehículos con estado, conteos y filtros', async () => {
+  it('lista los vehículos y filtra por estado y búsqueda en el servidor', async () => {
     fetchMock.mockResolvedValue(respuestaJson(pagina(LISTA)))
     pantalla()
     expect(await screen.findByText('PBA-1234')).toBeInTheDocument()
     expect(screen.getByText('3 vehículos')).toBeInTheDocument()
+    expect(urls()[0]).toContain('/vehicles?page=0&size=25')
+    expect(urls()[0]).not.toContain('status=')
 
     fireEvent.click(screen.getByRole('button', { name: /^De baja/ }))
-    expect(screen.getByText('GHI-0001')).toBeInTheDocument()
-    expect(screen.queryByText('PBA-1234')).toBeNull()
+    await waitFor(() => expect(urls().at(-1)).toContain('status=DECOMMISSIONED'))
 
-    fireEvent.click(screen.getByRole('button', { name: /^Todos/ }))
-    fireEvent.change(screen.getByLabelText('Buscar por placa'), { target: { value: 'pcd' } })
-    expect(screen.getByText('PCD-5678')).toBeInTheDocument()
-    expect(screen.queryByText('PBA-1234')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Buscar por placa'), { target: { value: ' pcd ' } })
+    await waitFor(() => expect(urls().at(-1)).toContain('q=pcd'))
+    expect(urls().at(-1)).toContain('page=0')
+  })
+
+  it('pagina en el servidor', async () => {
+    fetchMock.mockResolvedValue(respuestaJson({ items: LISTA, page: 0, size: 25, total: 60 }))
+    pantalla()
+    await screen.findByText('PBA-1234')
+    expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await waitFor(() => expect(urls().at(-1)).toContain('page=1'))
+  })
+
+  it('editar la placa la envía en el PUT; sin cambio no la envía', async () => {
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(
+        init?.method === 'PUT' ? respuestaJson(veh('1', 'PBA-9999')) : respuestaJson(pagina(LISTA)),
+      ),
+    )
+    pantalla()
+    await screen.findByText('PBA-1234')
+    fireEvent.click(screen.getByRole('button', { name: 'Editar PBA-1234' }))
+    fireEvent.change(screen.getByLabelText(/Placa/), { target: { value: 'pba-9999' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('Vehículo PBA-9999 actualizado')).toBeInTheDocument()
+    const put = fetchMock.mock.calls.find(([, i]) => i?.method === 'PUT')
+    expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ plate: 'PBA-9999' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar PBA-1234' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([, i]) => i?.method === 'PUT')).toHaveLength(2),
+    )
+    const segundo = fetchMock.mock.calls.filter(([, i]) => i?.method === 'PUT')[1]
+    expect(JSON.parse(String(segundo?.[1]?.body))).not.toHaveProperty('plate')
+  })
+
+  it('placa repetida (409) se muestra en el campo', async () => {
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(
+        init?.method === 'PUT'
+          ? respuestaJson({ status: 409, detail: 'La placa ya existe' }, 409)
+          : respuestaJson(pagina(LISTA)),
+      ),
+    )
+    pantalla()
+    await screen.findByText('PBA-1234')
+    fireEvent.click(screen.getByRole('button', { name: 'Editar PBA-1234' }))
+    fireEvent.change(screen.getByLabelText(/Placa/), { target: { value: 'PCD-5678' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('La placa ya existe')).toBeInTheDocument()
   })
 
   it('crear muestra el error 422 en el campo de la placa', async () => {
@@ -80,7 +144,8 @@ describe('VehiculosPage', () => {
     await screen.findByText('PBA-1234')
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo vehículo' }))
     fireEvent.change(screen.getByLabelText(/Placa/), { target: { value: 'PBA-1234' } })
-    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'Camión' } })
+    await screen.findByRole('option', { name: 'Camión' })
+    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'CAMION' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByText('La placa ya existe')).toBeInTheDocument()
     expect(screen.getByLabelText(/Placa/)).toHaveAttribute('aria-invalid', 'true')
@@ -99,7 +164,8 @@ describe('VehiculosPage', () => {
     expect(screen.getByText(/Placa inválida: formato ABC-1234/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
     fireEvent.change(placa, { target: { value: 'pba-123' } })
-    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'Moto' } })
+    await screen.findByRole('option', { name: 'Camión' })
+    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'MOTO' } })
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled()
   })
 
@@ -115,14 +181,15 @@ describe('VehiculosPage', () => {
     await screen.findByText('PBA-1234')
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo vehículo' }))
     fireEvent.change(screen.getByLabelText(/Placa/), { target: { value: 'XYZ-9999' } })
-    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'Moto' } })
+    await screen.findByRole('option', { name: 'Camión' })
+    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'MOTO' } })
     fireEvent.change(screen.getByLabelText(/Capacidad/), { target: { value: '80' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByText('Vehículo XYZ-9999 creado')).toBeInTheDocument()
     const post = fetchMock.mock.calls.find(([, i]) => i?.method === 'POST')
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({
       plate: 'XYZ-9999',
-      type: 'Moto',
+      type: 'MOTO',
       capacityKg: 80,
     })
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -139,7 +206,6 @@ describe('VehiculosPage', () => {
     pantalla()
     await screen.findByText('PBA-1234')
     fireEvent.click(screen.getByRole('button', { name: 'Editar PBA-1234' }))
-    expect(screen.getByLabelText(/Placa/)).toBeDisabled()
     const estado = screen.getByLabelText('Estado')
     // Desde Disponible solo se ofrecen Activo y Mantenimiento.
     expect(
@@ -147,7 +213,8 @@ describe('VehiculosPage', () => {
         .getAllByRole('option')
         .map((o) => o.textContent),
     ).toEqual(['Disponible', 'Activo', 'Mantenimiento'])
-    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'Camión' } })
+    await screen.findByRole('option', { name: 'Camión' })
+    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'CAMION' } })
     fireEvent.change(estado, { target: { value: 'MAINTENANCE' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByText('Vehículo PBA-1234 actualizado')).toBeInTheDocument()
@@ -155,6 +222,21 @@ describe('VehiculosPage', () => {
     expect(metodos().some((m) => m.startsWith('PATCH ') && m.endsWith('/vehicles/1/status'))).toBe(
       true,
     )
+  })
+
+  it('al editar conserva el tipo actual aunque esté de baja y no ofrece los inactivos', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(respuestaJson(pagina([{ ...veh('1', 'PBA-1234'), type: 'TRICICLO' }]))),
+    )
+    pantalla()
+    await screen.findByText('PBA-1234')
+    fireEvent.click(screen.getByRole('button', { name: 'Editar PBA-1234' }))
+
+    const tipo = screen.getByLabelText(/Tipo/)
+    await screen.findByRole('option', { name: 'Camión' })
+    expect(tipo).toHaveValue('TRICICLO')
+    expect(screen.getByRole('option', { name: 'TRICICLO (de baja)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled()
   })
 
   it('dar de baja pide confirmación y llama a decommission', async () => {

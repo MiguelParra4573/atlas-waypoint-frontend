@@ -13,7 +13,12 @@ import {
   type Vertice,
 } from './editorPoligono'
 import { FormularioGeocerca } from './FormularioGeocerca'
-import { desactivarGeocerca, listarGeocercas, type Geocerca } from './geocercasApi'
+import {
+  desactivarGeocerca,
+  listarGeocercas,
+  reactivarGeocerca,
+  type Geocerca,
+} from './geocercasApi'
 import { GeocercasMapa } from './GeocercasMapa'
 import './geocercas.css'
 
@@ -73,6 +78,15 @@ export function GeocercasPage() {
     },
     onError: (e) => avisar(e.message, 'error'),
     onSettled: () => setADesactivar(null),
+  })
+
+  const reactivar = useMutation({
+    mutationFn: reactivarGeocerca,
+    onSuccess: async (g) => {
+      await queryClient.invalidateQueries({ queryKey: ['geocercas'] })
+      avisar(`Geocerca ${g.name} reactivada.`)
+    },
+    onError: (e) => avisar(e.message, 'error'),
   })
 
   function nueva() {
@@ -224,6 +238,16 @@ export function GeocercasPage() {
                 >
                   Editar
                 </button>
+                {!seleccionada.active && (
+                  <button
+                    type="button"
+                    className="a-btn a-btn--secondary"
+                    disabled={reactivar.isPending}
+                    onClick={() => reactivar.mutate(seleccionada.id)}
+                  >
+                    Reactivar
+                  </button>
+                )}
                 {seleccionada.active && (
                   <button
                     type="button"
