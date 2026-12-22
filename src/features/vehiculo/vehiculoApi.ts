@@ -1,0 +1,71 @@
+import { useQuery } from '@tanstack/react-query'
+import { apiFetch } from '../../shared/api/http'
+
+export interface VehicleDetail {
+  id: string
+  plate: string
+  type: string
+  capacityKg: number | null
+  status: string
+  lastPositionAt: string | null
+  lat: number | null
+  lon: number | null
+  speedKmh: number | null
+  headingDeg: number | null
+  deliveryId: string | null
+  deliveryStatus: string | null
+  driverId: string | null
+  driverName: string | null
+}
+
+export interface TrackPoint {
+  ts: string
+  lat: number
+  lon: number
+  speedKmh: number | null
+  stopped: boolean
+}
+
+export interface Track {
+  from: string
+  to: string
+  points: TrackPoint[]
+}
+
+export interface VehicleAlert {
+  id: string
+  type: string
+  severity: string
+  status: string
+  triggeredAt: string
+  resolvedAt: string | null
+}
+
+/** Rango del recorrido en horas hacia atrás desde `hasta`. */
+export interface RangoRecorrido {
+  horas: number
+  hasta: Date
+}
+
+export function useVehicleDetail(id: string) {
+  return useQuery<VehicleDetail, Error>({
+    queryKey: ['vehiculo', id, 'detalle'],
+    queryFn: () => apiFetch<VehicleDetail>(`/vehicles/${id}/detail`),
+  })
+}
+
+export function useVehicleTrack(id: string, { horas, hasta }: RangoRecorrido) {
+  const desde = new Date(hasta.getTime() - horas * 3_600_000)
+  const query = new URLSearchParams({ from: desde.toISOString(), to: hasta.toISOString() })
+  return useQuery<Track, Error>({
+    queryKey: ['vehiculo', id, 'recorrido', horas, hasta.getTime()],
+    queryFn: () => apiFetch<Track>(`/vehicles/${id}/track?${query.toString()}`),
+  })
+}
+
+export function useVehicleAlerts(id: string) {
+  return useQuery<VehicleAlert[], Error>({
+    queryKey: ['vehiculo', id, 'alertas'],
+    queryFn: () => apiFetch<VehicleAlert[]>(`/vehicles/${id}/alerts`),
+  })
+}

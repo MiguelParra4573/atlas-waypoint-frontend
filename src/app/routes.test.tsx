@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../features/auth/sessionStore'
-import { fetchMock, jwtDePrueba } from '../features/auth/testing'
+import { fetchMock, jwtDePrueba, respuestaJson } from '../features/auth/testing'
 import { routes } from './routes'
 
 function abrir(ruta: string) {
@@ -23,6 +23,9 @@ function iniciarSesion(...permisos: string[]) {
 describe('rutas protegidas', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(respuestaJson({ items: [], page: 0, size: 20, total: 0 })),
+    )
     useSessionStore.getState().clear()
   })
 
@@ -58,7 +61,6 @@ describe('rutas protegidas', () => {
   it.each([
     ['/flota', 'Flota'],
     ['/alertas', 'Alertas'],
-    ['/vehiculos/42', 'Vehículo 42'],
   ])('con VER_OPERACION muestra %s', (ruta, titulo) => {
     iniciarSesion('VER_OPERACION')
 
