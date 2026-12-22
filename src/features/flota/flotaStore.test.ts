@@ -11,19 +11,32 @@ function posicion(vehicleId: string, datos: Record<string, unknown>, tipo = 'pos
 describe('flotaStore', () => {
   beforeEach(() => {
     useFlotaStore.getState().reiniciar()
-    useFlotaStore
-      .getState()
-      .cargar(
-        [{ vehicleId: ID, ts: 't0', lat: 4.7, lon: -74, speedKmh: 10, headingDeg: null }],
-        [{ id: ID, plate: 'ABC123', status: 'ACTIVE' }],
-      )
+    useFlotaStore.getState().cargar([
+      {
+        vehicleId: ID,
+        ts: 't0',
+        lat: 4.7,
+        lon: -74,
+        speedKmh: 10,
+        headingDeg: null,
+        plate: 'ABC123',
+        status: 'ACTIVE',
+      },
+    ])
   })
 
-  it('cruza el snapshot con el catálogo y descarta lo que no está en el catálogo', () => {
-    useFlotaStore
-      .getState()
-      .cargar([{ vehicleId: 'x', ts: 't', lat: 1, lon: 1, speedKmh: null, headingDeg: null }], [])
-    expect(useFlotaStore.getState().vehiculos).toEqual({})
+  it('toma placa y estado del snapshot y descarta lo que no está en el catálogo', () => {
+    const base = { ts: 't', lat: 1, lon: 1, speedKmh: null, headingDeg: null }
+    useFlotaStore.getState().cargar([
+      { ...base, vehicleId: 'a', plate: 'ZZZ999', status: 'IDLE' },
+      { ...base, vehicleId: 'sin-placa', plate: null, status: null },
+      { ...base, vehicleId: 'estado-raro', plate: 'QQQ111', status: 'OTRO' },
+    ])
+    expect(Object.keys(useFlotaStore.getState().vehiculos)).toEqual(['a'])
+    expect(useFlotaStore.getState().vehiculos['a']).toMatchObject({
+      plate: 'ZZZ999',
+      status: 'IDLE',
+    })
   })
 
   it('un evento de posición mueve el vehículo', () => {

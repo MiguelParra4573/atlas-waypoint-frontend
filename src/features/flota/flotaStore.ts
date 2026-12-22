@@ -3,15 +3,15 @@ import type {
   EstadoConexion,
   EventoDeFlota,
   UltimaPosicion,
+  VehicleStatus,
   VehiculoEnVivo,
-  VehiculoResumen,
 } from './types'
 
 interface FlotaState {
   vehiculos: Record<string, VehiculoEnVivo>
   conexion: EstadoConexion
-  /** Reemplaza el estado con el snapshot cruzado con el catálogo (se descartan sin catálogo). */
-  cargar: (posiciones: UltimaPosicion[], catalogo: VehiculoResumen[]) => void
+  /** Reemplaza el estado con el snapshot (se descartan los vehículos sin placa o estado). */
+  cargar: (posiciones: UltimaPosicion[]) => void
   /** Aplica un evento del stream. Los tipos desconocidos y los vehículos ajenos se ignoran. */
   aplicarEvento: (evento: EventoDeFlota) => void
   setConexion: (conexion: EstadoConexion) => void
@@ -22,19 +22,23 @@ function numero(valor: unknown): number | null {
   return typeof valor === 'number' && Number.isFinite(valor) ? valor : null
 }
 
+const ESTADOS: readonly string[] = ['IDLE', 'ACTIVE', 'MAINTENANCE', 'DECOMMISSIONED']
+
+function esEstado(valor: string | null): valor is VehicleStatus {
+  return valor !== null && ESTADOS.includes(valor)
+}
+
 export const useFlotaStore = create<FlotaState>((set) => ({
   vehiculos: {},
   conexion: 'conectando',
-  cargar: (posiciones, catalogo) => {
-    const porId = new Map(catalogo.map((v) => [v.id, v]))
+  cargar: (posiciones) => {
     const vehiculos: Record<string, VehiculoEnVivo> = {}
     for (const p of posiciones) {
-      const v = porId.get(p.vehicleId)
-      if (!v) continue
-      vehiculos[v.id] = {
-        id: v.id,
-        plate: v.plate,
-        status: v.status,
+      if (p.plate === null || !esEstado(p.status)) continue
+      vehiculos[p.vehicleId] = {
+        id: p.vehicleId,
+        plate: p.plate,
+        status: p.status,
         lat: p.lat,
         lon: p.lon,
         speedKmh: p.speedKmh,

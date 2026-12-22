@@ -20,14 +20,14 @@ const detalle = {
   plate: 'ABC123',
   type: 'CAMION',
   capacityKg: 1000,
-  status: 'EN_RUTA',
+  status: 'ACTIVE',
   lastPositionAt: '2026-12-21T10:00:00Z',
   lat: 4.7,
   lon: -74.1,
   speedKmh: 55,
   headingDeg: 90,
   deliveryId: 'e1',
-  deliveryStatus: 'EN_CURSO',
+  deliveryStatus: 'IN_TRANSIT',
   driverId: 'd1',
   driverName: 'Ana Pérez',
 }
@@ -42,9 +42,9 @@ const track = {
 const alertas = [
   {
     id: 'a1',
-    type: 'EXCESO_VELOCIDAD',
+    type: 'SPEEDING',
     severity: 'HIGH',
-    status: 'OPEN',
+    status: 'ACTIVE',
     triggeredAt: '2026-12-21T09:00:00Z',
     resolvedAt: null,
   },
@@ -88,7 +88,12 @@ it('muestra cabecera, recorrido y alertas', async () => {
   expect(screen.getByText('55 km/h')).toBeInTheDocument()
   expect(await screen.findByTestId('polilinea')).toBeInTheDocument()
   expect(screen.getByTestId('ultimo')).toBeInTheDocument()
-  expect(await screen.findByText(/EXCESO_VELOCIDAD · HIGH · OPEN/)).toBeInTheDocument()
+  expect(await screen.findByText('Exceso de velocidad')).toBeInTheDocument()
+  expect(screen.getByText('Alta')).toBeInTheDocument()
+  expect(screen.getByText('Sin reconocer')).toBeInTheDocument()
+  expect(screen.getByText('En tránsito')).toBeInTheDocument()
+  expect(screen.getAllByText('Activo')).toHaveLength(2)
+  expect(screen.getByText('E')).toBeInTheDocument()
 })
 
 it('404 muestra vehículo no encontrado', async () => {

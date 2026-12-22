@@ -1,34 +1,35 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { contarSinReconocer, useAlertas } from '../alertas/alertasQueries'
+import { PanelAlertas } from '../alertas/PanelAlertas'
 import { FlotaMapa } from './FlotaMapa'
-import { pedirSnapshot, pedirVehiculos } from './flotaApi'
+import { pedirSnapshot } from './flotaApi'
 import { useFlotaStore } from './flotaStore'
-import { filtrarVehiculos, type FiltroEstado } from './listaFlota'
+import { KpisTorre } from './KpisTorre'
+import { LeyendaMapa } from './LeyendaMapa'
+import { contarPorEstado, filtrarVehiculos, tieneSenal, type FiltroEstado } from './listaFlota'
 import { PanelVehiculos } from './PanelVehiculos'
 import { mantenerStream } from './streamFlota'
-
-const ETIQUETA = {
-  conectando: 'Conectando…',
-  conectado: 'Conectado',
-  reconectando: 'Reconectando…',
-} as const
+import './torre.css'
+import { useAhora } from './useAhora'
 
 export function FlotaPage() {
   const navigate = useNavigate()
   const [busqueda, setBusqueda] = useState('')
   const [estado, setEstado] = useState<FiltroEstado>('TODOS')
   const vehiculos = useFlotaStore((s) => s.vehiculos)
-  const conexion = useFlotaStore((s) => s.conexion)
+  const ahora = useAhora()
+  const alertas = useAlertas(0)
 
   const carga = useQuery({
     queryKey: ['flota', 'inicial'],
-    queryFn: async () => ({ posiciones: await pedirSnapshot(), catalogo: await pedirVehiculos() }),
+    queryFn: pedirSnapshot,
   })
 
   useEffect(() => {
     if (!carga.data) return
-    useFlotaStore.getState().cargar(carga.data.posiciones, carga.data.catalogo)
+    useFlotaStore.getState().cargar(carga.data)
     const control = new AbortController()
     void mantenerStream(control.signal)
     return () => {
@@ -37,38 +38,61 @@ export function FlotaPage() {
     }
   }, [carga.data])
 
-  const lista = useMemo(
-    () => filtrarVehiculos(Object.values(vehiculos), busqueda, estado),
-    [vehiculos, busqueda, estado],
-  )
+  const todos = useMemo(() => Object.values(vehiculos), [vehiculos])
+  const lista = useMemo(() => filtrarVehiculos(todos, busqueda, estado), [todos, busqueda, estado])
+  const conteos = useMemo(() => contarPorEstado(todos), [todos])
+  const placas = useMemo(() => Object.fromEntries(todos.map((v) => [v.id, v.plate])), [todos])
+  const conSenal = todos.filter((v) => tieneSenal(v, ahora)).length
   const verVehiculo = (id: string) => void navigate(`/vehiculos/${id}`)
 
-  if (carga.isPending) return <h1>Flota</h1>
+  if (carga.isPending) {
+    return (
+      <section className="pagina">
+        <h1 className="sr">Torre de control</h1>
+        <p role="status">Cargando flota…</p>
+      </section>
+    )
+  }
   if (carga.isError) {
     return (
-      <>
-        <h1>Flota</h1>
+      <section className="pagina">
+        <h1 className="sr">Torre de control</h1>
         <p role="alert">No se pudo cargar la flota.</p>
-      </>
+      </section>
     )
   }
 
+  const abiertas = alertas.data
   return (
-    <div style={{ display: 'flex', height: 'calc(100vh - 60px)' }}>
-      <h1 hidden>Flota</h1>
-      <PanelVehiculos
-        vehiculos={lista}
-        busqueda={busqueda}
-        estado={estado}
-        onBusqueda={setBusqueda}
-        onEstado={setEstado}
-        onSeleccionar={verVehiculo}
+    <div className="torre">
+      <h1 className="sr">Torre de control</h1>
+      <KpisTorre
+        conSenal={conSenal}
+        total={todos.length}
+        activos={conteos.ACTIVE}
+        disponibles={conteos.IDLE}
+        alertasSinReconocer={abiertas ? contarSinReconocer(abiertas.items) : null}
+        alertasAbiertas={abiertas ? abiertas.total : null}
       />
-      <div style={{ flex: 1, position: 'relative' }}>
-        <p role="status" style={{ position: 'absolute', zIndex: 1000, right: 8, margin: 0 }}>
-          {ETIQUETA[conexion]}
-        </p>
-        <FlotaMapa vehiculos={lista} onSeleccionar={verVehiculo} />
+      <div className="torre__cuerpo">
+        <PanelVehiculos
+          vehiculos={lista}
+          conteos={conteos}
+          busqueda={busqueda}
+          estado={estado}
+          ahora={ahora}
+          onBusqueda={setBusqueda}
+          onEstado={setEstado}
+          onSeleccionar={verVehiculo}
+        />
+        <div className="torre__mapa">
+          <FlotaMapa vehiculos={lista} ahora={ahora} onSeleccionar={verVehiculo} />
+          <p className="torre__lugar">
+            <strong>Bogotá</strong> {todos.length} vehículos con posición
+          </p>
+          <LeyendaMapa conteos={conteos} sinSenal={todos.length - conSenal} />
+        </div>
+        <PanelAlertas placas={placas} />
       </div>
     </div>
   )

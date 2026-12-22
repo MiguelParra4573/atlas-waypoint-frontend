@@ -52,14 +52,25 @@ describe('AlertasPage', () => {
     pantalla()
     const enlace = await screen.findByRole('link', { name: 'veh-a1' })
     expect(enlace).toHaveAttribute('href', '/vehiculos/veh-a1')
-    expect(screen.getByText('SPEEDING')).toBeInTheDocument()
+    expect(screen.getByText('Exceso de velocidad')).toBeInTheDocument()
+  })
+
+  it('muestra tipo, severidad y estado en español y cuenta las sin reconocer', async () => {
+    conPermisos(['VER_OPERACION'])
+    fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1'), alerta('a2', 'ACKNOWLEDGED')])))
+    pantalla()
+    await screen.findAllByText('Exceso de velocidad')
+    expect(screen.getAllByText('Media')).toHaveLength(2)
+    expect(screen.getByText(/Sin reconocer$/, { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByText(/Reconocida$/, { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByText('1 sin reconocer')).toBeInTheDocument()
   })
 
   it('sin permiso no hay botón Reconocer', async () => {
     conPermisos(['VER_OPERACION'])
     fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1')])))
     pantalla()
-    await screen.findByText('SPEEDING')
+    await screen.findByText('Exceso de velocidad')
     expect(screen.queryByRole('button', { name: 'Reconocer' })).toBeNull()
   })
 

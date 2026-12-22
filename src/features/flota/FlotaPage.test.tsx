@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../auth/testing'
@@ -38,20 +38,51 @@ describe('FlotaPage', () => {
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockImplementation((url) =>
       Promise.resolve(
-        String(url).includes('/fleet/snapshot')
-          ? respuestaJson([
-              { vehicleId: A, ts: 't', lat: 4.7, lon: -74, speedKmh: 5, headingDeg: null },
-              { vehicleId: B, ts: 't', lat: 4.6, lon: -74, speedKmh: 0, headingDeg: null },
-            ])
-          : respuestaJson({
+        String(url).includes('/alerts')
+          ? respuestaJson({
               items: [
-                { id: A, plate: 'ABC123', status: 'ACTIVE' },
-                { id: B, plate: 'ZZZ999', status: 'IDLE' },
+                {
+                  id: 'al1',
+                  vehicleId: A,
+                  deliveryId: null,
+                  type: 'LONG_STOP',
+                  severity: 'MEDIUM',
+                  status: 'ACTIVE',
+                  triggeredAt: '2026-12-21T10:00:00Z',
+                  lastSeenAt: null,
+                  acknowledgedBy: null,
+                  acknowledgedAt: null,
+                  resolvedAt: null,
+                },
               ],
               page: 0,
-              size: 200,
-              total: 2,
-            }),
+              size: 20,
+              total: 1,
+            })
+          : String(url).includes('/fleet/snapshot')
+            ? respuestaJson([
+                {
+                  vehicleId: A,
+                  ts: new Date().toISOString(),
+                  lat: 4.7,
+                  lon: -74,
+                  speedKmh: 5,
+                  headingDeg: null,
+                  plate: 'ABC123',
+                  status: 'ACTIVE',
+                },
+                {
+                  vehicleId: B,
+                  ts: '2020-01-01T00:00:00Z',
+                  lat: 4.6,
+                  lon: -74,
+                  speedKmh: 0,
+                  headingDeg: null,
+                  plate: 'ZZZ999',
+                  status: 'IDLE',
+                },
+              ])
+            : respuestaJson({ detail: 'ruta inesperada' }, 404),
       ),
     )
   })
@@ -65,6 +96,7 @@ describe('FlotaPage', () => {
     pantalla()
     expect(await screen.findByRole('button', { name: /ABC123/ })).toBeInTheDocument()
     expect(screen.getByTestId('mapa')).toHaveTextContent('2 marcadores')
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/vehicles'))).toBe(false)
     fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'zzz' } })
     expect(screen.queryByRole('button', { name: /ABC123/ })).not.toBeInTheDocument()
     expect(screen.getByTestId('mapa')).toHaveTextContent('1 marcadores')
@@ -73,7 +105,7 @@ describe('FlotaPage', () => {
   it('filtra por estado', async () => {
     pantalla()
     await screen.findByRole('button', { name: /ABC123/ })
-    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'IDLE' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Disponible 1' }))
     expect(screen.queryByRole('button', { name: /ABC123/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /ZZZ999/ })).toBeInTheDocument()
   })
@@ -84,11 +116,21 @@ describe('FlotaPage', () => {
     expect(await screen.findByRole('heading', { name: 'Detalle' })).toBeInTheDocument()
   })
 
-  it('indica el estado de la conexión', async () => {
+  it('muestra chips con conteos, cifras calculadas y la leyenda del mapa', async () => {
     pantalla()
     await screen.findByRole('button', { name: /ABC123/ })
-    expect(screen.getByRole('status')).toHaveTextContent('Conectando')
-    useFlotaStore.getState().setConexion('reconectando')
-    expect(await screen.findByText('Reconectando…')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Todos 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Activo 1' })).toBeInTheDocument()
+    const kpis = within(screen.getByRole('region', { name: 'Indicadores' }))
+    expect(kpis.getByText('Vehículos con señal').nextElementSibling).toHaveTextContent('1 de 2')
+    const leyenda = within(screen.getByRole('group', { name: 'Leyenda del mapa' }))
+    expect(leyenda.getByText('Sin señal').nextElementSibling).toHaveTextContent('1')
+  })
+
+  it('muestra el panel de alertas operativas con las alertas abiertas', async () => {
+    pantalla()
+    expect(await screen.findByRole('heading', { name: 'Alertas operativas' })).toBeInTheDocument()
+    expect(await screen.findByText('Parada prolongada')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ABC123' })).toHaveAttribute('href', `/vehiculos/${A}`)
   })
 })

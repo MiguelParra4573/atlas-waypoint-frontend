@@ -1,0 +1,81 @@
+/* Marco de la app: cabecera de 56 px y contenido que ocupa el resto de la ventana. */
+.layout {
+  height: 100vh;
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr);
+}
+
+.layout__header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.layout__nav {
+  display: flex;
+  align-self: stretch;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.layout__nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.layout__nav a:hover {
+  background: var(--surface-2);
+}
+
+.layout__nav a[aria-current='page'] {
+  color: var(--brand-text);
+  border-bottom-color: var(--in-solid);
+}
+
+.layout__usuario {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.layout__conexion {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 14px/1 var(--f-head);
+  letter-spacing: 0.08em;
+}
+
+.layout__conexion .a-dot {
+  border-radius: 1px;
+}
+
+.layout__rol {
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.layout__content {
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Páginas de contenido corrido (alertas, ficha, no encontrada); la torre ocupa todo el alto. */
+.pagina {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 32px 48px;
+}

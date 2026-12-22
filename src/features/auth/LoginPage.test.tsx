@@ -18,7 +18,7 @@ function pantalla() {
 }
 
 function rellenar(email: string, password: string) {
-  fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: email } })
+  fireEvent.change(screen.getByLabelText('Correo'), { target: { value: email } })
   fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: password } })
   fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
 }
