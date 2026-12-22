@@ -170,8 +170,7 @@ export function UsuariosPage() {
             <code className="acc__temporal-clave">{temporal.clave}</code>
           </div>
           <p>
-            Cópiala ahora y entrégala al usuario: no se vuelve a mostrar. Deberá cambiarla al
-            ingresar.
+            Cópiala ahora y entrégala al usuario: no se vuelve a mostrar. Con ella inicia sesión.
           </p>
           <div className="acc__temporal-acciones">
             <button type="button" className="a-btn a-btn--primary" onClick={() => void copiar()}>
