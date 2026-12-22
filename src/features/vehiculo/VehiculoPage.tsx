@@ -23,6 +23,7 @@ import {
   type VehicleDetail,
 } from './vehiculoApi'
 import './vehiculo.css'
+import { fechaHoraLarga } from '../../shared/tiempo'
 
 const RANGOS = [
   { horas: 1, etiqueta: 'Última hora' },
@@ -30,7 +31,7 @@ const RANGOS = [
   { horas: 24, etiqueta: '24 horas' },
 ]
 
-const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleString('es-CO') : '—')
+const fecha = fechaHoraLarga
 
 function Marcas() {
   return (

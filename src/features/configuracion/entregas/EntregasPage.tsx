@@ -1,3 +1,4 @@
+import { fechaHora } from '../../../shared/tiempo'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
@@ -38,8 +39,7 @@ function aInstante(local: string): string | undefined {
 }
 
 function formatoVentana(entrega: Entrega): string {
-  const f = new Intl.DateTimeFormat('es-EC', { dateStyle: 'short', timeStyle: 'short' })
-  return `${f.format(new Date(entrega.plannedStart))} – ${f.format(new Date(entrega.plannedEnd))}`
+  return `${fechaHora(entrega.plannedStart)} – ${fechaHora(entrega.plannedEnd)}`
 }
 
 function columnasEntregas(
