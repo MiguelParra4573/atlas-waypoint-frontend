@@ -30,5 +30,10 @@ rompen el build están en [convenciones.md](convenciones.md); el por qué de cad
 
 ## Flujo de trabajo
 
-- Una fase = una rama + un PR + un tag. Commits convencionales.
+- GitFlow: cada ficha de proceso va en su rama `feature/<alcance>-<slug>` desde `develop` y vuelve
+  por PR con CI verde; nunca un commit directo a `main` ni a `develop`. Cada fase cierra con
+  `release/0.N.0` hacia `main` y tag `v0.N.0`. Detalle en `../docs/arquitectura.md` § Flujo de
+  trabajo con Git (documentación local del workspace).
+- Commits convencionales y atómicos: un cambio lógico por commit, que pasa lint, typecheck, test y
+  build por sí solo. Los PR se funden con merge commit, no con squash.
 - El contrato con el backend (endpoints, eventos SSE) lo define la API del repo backend (OpenAPI).

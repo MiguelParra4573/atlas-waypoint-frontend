@@ -1,0 +1,165 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { routes } from '../../app/routes'
+import { useSessionStore } from '../auth/sessionStore'
+import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
+
+// Leaflet necesita un navegador de verdad; las pruebas de la pantalla de geocercas cubren el mapa.
+vi.mock('./geocercas/GeocercasMapa', () => ({ GeocercasMapa: () => null }))
+
+vi.mock('react-leaflet', () => ({
+  MapContainer: () => null,
+  TileLayer: () => null,
+  Tooltip: () => null,
+  Circle: () => null,
+  useMapEvents: () => null,
+}))
+
+function abrir(ruta: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />
+    </QueryClientProvider>,
+  )
+}
+
+function iniciarSesion(permisos: string[], rol = 'ADMIN') {
+  useSessionStore.getState().setAccessToken(jwtDePrueba(permisos, rol))
+}
+
+const TODOS = ['GESTIONAR_USUARIOS', 'GESTIONAR_FLOTA', 'GESTIONAR_GEOCERCAS', 'GESTIONAR_ENTREGAS']
+
+describe('Configuración', () => {
+  beforeEach(() => {
+    useSessionStore.getState().clear()
+    // Las pantallas de flota cargan su lista al abrirse: aquí basta una página vacía.
+    vi.stubGlobal('fetch', fetchMock)
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(respuestaJson({ items: [], page: 0, size: 200, total: 0 })),
+    )
+  })
+  afterEach(() => {
+    fetchMock.mockReset()
+    vi.unstubAllGlobals()
+  })
+
+  it('la cabecera lleva la marca, la etiqueta, el rol y el retorno a la operación', () => {
+    iniciarSesion(TODOS, 'ADMIN')
+
+    abrir('/configuracion/usuarios')
+
+    expect(screen.getByText('ADMIN')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Volver a la operación/ })).toHaveAttribute(
+      'href',
+      '/flota',
+    )
+    expect(screen.getByText('Parámetros de la operación')).toBeInTheDocument()
+  })
+
+  it('el menú agrupa las secciones y marca la actual', () => {
+    iniciarSesion(TODOS)
+
+    abrir('/configuracion/conductores')
+
+    const menu = within(screen.getByRole('navigation', { name: 'Configuración' }))
+    expect(menu.getAllByRole('group').map((g) => g.getAttribute('aria-label'))).toEqual([
+      'Acceso',
+      'Flota',
+      'Zonas',
+      'Operación',
+    ])
+    expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual([
+      'Usuarios',
+      'Roles y permisos',
+      'Vehículos',
+      'Conductores',
+      'Geocercas',
+      'Puntos de entrega',
+      'Entregas',
+    ])
+    expect(menu.getByRole('link', { name: 'Conductores' })).toHaveAttribute('aria-current', 'page')
+    expect(menu.getByRole('link', { name: 'Geocercas' })).toHaveAttribute(
+      'href',
+      '/configuracion/geocercas',
+    )
+  })
+
+  it('cada ítem del menú aparece solo con su permiso', () => {
+    iniciarSesion(['GESTIONAR_FLOTA'])
+
+    abrir('/configuracion/vehiculos')
+
+    const menu = within(screen.getByRole('navigation', { name: 'Configuración' }))
+    expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual([
+      'Vehículos',
+      'Conductores',
+    ])
+    expect(menu.queryByRole('group', { name: 'Acceso' })).not.toBeInTheDocument()
+  })
+
+  it('/configuracion redirige a la primera sección permitida', () => {
+    iniciarSesion(['GESTIONAR_ENTREGAS', 'GESTIONAR_FLOTA'])
+
+    abrir('/configuracion')
+
+    expect(screen.getByRole('heading', { name: 'Vehículos', level: 1 })).toBeInTheDocument()
+  })
+
+  it('sin ningún permiso de gestión muestra prohibido, sin menú', () => {
+    iniciarSesion(['VER_OPERACION'])
+
+    abrir('/configuracion')
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No tienes permiso')
+    expect(screen.queryByRole('navigation', { name: 'Configuración' })).not.toBeInTheDocument()
+  })
+
+  it('una sección sin su permiso muestra prohibido aunque otras sí se abran', () => {
+    iniciarSesion(['GESTIONAR_FLOTA'])
+
+    abrir('/configuracion/usuarios')
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No tienes permiso')
+    expect(screen.queryByRole('heading', { name: 'Usuarios' })).not.toBeInTheDocument()
+  })
+
+  it('una ruta desconocida bajo /configuracion muestra no encontrada', () => {
+    iniciarSesion(TODOS)
+
+    abrir('/configuracion/nada')
+
+    expect(screen.getByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['usuarios', 'Acceso', 'Usuarios'],
+    ['roles', 'Acceso', 'Roles y permisos'],
+    ['vehiculos', 'Flota', 'Vehículos'],
+    ['conductores', 'Flota', 'Conductores'],
+    ['geocercas', 'Zonas', 'Geocercas'],
+    ['puntos-de-entrega', 'Zonas', 'Puntos de entrega'],
+    ['entregas', 'Operación', 'Entregas'],
+  ])('/configuracion/%s muestra su página con título y migas de pan', (ruta, grupo, titulo) => {
+    iniciarSesion(TODOS)
+
+    abrir(`/configuracion/${ruta}`)
+
+    expect(screen.getByRole('heading', { name: titulo, level: 1 })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Migas de pan' })).toHaveTextContent(
+      `Configuración / ${grupo} / ${titulo}`,
+    )
+  })
+
+  it('cerrar sesión vuelve al login', async () => {
+    iniciarSesion(TODOS)
+    abrir('/configuracion/vehiculos')
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(await screen.findByLabelText('Correo')).toBeInTheDocument()
+  })
+})

@@ -1,0 +1,65 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { ConfirmDialog } from './ConfirmDialog'
+
+function dialogo(extra: Partial<Parameters<typeof ConfirmDialog>[0]> = {}) {
+  const props = { onConfirmar: vi.fn(), onCancelar: vi.fn() }
+  render(
+    <ConfirmDialog
+      abierto
+      titulo="Dar de baja el vehículo"
+      mensaje="PBA-1234 dejará de aparecer en la operación."
+      textoConfirmar="Dar de baja"
+      peligro
+      {...props}
+      {...extra}
+    />,
+  )
+  return props
+}
+
+describe('ConfirmDialog', () => {
+  it('cerrado no pinta nada', () => {
+    dialogo({ abierto: false })
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('muestra título y mensaje, y el foco arranca en Cancelar', () => {
+    dialogo()
+
+    const d = screen.getByRole('alertdialog', { name: 'Dar de baja el vehículo' })
+    expect(d).toHaveAccessibleDescription('PBA-1234 dejará de aparecer en la operación.')
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+  })
+
+  it('confirmar y cancelar avisan; Escape cancela', () => {
+    const { onConfirmar, onCancelar } = dialogo()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dar de baja' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' })
+
+    expect(onConfirmar).toHaveBeenCalledOnce()
+    expect(onCancelar).toHaveBeenCalledTimes(2)
+  })
+
+  it('el botón de peligro usa el estilo de peligro y el normal el primario', () => {
+    dialogo()
+    expect(screen.getByRole('button', { name: 'Dar de baja' })).toHaveClass('a-btn--danger')
+  })
+
+  it('sin peligro y con texto por defecto es un botón primario "Confirmar"', () => {
+    render(
+      <ConfirmDialog abierto titulo="T" mensaje="M" onConfirmar={vi.fn()} onCancelar={vi.fn()} />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Confirmar' })).toHaveClass('a-btn--primary')
+  })
+
+  it('procesando deshabilita la confirmación', () => {
+    dialogo({ procesando: true })
+
+    expect(screen.getByRole('button', { name: 'Procesando…' })).toBeDisabled()
+  })
+})

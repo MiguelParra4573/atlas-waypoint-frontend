@@ -1,0 +1,109 @@
+/* Ficha del vehículo: cabecera, cifras y tarjetas con marcas de registro. */
+.ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.ficha__migas {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-bottom: 4px;
+}
+
+.ficha__migas a {
+  color: var(--text-2);
+}
+
+.ficha__titulo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ficha__placa {
+  font: 600 44px/1.1 var(--f-head);
+  letter-spacing: 0.02em;
+}
+
+.ficha__tipo {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 16px;
+}
+
+.ficha__metricas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ficha__metricas .a-metric {
+  padding: 14px 16px;
+}
+
+.ficha__metricas .v {
+  font-size: 28px;
+}
+
+.ficha__rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.ficha__tarjeta {
+  padding: 20px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.ficha__tarjeta > .a-h2 {
+  margin-bottom: 16px;
+}
+
+.ficha__rango {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.ficha__rango .a-input {
+  width: auto;
+  height: 32px;
+}
+
+.ficha__mapa {
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.ficha__mapa .leaflet-tile-pane {
+  filter: grayscale(1) contrast(0.9) brightness(1.08);
+}
+
+.ficha__alertas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ficha__alertas li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.ficha__alertas li:last-child {
+  border-bottom: 0;
+}
+
+.ficha__alertas .tipo {
+  flex: 1;
+  font: 600 18px/1.2 var(--f-head);
+}

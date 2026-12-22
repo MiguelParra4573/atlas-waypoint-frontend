@@ -25,3 +25,6 @@ dist-ssr
 
 # Reporte de cobertura de Vitest
 coverage
+
+# Variables locales de Vite
+.env
