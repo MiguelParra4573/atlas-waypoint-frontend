@@ -16,7 +16,7 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       // El scaffold de Vite y el arranque no son codigo a cubrir: main.tsx
       // solo monta el arbol, y App.tsx se borra con la primera pantalla real.
-      exclude: ['src/main.tsx', 'src/setupTests.ts', 'src/**/*.d.ts'],
+      exclude: ['src/main.tsx', 'src/setupTests.ts', 'src/**/testing.ts', 'src/**/*.d.ts'],
       // Sin thresholds todavia: hoy src/ es scaffold y un umbral aca pinearia
       // un numero que mide codigo condenado. Entra con la primera pantalla.
     },
