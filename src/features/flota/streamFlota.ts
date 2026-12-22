@@ -1,0 +1,82 @@
+import { fetchEventSource } from '@microsoft/fetch-event-source'
+import { useSessionStore } from '../auth/sessionStore'
+import { API_URL } from '../../shared/api/config'
+import { refreshAccessToken } from '../../shared/api/http'
+import { useFlotaStore } from './flotaStore'
+import type { EventoDeFlota } from './types'
+
+const ESPERA_MS = 2000
+
+class StreamNoAutorizado extends Error {}
+class StreamCerrado extends Error {}
+
+function esperar(ms: number, senal: AbortSignal): Promise<void> {
+  return new Promise((resolver) => {
+    const t = setTimeout(resolver, ms)
+    senal.addEventListener('abort', () => {
+      clearTimeout(t)
+      resolver()
+    })
+  })
+}
+
+/**
+ * Mantiene abierto `GET /fleet/stream` hasta que se aborte la señal. Si el stream cierra (el
+ * backend lo hace al vencer el token) o responde 401, renueva el token y reconecta enviando el
+ * último `Last-Event-ID` recibido. Si el refresh falla, cierra la sesión y termina.
+ */
+export async function mantenerStream(senal: AbortSignal, espera = ESPERA_MS): Promise<void> {
+  const { setConexion, aplicarEvento } = useFlotaStore.getState()
+  let ultimoId: string | null = null
+  while (!senal.aborted) {
+    try {
+      const token = useSessionStore.getState().accessToken
+      const headers: Record<string, string> = { Accept: 'text/event-stream' }
+      if (token) headers['Authorization'] = `Bearer ${token}`
+      if (ultimoId) headers['Last-Event-ID'] = ultimoId
+      // Secuencial a propósito: una conexión a la vez, la siguiente solo cuando cae la anterior.
+      // oxlint-disable-next-line no-await-in-loop
+      await fetchEventSource(`${API_URL}/fleet/stream`, {
+        signal: senal,
+        credentials: 'include',
+        openWhenHidden: true,
+        headers,
+        onopen: async (respuesta) => {
+          if (respuesta.status === 401) throw new StreamNoAutorizado()
+          if (!respuesta.ok) throw new Error(`Stream: HTTP ${respuesta.status}`)
+          setConexion('conectado')
+        },
+        onmessage: (mensaje) => {
+          if (mensaje.id) ultimoId = mensaje.id
+          if (!mensaje.data) return
+          try {
+            aplicarEvento(JSON.parse(mensaje.data) as EventoDeFlota)
+          } catch {
+            // Un evento mal formado no debe tumbar la conexión.
+          }
+        },
+        onclose: () => {
+          throw new StreamCerrado()
+        },
+        onerror: (error) => {
+          throw error
+        },
+      })
+    } catch (error) {
+      if (senal.aborted) return
+      setConexion('reconectando')
+      if (error instanceof StreamNoAutorizado || error instanceof StreamCerrado) {
+        try {
+          // oxlint-disable-next-line no-await-in-loop
+          useSessionStore.getState().setAccessToken((await refreshAccessToken()).accessToken)
+        } catch {
+          useSessionStore.getState().clear()
+          return
+        }
+      } else {
+        // oxlint-disable-next-line no-await-in-loop
+        await esperar(espera, senal)
+      }
+    }
+  }
+}

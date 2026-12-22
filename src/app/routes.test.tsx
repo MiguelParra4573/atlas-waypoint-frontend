@@ -8,7 +8,9 @@ import { routes } from './routes'
 
 function abrir(ruta: string) {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />
     </QueryClientProvider>,
   )
