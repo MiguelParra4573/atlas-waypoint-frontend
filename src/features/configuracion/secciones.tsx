@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import type { RouteObject } from 'react-router'
 import type { Permission } from '../auth/permissions'
 import { RequirePermission } from '../auth/RequirePermission'
+import { AuditoriaPage } from './auditoria/AuditoriaPage'
 import { ConductoresPage } from './conductores/ConductoresPage'
 import { EntregasPage } from './entregas/EntregasPage'
 import { GeocercasPage } from './geocercas/GeocercasPage'
@@ -30,7 +31,8 @@ export interface GrupoConfiguracion {
  *
  * Los permisos siguen `SecurityConfig` del backend: `/users`, `/roles` -> GESTIONAR_USUARIOS;
  * `/vehicles`, `/drivers` -> GESTIONAR_FLOTA; `/geofences`, `/locations` -> GESTIONAR_GEOCERCAS;
- * `/deliveries` -> GESTIONAR_ENTREGAS.
+ * `/deliveries`, `/distribution-centers`, `/delivery-window-templates` -> GESTIONAR_ENTREGAS
+ * (lectura VER_OPERACION); `/audit` -> GESTIONAR_USUARIOS.
  */
 export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
   {
@@ -47,6 +49,12 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
         etiqueta: 'Roles y permisos',
         permiso: 'GESTIONAR_USUARIOS',
         pagina: <RolesPermisosPage />,
+      },
+      {
+        ruta: 'auditoria',
+        etiqueta: 'Auditoría',
+        permiso: 'GESTIONAR_USUARIOS',
+        pagina: <AuditoriaPage />,
       },
     ],
   },

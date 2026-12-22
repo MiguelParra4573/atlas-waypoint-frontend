@@ -74,6 +74,7 @@ describe('Configuración', () => {
     expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual([
       'Usuarios',
       'Roles y permisos',
+      'Auditoría',
       'Vehículos',
       'Conductores',
       'Geocercas',
