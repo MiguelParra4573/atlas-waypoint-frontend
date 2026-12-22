@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { listarAlertas, reconocerAlerta, type Alert } from './alertasApi'
 
-/** Las alertas aún no llegan por el stream SSE (G-WPT-023): se consulta cada 10 s. */
-export const REFRESCO_MS = 10_000
+/** El stream SSE (evento `alert`) mantiene la caché al día; este sondeo es solo la red de seguridad. */
+export const REFRESCO_MS = 60_000
 const CLAVE = ['alertas'] as const
 
 export function useAlertas(page: number) {
