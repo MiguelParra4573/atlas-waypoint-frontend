@@ -1,0 +1,41 @@
+/* Pantalla de acceso: rejilla de fondo y tarjeta con marcas de registro. */
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.login__card {
+  width: min(100%, 380px);
+  padding: 40px 32px 32px;
+  background: var(--bg);
+  border: 1px solid var(--n-300);
+}
+
+.login__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.login__titulo {
+  font: 600 38px/1.1 var(--f-head);
+}
+
+.login__sub {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 16px;
+}
+
+.login__error {
+  font-size: 14px;
+  font-weight: 500;
+}

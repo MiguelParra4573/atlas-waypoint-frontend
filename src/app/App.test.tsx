@@ -32,5 +32,5 @@ it('sin cookie válida muestra el login', async () => {
 
   render(<App />)
 
-  expect(await screen.findByLabelText('Correo electrónico')).toBeInTheDocument()
+  expect(await screen.findByLabelText('Correo')).toBeInTheDocument()
 })

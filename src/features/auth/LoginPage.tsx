@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Marca } from '../../shared/ui/Marca'
 import { login, mensajeDeLogin } from './authService'
+import './login.css'
 import { useSessionStore } from './sessionStore'
 
 interface LoginLocationState {
@@ -33,32 +35,55 @@ export function LoginPage() {
 
   return (
     <main className="login">
-      <form className="login__form" onSubmit={(e) => void enviar(e)} aria-busy={enviando}>
-        <h1>Atlas Waypoint</h1>
-        <p>Torre de control de flota</p>
-        <label htmlFor="email">Correo electrónico</label>
-        <input
-          id="email"
-          type="email"
-          autoComplete="username"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <label htmlFor="password">Contraseña</label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={enviando}>
-          {enviando ? 'Ingresando…' : 'Ingresar'}
-        </button>
-      </form>
+      <div className="login__card a-bp">
+        <span className="corner tl" aria-hidden="true" />
+        <span className="corner tr" aria-hidden="true" />
+        <span className="corner bl" aria-hidden="true" />
+        <span className="corner br" aria-hidden="true" />
+        <Marca />
+        <div style={{ marginTop: 32 }}>
+          <h1 className="login__titulo">Torre de control</h1>
+          <p className="login__sub">Ingresa con tu cuenta de operación.</p>
+        </div>
+        <form className="login__form" onSubmit={(e) => void enviar(e)} aria-busy={enviando}>
+          <div className="a-field">
+            <label className="a-label" htmlFor="email">
+              Correo
+            </label>
+            <input
+              id="email"
+              className="a-input"
+              type="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div className="a-field">
+            <label className="a-label" htmlFor="password">
+              Contraseña
+            </label>
+            <input
+              id="password"
+              className="a-input"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          {error && (
+            <p role="alert" className="login__error">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="a-btn a-btn--primary a-btn--block" disabled={enviando}>
+            {enviando ? 'Ingresando…' : 'Ingresar'}
+          </button>
+        </form>
+      </div>
     </main>
   )
 }

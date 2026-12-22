@@ -37,7 +37,7 @@ describe('rutas protegidas', () => {
   it('sin sesión redirige a /login', async () => {
     abrir('/flota')
 
-    expect(await screen.findByLabelText('Correo electrónico')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Correo')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Flota' })).not.toBeInTheDocument()
   })
 
@@ -92,7 +92,7 @@ describe('rutas protegidas', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
 
-    expect(await screen.findByLabelText('Correo electrónico')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Correo')).toBeInTheDocument()
     expect(useSessionStore.getState().accessToken).toBeNull()
   })
 })
