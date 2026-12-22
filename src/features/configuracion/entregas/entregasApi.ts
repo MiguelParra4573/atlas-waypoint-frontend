@@ -4,7 +4,8 @@ import { apiFetch } from '../../../shared/api/http'
 export interface Entrega {
   id: string
   vehicleId: string | null
-  originLocationId: string
+  originLocationId: string | null
+  originCenterId?: string | null
   destinationLocationId: string
   plannedStart: string
   plannedEnd: string
@@ -13,12 +14,18 @@ export interface Entrega {
   actualArrivalAt: string | null
 }
 
-/** `DeliveryRequest`: las fechas van como instante ISO con zona. */
+/**
+ * `DeliveryRequest`: el origen es un punto o un centro; la ventana son fechas explícitas
+ * (instantes ISO con zona) o una plantilla con su día `YYYY-MM-DD`.
+ */
 export interface EntregaNueva {
-  originLocationId: string | undefined
+  originLocationId?: string | undefined
+  originCenterId?: string | undefined
   destinationLocationId: string | undefined
-  plannedStart: string | undefined
-  plannedEnd: string | undefined
+  plannedStart?: string | undefined
+  plannedEnd?: string | undefined
+  windowTemplateId?: string | undefined
+  date?: string | undefined
   cargoKg: number | undefined
 }
 
