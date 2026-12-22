@@ -3,6 +3,8 @@ import { AlertasPage } from '../features/alertas/AlertasPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { RequirePermission } from '../features/auth/RequirePermission'
+import { ConfigLayout, ConfiguracionInicio } from '../features/configuracion/ConfigLayout'
+import { rutasConfiguracion } from '../features/configuracion/secciones'
 import { FlotaPage } from '../features/flota/FlotaPage'
 import { VehiculoPage } from '../features/vehiculo/VehiculoPage'
 import { AppLayout } from './AppLayout'
@@ -13,6 +15,15 @@ export const routes: RouteObject[] = [
   {
     element: <RequireAuth />,
     children: [
+      {
+        path: 'configuracion',
+        element: <ConfigLayout />,
+        children: [
+          { index: true, element: <ConfiguracionInicio /> },
+          ...rutasConfiguracion,
+          { path: '*', element: <NoEncontrada /> },
+        ],
+      },
       {
         element: <AppLayout />,
         children: [

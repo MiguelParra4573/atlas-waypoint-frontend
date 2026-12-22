@@ -1,0 +1,146 @@
+/* Marco de Configuración: cabecera oscura, menú lateral y contenido. */
+.cfg {
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-rows: 56px minmax(0, 1fr);
+  grid-template-areas:
+    'cab cab'
+    'menu contenido';
+}
+
+.cfg__cab {
+  grid-area: cab;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+  background: var(--in-900);
+  color: #fff;
+}
+.cfg__cab .a-brand {
+  color: #fff;
+}
+.cfg__cab .a-brand .i {
+  color: var(--n-200);
+}
+.cfg__etiqueta {
+  padding: 6px 10px;
+  border: 1px solid #fff;
+  font: 600 13px/1 var(--f-head);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.cfg__volver {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-2);
+  background: var(--in-800);
+  color: #fff;
+  font-weight: 500;
+  text-decoration: none;
+}
+.cfg__volver:hover {
+  background: var(--in-700);
+}
+.cfg__usuario {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 16px;
+  border-left: 1px solid var(--in-700);
+}
+.cfg__rol {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.cfg__salir {
+  color: #fff;
+}
+.cfg__salir:hover {
+  background: var(--in-800);
+  color: #fff;
+}
+.cfg__cab :focus-visible {
+  outline-color: #fff;
+}
+
+.cfg__menu {
+  grid-area: menu;
+  overflow: auto;
+  padding: 24px 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+.cfg__menu-titulo,
+.cfg__menu-sub {
+  padding: 0 24px;
+}
+.cfg__menu-titulo {
+  font-size: 24px;
+}
+.cfg__menu-sub {
+  margin-bottom: 8px;
+  color: var(--text-2);
+}
+.cfg__grupo {
+  margin-top: 16px;
+  padding: 8px 24px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.cfg__item {
+  display: block;
+  padding: 10px 24px;
+  border-left: 3px solid transparent;
+  color: var(--text);
+  text-decoration: none;
+}
+.cfg__item:hover {
+  background: var(--surface-2);
+}
+.cfg__item[aria-current='page'] {
+  background: var(--in-bg);
+  border-left-color: var(--in-solid);
+  color: var(--brand-text);
+  font-weight: 500;
+}
+
+.cfg__contenido {
+  grid-area: contenido;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Marco de cada pantalla: migas, título, subtítulo y acciones. */
+.cfgpag {
+  padding: 24px 32px 48px;
+}
+.cfgpag__cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.cfgpag__migas {
+  font-size: 14px;
+  color: var(--text-2);
+}
+.cfgpag__subtitulo {
+  margin-top: 4px;
+  color: var(--text-2);
+}
+.cfgpag__acciones {
+  display: flex;
+  gap: 8px;
+}
