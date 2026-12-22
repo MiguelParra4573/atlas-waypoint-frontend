@@ -1,12 +1,18 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../app/routes'
 import { useSessionStore } from '../auth/sessionStore'
-import { fetchMock, jwtDePrueba } from '../auth/testing'
+import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
 
 function abrir(ruta: string) {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />)
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />
+    </QueryClientProvider>,
+  )
 }
 
 function iniciarSesion(permisos: string[], rol = 'ADMIN') {
@@ -16,7 +22,14 @@ function iniciarSesion(permisos: string[], rol = 'ADMIN') {
 const TODOS = ['GESTIONAR_USUARIOS', 'GESTIONAR_FLOTA', 'GESTIONAR_GEOCERCAS', 'GESTIONAR_ENTREGAS']
 
 describe('Configuración', () => {
-  beforeEach(() => useSessionStore.getState().clear())
+  beforeEach(() => {
+    useSessionStore.getState().clear()
+    // Las pantallas de flota cargan su lista al abrirse: aquí basta una página vacía.
+    vi.stubGlobal('fetch', fetchMock)
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(respuestaJson({ items: [], page: 0, size: 200, total: 0 })),
+    )
+  })
   afterEach(() => {
     fetchMock.mockReset()
     vi.unstubAllGlobals()
