@@ -83,12 +83,4 @@ describe('FlotaPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: /ABC123/ }))
     expect(await screen.findByRole('heading', { name: 'Detalle' })).toBeInTheDocument()
   })
-
-  it('indica el estado de la conexión', async () => {
-    pantalla()
-    await screen.findByRole('button', { name: /ABC123/ })
-    expect(screen.getByRole('status')).toHaveTextContent('Conectando')
-    useFlotaStore.getState().setConexion('reconectando')
-    expect(await screen.findByText('Reconectando…')).toBeInTheDocument()
-  })
 })

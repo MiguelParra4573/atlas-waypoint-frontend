@@ -8,18 +8,11 @@ import { filtrarVehiculos, type FiltroEstado } from './listaFlota'
 import { PanelVehiculos } from './PanelVehiculos'
 import { mantenerStream } from './streamFlota'
 
-const ETIQUETA = {
-  conectando: 'Conectando…',
-  conectado: 'Conectado',
-  reconectando: 'Reconectando…',
-} as const
-
 export function FlotaPage() {
   const navigate = useNavigate()
   const [busqueda, setBusqueda] = useState('')
   const [estado, setEstado] = useState<FiltroEstado>('TODOS')
   const vehiculos = useFlotaStore((s) => s.vehiculos)
-  const conexion = useFlotaStore((s) => s.conexion)
 
   const carga = useQuery({
     queryKey: ['flota', 'inicial'],
@@ -54,7 +47,7 @@ export function FlotaPage() {
   }
 
   return (
-    <div style={{ display: 'flex', height: 'calc(100vh - 60px)' }}>
+    <div style={{ display: 'flex', height: '100%' }}>
       <h1 hidden>Flota</h1>
       <PanelVehiculos
         vehiculos={lista}
@@ -65,9 +58,6 @@ export function FlotaPage() {
         onSeleccionar={verVehiculo}
       />
       <div style={{ flex: 1, position: 'relative' }}>
-        <p role="status" style={{ position: 'absolute', zIndex: 1000, right: 8, margin: 0 }}>
-          {ETIQUETA[conexion]}
-        </p>
         <FlotaMapa vehiculos={lista} onSeleccionar={verVehiculo} />
       </div>
     </div>
