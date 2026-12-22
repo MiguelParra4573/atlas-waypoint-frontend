@@ -1,9 +1,8 @@
 import 'leaflet/dist/leaflet.css'
 import { CircleMarker, MapContainer, TileLayer, Tooltip, ZoomControl } from 'react-leaflet'
+import { QUITO } from '../../shared/geo'
 import { estiloMarcador, tieneSenal } from './listaFlota'
 import type { VehiculoEnVivo } from './types'
-
-const BOGOTA: [number, number] = [4.711, -74.0721]
 
 interface Props {
   vehiculos: VehiculoEnVivo[]
@@ -14,7 +13,7 @@ interface Props {
 export function FlotaMapa({ vehiculos, ahora, onSeleccionar }: Props) {
   return (
     <MapContainer
-      center={BOGOTA}
+      center={QUITO}
       zoom={12}
       zoomControl={false}
       style={{ height: '100%', width: '100%' }}

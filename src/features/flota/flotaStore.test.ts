@@ -15,8 +15,8 @@ describe('flotaStore', () => {
       {
         vehicleId: ID,
         ts: 't0',
-        lat: 4.7,
-        lon: -74,
+        lat: -0.18,
+        lon: -78.47,
         speedKmh: 10,
         headingDeg: null,
         plate: 'ABC123',
@@ -40,10 +40,10 @@ describe('flotaStore', () => {
   })
 
   it('un evento de posición mueve el vehículo', () => {
-    useFlotaStore.getState().aplicarEvento(posicion(ID, { ts: 't1', lat: 4.8, lon: -74.1 }))
+    useFlotaStore.getState().aplicarEvento(posicion(ID, { ts: 't1', lat: -0.17, lon: -78.48 }))
     expect(useFlotaStore.getState().vehiculos[ID]).toMatchObject({
-      lat: 4.8,
-      lon: -74.1,
+      lat: -0.17,
+      lon: -78.48,
       ts: 't1',
       speedKmh: null,
       plate: 'ABC123',

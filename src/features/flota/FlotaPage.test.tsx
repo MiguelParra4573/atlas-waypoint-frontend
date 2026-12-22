@@ -64,8 +64,8 @@ describe('FlotaPage', () => {
                 {
                   vehicleId: A,
                   ts: new Date().toISOString(),
-                  lat: 4.7,
-                  lon: -74,
+                  lat: -0.18,
+                  lon: -78.47,
                   speedKmh: 5,
                   headingDeg: null,
                   plate: 'ABC123',
@@ -74,8 +74,8 @@ describe('FlotaPage', () => {
                 {
                   vehicleId: B,
                   ts: '2020-01-01T00:00:00Z',
-                  lat: 4.6,
-                  lon: -74,
+                  lat: -0.2,
+                  lon: -78.47,
                   speedKmh: 0,
                   headingDeg: null,
                   plate: 'ZZZ999',
@@ -121,6 +121,7 @@ describe('FlotaPage', () => {
     await screen.findByRole('button', { name: /ABC123/ })
     expect(screen.getByRole('button', { name: 'Todos 2' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Activo 1' })).toBeInTheDocument()
+    expect(screen.getByText('Quito')).toBeInTheDocument()
     const kpis = within(screen.getByRole('region', { name: 'Indicadores' }))
     expect(kpis.getByText('Vehículos con señal').nextElementSibling).toHaveTextContent('1 de 2')
     const leyenda = within(screen.getByRole('group', { name: 'Leyenda del mapa' }))
