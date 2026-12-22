@@ -1,0 +1,151 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchMock, respuestaJson } from '../../auth/testing'
+import { ToastProvider } from '../../../shared/ui/Toast'
+import { SeccionContext } from '../seccionActual'
+import { PuntosDeEntregaPage } from './PuntosDeEntregaPage'
+
+const mapa = vi.hoisted(() => ({ clic: null as null | ((e: unknown) => void) }))
+vi.mock('react-leaflet', () => ({
+  MapContainer: ({ children }: { children: ReactNode }) => <div data-testid="mapa">{children}</div>,
+  TileLayer: () => null,
+  Tooltip: () => null,
+  Circle: ({ radius }: { radius: number }) => <div data-testid="circulo">{radius}</div>,
+  useMapEvents: (h: { click: (e: unknown) => void }) => {
+    mapa.clic = h.click
+    return null
+  },
+}))
+
+const PUNTOS = [
+  { id: 'p1', name: 'Bodega Norte', lat: -0.1, lon: -78.48, radiusM: 150, active: true },
+  { id: 'p2', name: 'Cliente Sur', lat: -0.28, lon: -78.54, radiusM: 80, active: true },
+]
+
+function pantalla(node: ReactNode = <PuntosDeEntregaPage />) {
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ToastProvider>
+        <SeccionContext
+          value={{ etiqueta: 'Puntos de entrega', grupo: 'Zonas', permiso: 'GESTIONAR_GEOCERCAS' }}
+        >
+          {node}
+        </SeccionContext>
+      </ToastProvider>
+    </QueryClientProvider>,
+  )
+}
+
+const llamadas = (metodo: string) =>
+  fetchMock.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === metodo)
+
+describe('PuntosDeEntregaPage', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock)
+    mapa.clic = null
+  })
+  afterEach(() => {
+    fetchMock.mockReset()
+    vi.unstubAllGlobals()
+  })
+
+  it('lista los puntos y dibuja un círculo con su radio', async () => {
+    fetchMock.mockResolvedValue(respuestaJson({ items: PUNTOS, page: 0, size: 200, total: 2 }))
+    pantalla()
+
+    expect(await screen.findByText('Bodega Norte')).toBeInTheDocument()
+    expect(screen.getByText('-0.28000, -78.54000')).toBeInTheDocument()
+    expect(screen.getAllByTestId('circulo').map((c) => c.textContent)).toEqual(['150', '80'])
+  })
+
+  it('crea un punto con la ubicación elegida con clic en el mapa', async () => {
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(
+        init?.method === 'POST'
+          ? respuestaJson({ ...PUNTOS[0], id: 'p3', name: 'Nuevo' }, 201)
+          : respuestaJson({ items: [], page: 0, size: 200, total: 0 }),
+      ),
+    )
+    pantalla()
+    await screen.findByText('Todavía no hay puntos de entrega.')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo punto' }))
+    fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: 'Nuevo' } })
+    fireEvent.change(screen.getByLabelText(/Radio/), { target: { value: '120' } })
+    act(() => mapa.clic?.({ latlng: { lat: -0.2, lng: -78.5 } }))
+    expect(screen.getByLabelText(/Latitud/)).toHaveValue('-0.200000')
+    expect(screen.getByLabelText(/Longitud/)).toHaveValue('-78.500000')
+    fireEvent.click(screen.getByRole('button', { name: 'Crear punto' }))
+
+    await waitFor(() => expect(llamadas('POST')).toHaveLength(1))
+    expect(JSON.parse(String(llamadas('POST')[0]![1]!.body))).toEqual({
+      name: 'Nuevo',
+      lat: -0.2,
+      lon: -78.5,
+      radiusM: 120,
+    })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('muestra el error por campo si el backend rechaza el punto', async () => {
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(
+        init?.method === 'POST'
+          ? respuestaJson(
+              { status: 422, errors: [{ field: 'name', message: 'no debe estar vacío' }] },
+              422,
+            )
+          : respuestaJson({ items: [], page: 0, size: 200, total: 0 }),
+      ),
+    )
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo punto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Crear punto' }))
+
+    expect(await screen.findByText('no debe estar vacío')).toBeInTheDocument()
+  })
+
+  it('si borrar da 409 ofrece desactivar', async () => {
+    fetchMock.mockImplementation((_url, init) => {
+      const metodo = init?.method ?? 'GET'
+      if (metodo === 'DELETE') {
+        return Promise.resolve(respuestaJson({ status: 409, detail: 'Punto en uso' }, 409))
+      }
+      if (metodo === 'POST') {
+        return Promise.resolve(respuestaJson({ ...PUNTOS[0], active: false }))
+      }
+      return Promise.resolve(respuestaJson({ items: PUNTOS, page: 0, size: 200, total: 2 }))
+    })
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Bodega Norte' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar' }))
+
+    const dialogo = await screen.findByRole('alertdialog', { name: 'El punto está en uso' })
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Desactivar' }))
+
+    await waitFor(() =>
+      expect(String(llamadas('POST')[0]![0])).toMatch(/\/locations\/p1\/deactivate$/),
+    )
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+  })
+
+  it('borra un punto sin uso', async () => {
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(
+        init?.method === 'DELETE'
+          ? new Response(null, { status: 204 })
+          : respuestaJson({ items: PUNTOS, page: 0, size: 200, total: 2 }),
+      ),
+    )
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Cliente Sur' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar' }))
+
+    await waitFor(() => expect(llamadas('DELETE')).toHaveLength(1))
+    expect(String(llamadas('DELETE')[0]![0])).toMatch(/\/locations\/p2$/)
+  })
+})
