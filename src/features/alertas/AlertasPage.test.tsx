@@ -1,0 +1,113 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSessionStore } from '../auth/sessionStore'
+import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
+import { AlertasPage } from './AlertasPage'
+
+const alerta = (id: string, status = 'ACTIVE') => ({
+  id,
+  vehicleId: `veh-${id}`,
+  deliveryId: null,
+  type: 'SPEEDING',
+  severity: 'MEDIUM',
+  status,
+  triggeredAt: '2026-12-21T10:00:00Z',
+  lastSeenAt: null,
+  acknowledgedBy: null,
+  acknowledgedAt: null,
+  resolvedAt: null,
+})
+const pagina = (items: unknown[]) => ({ items, page: 0, size: 20, total: items.length })
+
+function pantalla() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <AlertasPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+function conPermisos(permisos: string[]) {
+  useSessionStore.getState().setAccessToken(jwtDePrueba(permisos))
+}
+
+describe('AlertasPage', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock)
+  })
+  afterEach(() => {
+    fetchMock.mockReset()
+    vi.unstubAllGlobals()
+    useSessionStore.getState().clear()
+  })
+
+  it('lista las alertas con enlace al vehículo', async () => {
+    conPermisos(['VER_OPERACION'])
+    fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1')])))
+    pantalla()
+    const enlace = await screen.findByRole('link', { name: 'veh-a1' })
+    expect(enlace).toHaveAttribute('href', '/vehiculos/veh-a1')
+    expect(screen.getByText('SPEEDING')).toBeInTheDocument()
+  })
+
+  it('sin permiso no hay botón Reconocer', async () => {
+    conPermisos(['VER_OPERACION'])
+    fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1')])))
+    pantalla()
+    await screen.findByText('SPEEDING')
+    expect(screen.queryByRole('button', { name: 'Reconocer' })).toBeNull()
+  })
+
+  it('con permiso el botón solo sale en alertas ACTIVE', async () => {
+    conPermisos(['VER_OPERACION', 'RECONOCER_ALERTAS'])
+    fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1'), alerta('a2', 'ACKNOWLEDGED')])))
+    pantalla()
+    await screen.findByText('veh-a2')
+    expect(screen.getAllByRole('button', { name: 'Reconocer' })).toHaveLength(1)
+  })
+
+  it('reconocer invalida la consulta y refresca', async () => {
+    conPermisos(['VER_OPERACION', 'RECONOCER_ALERTAS'])
+    fetchMock
+      .mockResolvedValueOnce(respuestaJson(pagina([alerta('a1')])))
+      .mockResolvedValueOnce(respuestaJson(alerta('a1', 'ACKNOWLEDGED')))
+      .mockResolvedValueOnce(respuestaJson(pagina([alerta('a1', 'ACKNOWLEDGED')])))
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Reconocer' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('http://localhost:8080/alerts/a1/acknowledge')
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe('POST')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Reconocer' })).toBeNull())
+  })
+
+  it('un 409 avisa que ya fue reconocida y refresca', async () => {
+    conPermisos(['VER_OPERACION', 'RECONOCER_ALERTAS'])
+    fetchMock
+      .mockResolvedValueOnce(respuestaJson(pagina([alerta('a1')])))
+      .mockResolvedValueOnce(respuestaJson({ detail: 'no activa' }, 409))
+      .mockResolvedValueOnce(respuestaJson(pagina([])))
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Reconocer' }))
+    expect(await screen.findByText('La alerta ya fue reconocida.')).toBeInTheDocument()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+  })
+
+  it('muestra vacío y error con el detail', async () => {
+    conPermisos(['VER_OPERACION'])
+    fetchMock.mockResolvedValueOnce(respuestaJson(pagina([])))
+    pantalla()
+    expect(await screen.findByText('No hay alertas abiertas.')).toBeInTheDocument()
+  })
+
+  it('muestra el detail del ProblemDetail ante un error', async () => {
+    conPermisos(['VER_OPERACION'])
+    fetchMock.mockResolvedValue(respuestaJson({ detail: 'Sin acceso a alertas' }, 403))
+    pantalla()
+    expect(await screen.findByText('Sin acceso a alertas')).toBeInTheDocument()
+  })
+})
