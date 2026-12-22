@@ -54,4 +54,21 @@ describe('AppLayout', () => {
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
+
+  it('sin permisos de gestión no muestra el enlace a Configuración', () => {
+    abrir('/flota')
+
+    expect(screen.queryByRole('link', { name: 'Configuración' })).not.toBeInTheDocument()
+  })
+
+  it('con algún permiso de gestión muestra el enlace a Configuración', () => {
+    useSessionStore.getState().setAccessToken(jwtDePrueba(['VER_OPERACION', 'GESTIONAR_ENTREGAS']))
+
+    abrir('/flota')
+
+    expect(screen.getByRole('link', { name: 'Configuración' })).toHaveAttribute(
+      'href',
+      '/configuracion',
+    )
+  })
 })

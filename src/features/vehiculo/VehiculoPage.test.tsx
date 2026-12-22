@@ -22,8 +22,8 @@ const detalle = {
   capacityKg: 1000,
   status: 'ACTIVE',
   lastPositionAt: '2026-12-21T10:00:00Z',
-  lat: 4.7,
-  lon: -74.1,
+  lat: -0.18,
+  lon: -78.47,
   speedKmh: 55,
   headingDeg: 90,
   deliveryId: 'e1',
@@ -35,8 +35,8 @@ const track = {
   from: 'a',
   to: 'b',
   points: [
-    { ts: 't1', lat: 4.7, lon: -74.1, speedKmh: 50, stopped: false },
-    { ts: 't2', lat: 4.71, lon: -74.11, speedKmh: 0, stopped: true },
+    { ts: 't1', lat: -0.18, lon: -78.47, speedKmh: 50, stopped: false },
+    { ts: 't2', lat: -0.17, lon: -78.48, speedKmh: 0, stopped: true },
   ],
 }
 const alertas = [

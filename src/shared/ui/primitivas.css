@@ -1,0 +1,219 @@
+/* Primitivas de formulario y tabla de Configuración: tabla, panel lateral, chips, diálogo, avisos. */
+
+/* ── Campo ────────────────────────────────────────────────────── */
+.a-field__error {
+  font-size: 13px;
+  color: var(--er-text);
+}
+.a-field__ayuda {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.a-input[aria-invalid='true'] {
+  border-color: var(--er-solid);
+}
+.a-select {
+  appearance: none;
+  padding-right: 36px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-2) 50%),
+    linear-gradient(135deg, var(--text-2) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 17px,
+    calc(100% - 13px) 17px;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+}
+.a-btn--danger {
+  background: var(--er-solid);
+  color: #fff;
+}
+.a-btn--danger:hover {
+  background: var(--er-700);
+}
+
+/* ── Chips de filtro (segmentados, como el diseño) ────────────── */
+.chips {
+  display: inline-flex;
+}
+.chips .a-chip {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 0;
+  margin-left: -1px;
+}
+.chips .a-chip:first-child {
+  margin-left: 0;
+  border-radius: var(--r-2) 0 0 var(--r-2);
+}
+.chips .a-chip:last-child {
+  border-radius: 0 var(--r-2) var(--r-2) 0;
+}
+.chips .a-chip[aria-pressed='true'] {
+  background: var(--in-solid);
+  border-color: var(--in-solid);
+  color: #fff;
+  position: relative;
+}
+.chips .a-chip[aria-pressed='true'] .n {
+  color: inherit;
+}
+
+/* ── Tabla ────────────────────────────────────────────────────── */
+.tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.tabla th {
+  padding: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  border-bottom: 1px solid var(--border-input);
+}
+.tabla td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.tabla__der {
+  text-align: right;
+}
+.tabla__fila--selecc {
+  cursor: pointer;
+}
+.tabla__fila--selecc:hover {
+  background: var(--surface-2);
+}
+.tabla__fila[aria-current='true'] {
+  background: var(--in-bg);
+}
+.tabla__estado {
+  padding: 32px 12px;
+  text-align: center;
+  color: var(--text-2);
+}
+
+/* ── Panel lateral ────────────────────────────────────────────── */
+.panel__velo {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--overlay);
+}
+.panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  width: min(100vw, 480px);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--sh-3);
+}
+.panel:focus {
+  outline: none;
+}
+.panel__cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.panel__seccion {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-text);
+}
+.panel__cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+.panel__error {
+  padding: 0 24px 12px;
+  font-size: 14px;
+}
+.panel__pie {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+}
+.panel__nota {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* ── Diálogo de confirmación ──────────────────────────────────── */
+.dialogo__velo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--overlay);
+}
+.dialogo {
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  box-shadow: var(--sh-3);
+}
+.dialogo__mensaje {
+  color: var(--text-2);
+}
+.dialogo__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ── Avisos ───────────────────────────────────────────────────── */
+.avisos {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(100vw - 48px, 380px);
+}
+.aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r-2);
+  border-left: 4px solid var(--ok-solid);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--sh-2);
+}
+.aviso--error {
+  border-left-color: var(--er-solid);
+}

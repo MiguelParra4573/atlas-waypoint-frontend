@@ -1,8 +1,7 @@
 import 'leaflet/dist/leaflet.css'
 import { CircleMarker, MapContainer, Polyline, TileLayer } from 'react-leaflet'
+import { QUITO } from '../../shared/geo'
 import type { TrackPoint } from './vehiculoApi'
-
-const CENTRO_POR_DEFECTO: [number, number] = [4.711, -74.0721]
 
 export function TrackMap({ points }: { points: TrackPoint[] }) {
   const linea = points.map((p): [number, number] => [p.lat, p.lon])
@@ -10,7 +9,7 @@ export function TrackMap({ points }: { points: TrackPoint[] }) {
   return (
     <MapContainer
       key={ultimo?.join(',') ?? 'vacio'}
-      center={ultimo ?? CENTRO_POR_DEFECTO}
+      center={ultimo ?? QUITO}
       zoom={ultimo ? 14 : 11}
       style={{ height: 360 }}
     >
