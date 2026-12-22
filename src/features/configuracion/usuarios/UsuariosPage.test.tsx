@@ -84,14 +84,19 @@ describe('UsuariosPage', () => {
       within(screen.getByLabelText('Rol de luis@atlas.demo')).getByText('Despachador'),
     ).toBeInTheDocument()
 
+    const ultima = () => llamadas.filter((l) => l.url.startsWith('/users?')).at(-1)?.url ?? ''
+    expect(ultima()).toContain('page=0&size=25')
+
     fireEvent.click(screen.getByRole('button', { name: /Inactivos/ }))
-    expect(screen.queryByText('Luis Paz')).not.toBeInTheDocument()
-    expect(screen.getByText('Olga Ruiz')).toBeInTheDocument()
+    await waitFor(() => expect(ultima()).toContain('active=false'))
+
+    fireEvent.change(screen.getByLabelText('Filtrar por rol'), { target: { value: 'SUPERVISOR' } })
+    await waitFor(() => expect(ultima()).toContain('role=SUPERVISOR'))
 
     fireEvent.click(screen.getByRole('button', { name: /Todos/ }))
     fireEvent.change(screen.getByLabelText('Buscar nombre o correo'), { target: { value: 'luis' } })
-    expect(screen.queryByText('Olga Ruiz')).not.toBeInTheDocument()
-    expect(screen.getByText('Luis Paz')).toBeInTheDocument()
+    await waitFor(() => expect(ultima()).toContain('q=luis'))
+    expect(ultima()).not.toContain('active=')
   })
 
   it('crear usuario muestra la temporal una vez y desaparece al cerrar', async () => {
