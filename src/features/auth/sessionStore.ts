@@ -13,7 +13,10 @@ interface SessionState {
   /** Solo en memoria: nunca va a localStorage ni a sessionStorage. */
   accessToken: string | null
   user: SessionUser | null
-  setAccessToken: (token: string) => void
+  /** El backend exige cambiar la contraseña antes de usar el resto de la API. */
+  mustChangePassword: boolean
+  setAccessToken: (token: string, mustChangePassword?: boolean) => void
+  exigirCambioDeClave: () => void
   clear: () => void
 }
 
@@ -21,12 +24,15 @@ export const useSessionStore = create<SessionState>((set) => ({
   status: 'checking',
   accessToken: null,
   user: null,
-  setAccessToken: (token) => {
+  mustChangePassword: false,
+  setAccessToken: (token, mustChangePassword = false) => {
     const user = usuarioDelToken(token)
-    if (user) set({ status: 'authenticated', accessToken: token, user })
-    else set({ status: 'anonymous', accessToken: null, user: null })
+    if (user) set({ status: 'authenticated', accessToken: token, user, mustChangePassword })
+    else set({ status: 'anonymous', accessToken: null, user: null, mustChangePassword: false })
   },
-  clear: () => set({ status: 'anonymous', accessToken: null, user: null }),
+  exigirCambioDeClave: () => set({ mustChangePassword: true }),
+  clear: () =>
+    set({ status: 'anonymous', accessToken: null, user: null, mustChangePassword: false }),
 }))
 
 /** Consulta puntual (fuera de React). En componentes, mejor {@link useTienePermiso}. */
