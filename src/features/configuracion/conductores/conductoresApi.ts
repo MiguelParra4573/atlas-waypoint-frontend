@@ -6,6 +6,9 @@ export interface Conductor {
   fullName: string
   document: string | null
   active: boolean
+  /** Vehículo asignado; `null` sin vehículo. */
+  vehicleId?: string | null
+  plate?: string | null
 }
 
 export interface DatosConductor {

@@ -14,8 +14,9 @@ describe('secciones de configuración', () => {
     expect(rutasConfiguracion).toHaveLength(rutas.length)
   })
 
-  it('los permisos de configuración son los cuatro de gestión, sin repetir', () => {
+  it('los permisos de configuración son los cinco de gestión, sin repetir', () => {
     expect(PERMISOS_CONFIGURACION.toSorted()).toEqual([
+      'GESTIONAR_ALERTAS',
       'GESTIONAR_ENTREGAS',
       'GESTIONAR_FLOTA',
       'GESTIONAR_GEOCERCAS',

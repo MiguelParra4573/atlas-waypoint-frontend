@@ -5,6 +5,7 @@ import { ApiError, leerProblema } from './problem'
 export interface AccessTokenResponse {
   accessToken: string
   expiresAt: string
+  mustChangePassword?: boolean
 }
 
 /**
@@ -15,6 +16,8 @@ export interface SessionHooks {
   getAccessToken: () => string | null
   onTokenRefreshed: (respuesta: AccessTokenResponse) => void
   onSessionExpired: () => void
+  /** El backend exige cambiar la contraseña antes de seguir (403 PASSWORD_CHANGE_REQUIRED). */
+  onPasswordChangeRequired?: () => void
 }
 
 export interface ApiRequestInit extends Omit<RequestInit, 'body' | 'credentials'> {
@@ -93,5 +96,13 @@ export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Prom
       hooks.onSessionExpired()
     }
   }
+  if (respuesta.status === 403 && (await esCambioDeClaveRequerido(respuesta))) {
+    hooks.onPasswordChangeRequired?.()
+  }
   return leerCuerpo<T>(respuesta)
+}
+
+async function esCambioDeClaveRequerido(respuesta: Response): Promise<boolean> {
+  const problema = await leerProblema(respuesta.clone())
+  return problema?.code === 'PASSWORD_CHANGE_REQUIRED'
 }

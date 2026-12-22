@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router'
 import { AlertasPage } from '../features/alertas/AlertasPage'
+import { CambiarClavePage } from '../features/auth/CambiarClavePage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { RequirePermission } from '../features/auth/RequirePermission'
@@ -12,6 +13,7 @@ import { NoEncontrada } from './NoEncontrada'
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
+  { path: '/cambiar-clave', element: <CambiarClavePage /> },
   {
     element: <RequireAuth />,
     children: [

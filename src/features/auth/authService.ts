@@ -10,8 +10,10 @@ import { useSessionStore } from './sessionStore'
 // Conecta el cliente HTTP con el store de sesión. Se importa desde main.tsx y desde los tests.
 configureHttp({
   getAccessToken: () => useSessionStore.getState().accessToken,
-  onTokenRefreshed: (respuesta) => useSessionStore.getState().setAccessToken(respuesta.accessToken),
+  onTokenRefreshed: (respuesta) =>
+    useSessionStore.getState().setAccessToken(respuesta.accessToken, respuesta.mustChangePassword),
   onSessionExpired: () => useSessionStore.getState().clear(),
+  onPasswordChangeRequired: () => useSessionStore.getState().exigirCambioDeClave(),
 })
 
 export async function login(email: string, password: string): Promise<void> {
@@ -20,7 +22,16 @@ export async function login(email: string, password: string): Promise<void> {
     json: { email, password },
     auth: false,
   })
-  useSessionStore.getState().setAccessToken(respuesta.accessToken)
+  useSessionStore.getState().setAccessToken(respuesta.accessToken, respuesta.mustChangePassword)
+}
+
+/**
+ * Cambia la contraseña. El backend revoca todas las sesiones (204), así que se limpia la local:
+ * hay que volver a iniciar sesión con la nueva.
+ */
+export async function cambiarContrasena(currentPassword: string, newPassword: string) {
+  await apiFetch<void>('/auth/password', { method: 'POST', json: { currentPassword, newPassword } })
+  useSessionStore.getState().clear()
 }
 
 /** Cierra la sesión en el backend (borra la cookie) y siempre la limpia en local. */
@@ -42,7 +53,10 @@ let restauracion: Promise<void> | null = null
  */
 export function restoreSession(): Promise<void> {
   restauracion ??= refreshAccessToken().then(
-    (respuesta) => useSessionStore.getState().setAccessToken(respuesta.accessToken),
+    (respuesta) =>
+      useSessionStore
+        .getState()
+        .setAccessToken(respuesta.accessToken, respuesta.mustChangePassword),
     () => useSessionStore.getState().clear(),
   )
   return restauracion

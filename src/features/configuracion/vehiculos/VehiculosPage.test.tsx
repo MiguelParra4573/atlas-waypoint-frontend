@@ -30,6 +30,10 @@ function pantalla() {
   )
 }
 
+function urls() {
+  return fetchMock.mock.calls.map(([url]) => String(url))
+}
+
 function metodos() {
   return fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? 'GET'} ${String(url)}`)
 }
@@ -49,20 +53,69 @@ describe('VehiculosPage', () => {
     vi.unstubAllGlobals()
   })
 
-  it('lista los vehículos con estado, conteos y filtros', async () => {
+  it('lista los vehículos y filtra por estado y búsqueda en el servidor', async () => {
     fetchMock.mockResolvedValue(respuestaJson(pagina(LISTA)))
     pantalla()
     expect(await screen.findByText('PBA-1234')).toBeInTheDocument()
     expect(screen.getByText('3 vehículos')).toBeInTheDocument()
+    expect(urls()[0]).toContain('/vehicles?page=0&size=25')
+    expect(urls()[0]).not.toContain('status=')
 
     fireEvent.click(screen.getByRole('button', { name: /^De baja/ }))
-    expect(screen.getByText('GHI-0001')).toBeInTheDocument()
-    expect(screen.queryByText('PBA-1234')).toBeNull()
+    await waitFor(() => expect(urls().at(-1)).toContain('status=DECOMMISSIONED'))
 
-    fireEvent.click(screen.getByRole('button', { name: /^Todos/ }))
-    fireEvent.change(screen.getByLabelText('Buscar por placa'), { target: { value: 'pcd' } })
-    expect(screen.getByText('PCD-5678')).toBeInTheDocument()
-    expect(screen.queryByText('PBA-1234')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Buscar por placa'), { target: { value: ' pcd ' } })
+    await waitFor(() => expect(urls().at(-1)).toContain('q=pcd'))
+    expect(urls().at(-1)).toContain('page=0')
+  })
+
+  it('pagina en el servidor', async () => {
+    fetchMock.mockResolvedValue(respuestaJson({ items: LISTA, page: 0, size: 25, total: 60 }))
+    pantalla()
+    await screen.findByText('PBA-1234')
+    expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await waitFor(() => expect(urls().at(-1)).toContain('page=1'))
+  })
+
+  it('editar la placa la envía en el PUT; sin cambio no la envía', async () => {
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(
+        init?.method === 'PUT' ? respuestaJson(veh('1', 'PBA-9999')) : respuestaJson(pagina(LISTA)),
+      ),
+    )
+    pantalla()
+    await screen.findByText('PBA-1234')
+    fireEvent.click(screen.getByRole('button', { name: 'Editar PBA-1234' }))
+    fireEvent.change(screen.getByLabelText(/Placa/), { target: { value: 'pba-9999' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('Vehículo PBA-9999 actualizado')).toBeInTheDocument()
+    const put = fetchMock.mock.calls.find(([, i]) => i?.method === 'PUT')
+    expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ plate: 'PBA-9999' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar PBA-1234' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([, i]) => i?.method === 'PUT')).toHaveLength(2),
+    )
+    const segundo = fetchMock.mock.calls.filter(([, i]) => i?.method === 'PUT')[1]
+    expect(JSON.parse(String(segundo?.[1]?.body))).not.toHaveProperty('plate')
+  })
+
+  it('placa repetida (409) se muestra en el campo', async () => {
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(
+        init?.method === 'PUT'
+          ? respuestaJson({ status: 409, detail: 'La placa ya existe' }, 409)
+          : respuestaJson(pagina(LISTA)),
+      ),
+    )
+    pantalla()
+    await screen.findByText('PBA-1234')
+    fireEvent.click(screen.getByRole('button', { name: 'Editar PBA-1234' }))
+    fireEvent.change(screen.getByLabelText(/Placa/), { target: { value: 'PCD-5678' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('La placa ya existe')).toBeInTheDocument()
   })
 
   it('crear muestra el error 422 en el campo de la placa', async () => {
@@ -139,7 +192,6 @@ describe('VehiculosPage', () => {
     pantalla()
     await screen.findByText('PBA-1234')
     fireEvent.click(screen.getByRole('button', { name: 'Editar PBA-1234' }))
-    expect(screen.getByLabelText(/Placa/)).toBeDisabled()
     const estado = screen.getByLabelText('Estado')
     // Desde Disponible solo se ofrecen Activo y Mantenimiento.
     expect(

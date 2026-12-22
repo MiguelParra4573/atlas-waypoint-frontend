@@ -1,9 +1,11 @@
 import { fechaHora } from '../../../shared/tiempo'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input, Select } from '../../../shared/ui/Field'
+import { FilterChips } from '../../../shared/ui/FilterChips'
+import { Paginador } from '../../../shared/ui/Paginador'
 import { useErroresEnLinea, validarCarga, validarVentana } from '../../../shared/validacion'
 import { SidePanel } from '../../../shared/ui/SidePanel'
 import { etiquetaEstadoEntrega, etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
@@ -16,10 +18,24 @@ import {
   asignarVehiculo,
   crearEntrega,
   listarPendientes,
+  listarPorEstado,
+  TAMANO_PAGINA_ENTREGAS,
   listarVehiculosElegibles,
   type Entrega,
+  type EstadoEntrega,
+  type PaginaEntregas,
   type VehiculoElegible,
 } from './entregasApi'
+
+/** `SIN_VEHICULO`: pendientes todavía sin vehículo (`/deliveries/pending`); el resto filtra por estado. */
+type Filtro = 'SIN_VEHICULO' | EstadoEntrega
+const FILTROS: { valor: Filtro; etiqueta: string }[] = [
+  { valor: 'SIN_VEHICULO', etiqueta: 'Sin vehículo' },
+  { valor: 'PENDING', etiqueta: etiquetaEstadoEntrega('PENDING') },
+  { valor: 'IN_TRANSIT', etiqueta: etiquetaEstadoEntrega('IN_TRANSIT') },
+  { valor: 'DELAYED', etiqueta: etiquetaEstadoEntrega('DELAYED') },
+  { valor: 'DELIVERED', etiqueta: etiquetaEstadoEntrega('DELIVERED') },
+]
 
 interface Formulario {
   origen: string
@@ -67,16 +83,17 @@ function columnasEntregas(
     {
       id: 'acciones',
       encabezado: 'Acciones',
-      celda: (e) => (
-        <button
-          type="button"
-          className="a-btn a-btn--secondary a-btn--sm"
-          aria-label={`${e.vehicleId ? 'Cambiar' : 'Asignar'} vehículo de la entrega a ${nombrePunto(e.destinationLocationId)}`}
-          onClick={() => asignar(e)}
-        >
-          {e.vehicleId ? 'Cambiar vehículo' : 'Asignar vehículo'}
-        </button>
-      ),
+      celda: (e) =>
+        e.status === 'PENDING' && (
+          <button
+            type="button"
+            className="a-btn a-btn--secondary a-btn--sm"
+            aria-label={`${e.vehicleId ? 'Cambiar' : 'Asignar'} vehículo de la entrega a ${nombrePunto(e.destinationLocationId)}`}
+            onClick={() => asignar(e)}
+          >
+            {e.vehicleId ? 'Cambiar vehículo' : 'Asignar vehículo'}
+          </button>
+        ),
     },
   ]
 }
@@ -88,8 +105,18 @@ function textoVehiculo(v: VehiculoElegible): string {
 export function EntregasPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
-  const pendientes = useQuery({ queryKey: CLAVE_ENTREGAS, queryFn: listarPendientes })
-  const puntosConsulta = useQuery({ queryKey: CLAVE_PUNTOS, queryFn: listarPuntos })
+  const [filtro, setFiltro] = useState<Filtro>('SIN_VEHICULO')
+  const [pagina, setPagina] = useState(0)
+  const entregas = useQuery({
+    queryKey: [...CLAVE_ENTREGAS, filtro, filtro === 'SIN_VEHICULO' ? 0 : pagina],
+    queryFn: async (): Promise<PaginaEntregas> => {
+      if (filtro !== 'SIN_VEHICULO') return listarPorEstado(filtro, pagina)
+      const items = await listarPendientes()
+      return { items, page: 0, size: items.length, total: items.length }
+    },
+    placeholderData: keepPreviousData,
+  })
+  const puntosConsulta = useQuery({ queryKey: CLAVE_PUNTOS, queryFn: () => listarPuntos() })
   const vehiculosConsulta = useQuery({
     queryKey: CLAVE_VEHICULOS_ELEGIBLES,
     queryFn: listarVehiculosElegibles,
@@ -169,7 +196,7 @@ export function EntregasPage() {
     setForm((f) => ({ ...f, [campo]: valor }))
   }
 
-  const filas = pendientes.data ?? []
+  const filas = entregas.data?.items ?? []
   const opcionesPunto = puntos.map((p) => (
     <option key={p.id} value={p.id}>
       {p.name}
@@ -178,21 +205,38 @@ export function EntregasPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${filas.length} entregas pendientes de vehículo.`}
+      subtitulo={`${entregas.data?.total ?? 0} entregas.`}
       acciones={
         <button type="button" className="a-btn a-btn--primary" onClick={abrirNueva}>
           Nueva entrega
         </button>
       }
     >
-      {pendientes.isError && <p role="alert">No se pudieron cargar las entregas.</p>}
+      <div className="cfgbarra">
+        <FilterChips<Filtro>
+          etiqueta="Filtrar por estado"
+          valor={filtro}
+          onCambio={(f) => {
+            setFiltro(f)
+            setPagina(0)
+          }}
+          opciones={FILTROS}
+        />
+      </div>
+      {entregas.isError && <p role="alert">No se pudieron cargar las entregas.</p>}
       <DataTable
-        etiqueta="Entregas pendientes"
+        etiqueta="Entregas"
         columnas={columnasEntregas(nombrePunto, placa, abrirAsignar)}
         filas={filas}
         clave={(e) => e.id}
-        cargando={pendientes.isPending}
-        vacio="No hay entregas pendientes."
+        cargando={entregas.isPending}
+        vacio="No hay entregas en este estado."
+      />
+      <Paginador
+        pagina={pagina}
+        tamano={TAMANO_PAGINA_ENTREGAS}
+        total={filtro === 'SIN_VEHICULO' ? 0 : (entregas.data?.total ?? 0)}
+        onCambio={setPagina}
       />
 
       <SidePanel
@@ -286,7 +330,7 @@ export function EntregasPage() {
         <Field
           etiqueta="Vehículo"
           requerido
-          error={erroresAsignar.campos.vehicleId}
+          error={erroresAsignar.campos.vehicleId ?? erroresAsignar.campos.cargoKg}
           ayuda="Se valida la disponibilidad y la capacidad de carga."
         >
           {(p) => (

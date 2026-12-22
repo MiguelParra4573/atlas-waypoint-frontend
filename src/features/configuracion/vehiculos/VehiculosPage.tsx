@@ -1,16 +1,24 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { esApiError } from '../../../shared/api/problem'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { etiquetaEstadoVehiculo, tonoEstadoVehiculo } from '../../../shared/ui/etiquetas'
+import { Paginador } from '../../../shared/ui/Paginador'
 import { useToast } from '../../../shared/ui/useToast'
+import { useValorDiferido } from '../../../shared/ui/useValorDiferido'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
-import { puedeDarseDeBaja, type EstadoVehiculo, type Vehiculo } from './vehiculosApi'
-import { useDarDeBajaVehiculo, useVehiculos } from './vehiculosQueries'
+import {
+  puedeDarseDeBaja,
+  TAMANO_PAGINA_VEHICULOS,
+  type EstadoVehiculo,
+  type Vehiculo,
+} from './vehiculosApi'
+import { useDarDeBajaVehiculo, usePaginaVehiculos } from './vehiculosQueries'
 import { VehiculoPanel } from './VehiculoPanel'
 
-type Filtro = 'TODOS' | EstadoVehiculo
+/** `OPERATIVOS`: sin estado, el backend omite los retirados. */
+type Filtro = 'OPERATIVOS' | EstadoVehiculo
 const ESTADOS: EstadoVehiculo[] = ['IDLE', 'ACTIVE', 'MAINTENANCE', 'DECOMMISSIONED']
 
 function columnasVehiculos(
@@ -69,35 +77,26 @@ function columnasVehiculos(
 }
 
 export function VehiculosPage() {
-  const { data, isPending, isError } = useVehiculos()
   const baja = useDarDeBajaVehiculo()
   const { avisar } = useToast()
   const [busqueda, setBusqueda] = useState('')
-  const [filtro, setFiltro] = useState<Filtro>('TODOS')
+  const [filtro, setFiltro] = useState<Filtro>('OPERATIVOS')
+  const [pagina, setPagina] = useState(0)
+  const q = useValorDiferido(busqueda.trim())
+  const { data, isPending, isError } = usePaginaVehiculos({
+    ...(filtro !== 'OPERATIVOS' && { status: filtro }),
+    q,
+    page: pagina,
+  })
   // `undefined` = panel cerrado; `null` = alta; con vehículo = edición.
   const [editando, setEditando] = useState<Vehiculo | null | undefined>(undefined)
   const [aBaja, setABaja] = useState<Vehiculo | null>(null)
 
-  const vehiculos = useMemo(() => data ?? [], [data])
-  const opciones = useMemo(
-    () => [
-      { valor: 'TODOS' as Filtro, etiqueta: 'Todos', conteo: vehiculos.length },
-      ...ESTADOS.map((s) => ({
-        valor: s as Filtro,
-        etiqueta: etiquetaEstadoVehiculo(s),
-        conteo: vehiculos.filter((v) => v.status === s).length,
-      })),
-    ],
-    [vehiculos],
-  )
-  const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase()
-    return vehiculos.filter(
-      (v) =>
-        (filtro === 'TODOS' || v.status === filtro) &&
-        (q === '' || v.plate.toLowerCase().includes(q)),
-    )
-  }, [vehiculos, busqueda, filtro])
+  const vehiculos = data?.items ?? []
+  const opciones = [
+    { valor: 'OPERATIVOS' as Filtro, etiqueta: 'Operativos' },
+    ...ESTADOS.map((s) => ({ valor: s as Filtro, etiqueta: etiquetaEstadoVehiculo(s) })),
+  ]
 
   async function confirmarBaja() {
     if (!aBaja) return
@@ -113,7 +112,7 @@ export function VehiculosPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${vehiculos.length} vehículos`}
+      subtitulo={`${data?.total ?? 0} vehículos`}
       acciones={
         <button type="button" className="a-btn a-btn--primary" onClick={() => setEditando(null)}>
           Nuevo vehículo
@@ -129,14 +128,20 @@ export function VehiculosPage() {
             aria-label="Buscar por placa"
             placeholder="Buscar por placa"
             value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
+            onChange={(e) => {
+              setBusqueda(e.target.value)
+              setPagina(0)
+            }}
           />
         </div>
         <FilterChips
           etiqueta="Filtrar por estado"
           opciones={opciones}
           valor={filtro}
-          onCambio={setFiltro}
+          onCambio={(f) => {
+            setFiltro(f)
+            setPagina(0)
+          }}
         />
       </div>
       {isError ? (
@@ -145,12 +150,18 @@ export function VehiculosPage() {
         <DataTable
           etiqueta="Vehículos"
           columnas={columnasVehiculos(setEditando, setABaja)}
-          filas={visibles}
+          filas={vehiculos}
           clave={(v) => v.id}
           cargando={isPending}
           vacio="Ningún vehículo coincide"
         />
       )}
+      <Paginador
+        pagina={pagina}
+        tamano={TAMANO_PAGINA_VEHICULOS}
+        total={data?.total ?? 0}
+        onCambio={setPagina}
+      />
       {editando !== undefined && (
         <VehiculoPanel
           key={editando?.id ?? 'nuevo'}

@@ -45,6 +45,9 @@ export function ConfigLayout() {
           </NavLink>
           <div className="cfg__usuario">
             <span className="cfg__rol">{user?.role}</span>
+            <NavLink to="/cambiar-clave" className="cfg__volver">
+              Cambiar contraseña
+            </NavLink>
             <button
               type="button"
               className="a-icon-btn cfg__salir"

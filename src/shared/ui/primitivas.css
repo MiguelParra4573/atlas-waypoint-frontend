@@ -217,3 +217,15 @@
 .aviso--error {
   border-left-color: var(--er-solid);
 }
+
+/* ── Paginador ────────────────────────────────────────────────── */
+.paginador {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.paginador__texto {
+  color: var(--text-2);
+  font-size: 14px;
+}

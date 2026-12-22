@@ -29,13 +29,33 @@ export interface VehiculoElegible {
   status: string | null
 }
 
-export const CLAVE_ENTREGAS = ['deliveries', 'pending'] as const
+export const CLAVE_ENTREGAS = ['deliveries'] as const
+export const TAMANO_PAGINA_ENTREGAS = 25
 export const CLAVE_VEHICULOS_ELEGIBLES = ['fleet', 'snapshot', 'vehiculos'] as const
 
 /** `GET /deliveries/pending`: solo las entregas todavía sin vehículo asignado. */
 export async function listarPendientes(): Promise<Entrega[]> {
   const pagina = await apiFetch<{ items: Entrega[] }>('/deliveries/pending?size=200')
   return pagina.items
+}
+
+export type EstadoEntrega = 'PENDING' | 'IN_TRANSIT' | 'DELAYED' | 'DELIVERED'
+
+export interface PaginaEntregas {
+  items: Entrega[]
+  page: number
+  size: number
+  total: number
+}
+
+/** `GET /deliveries?status`: una página de entregas en ese estado, la más reciente primero. */
+export function listarPorEstado(status: EstadoEntrega, page: number): Promise<PaginaEntregas> {
+  const params = new URLSearchParams({
+    status,
+    page: String(page),
+    size: String(TAMANO_PAGINA_ENTREGAS),
+  })
+  return apiFetch<PaginaEntregas>(`/deliveries?${params}`)
 }
 
 export function crearEntrega(entrega: EntregaNueva): Promise<Entrega> {
