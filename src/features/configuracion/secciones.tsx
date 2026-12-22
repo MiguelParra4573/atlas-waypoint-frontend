@@ -12,6 +12,7 @@ import { PlantillasPage } from './plantillas/PlantillasPage'
 import { PuntosDeEntregaPage } from './puntos-de-entrega/PuntosDeEntregaPage'
 import { RolesPermisosPage } from './roles/RolesPermisosPage'
 import { UsuariosPage } from './usuarios/UsuariosPage'
+import { TiposVehiculoPage } from './tipos/TiposVehiculoPage'
 import { VehiculosPage } from './vehiculos/VehiculosPage'
 
 export interface SeccionConfiguracion {
@@ -33,7 +34,7 @@ export interface GrupoConfiguracion {
  * Agregar o tocar una pantalla es editar una sola entrada.
  *
  * Los permisos siguen `SecurityConfig` del backend: `/users`, `/roles` -> GESTIONAR_USUARIOS;
- * `/vehicles`, `/drivers` -> GESTIONAR_FLOTA; `/geofences`, `/locations` -> GESTIONAR_GEOCERCAS;
+ * `/vehicles`, `/drivers`, `/vehicle-types`, `/gps-devices` -> GESTIONAR_FLOTA; `/geofences`, `/locations` -> GESTIONAR_GEOCERCAS;
  * `/deliveries`, `/distribution-centers`, `/delivery-window-templates` -> GESTIONAR_ENTREGAS
  * (lectura VER_OPERACION); `/audit` -> GESTIONAR_USUARIOS; `/alert-rules` -> GESTIONAR_ALERTAS.
  */
@@ -75,6 +76,12 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
         etiqueta: 'Conductores',
         permiso: 'GESTIONAR_FLOTA',
         pagina: <ConductoresPage />,
+      },
+      {
+        ruta: 'tipos-de-vehiculo',
+        etiqueta: 'Tipos de vehículo',
+        permiso: 'GESTIONAR_FLOTA',
+        pagina: <TiposVehiculoPage />,
       },
     ],
   },

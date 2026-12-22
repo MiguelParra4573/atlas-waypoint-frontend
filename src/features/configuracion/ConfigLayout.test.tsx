@@ -77,6 +77,7 @@ describe('Configuración', () => {
       'Auditoría',
       'Vehículos',
       'Conductores',
+      'Tipos de vehículo',
       'Geocercas',
       'Puntos de entrega',
       'Centros de distribución',
@@ -99,6 +100,7 @@ describe('Configuración', () => {
     expect(menu.getAllByRole('link').map((l) => l.textContent)).toEqual([
       'Vehículos',
       'Conductores',
+      'Tipos de vehículo',
     ])
     expect(menu.queryByRole('group', { name: 'Acceso' })).not.toBeInTheDocument()
   })
