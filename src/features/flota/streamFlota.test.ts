@@ -1,4 +1,5 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source'
+import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jwtDePrueba } from '../auth/testing'
 import { useSessionStore } from '../auth/sessionStore'
@@ -39,7 +40,7 @@ describe('mantenerStream', () => {
       control.abort()
       await Promise.resolve()
     })
-    await mantenerStream(control.signal, 0)
+    await mantenerStream(control.signal, new QueryClient(), 0)
     expect(refrescar).toHaveBeenCalledTimes(1)
     expect(cabeceras[1]).toMatchObject({ 'Last-Event-ID': '8', Authorization: `Bearer ${nuevo}` })
     expect(useFlotaStore.getState().conexion).toBe('reconectando')
@@ -50,7 +51,7 @@ describe('mantenerStream', () => {
     mock.mockImplementation(async (_url, o: Opciones) => {
       await o.onopen?.(new Response(null, { status: 401 }))
     })
-    await mantenerStream(new AbortController().signal, 0)
+    await mantenerStream(new AbortController().signal, new QueryClient(), 0)
     expect(useSessionStore.getState().status).toBe('anonymous')
   })
 
@@ -62,7 +63,7 @@ describe('mantenerStream', () => {
     mock.mockImplementationOnce(async () => {
       control.abort()
     })
-    await mantenerStream(control.signal, 0)
+    await mantenerStream(control.signal, new QueryClient(), 0)
     expect(refrescar).not.toHaveBeenCalled()
     expect(mock).toHaveBeenCalledTimes(2)
   })
