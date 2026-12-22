@@ -7,6 +7,7 @@ import { CentrosPage } from './centros/CentrosPage'
 import { ConductoresPage } from './conductores/ConductoresPage'
 import { EntregasPage } from './entregas/EntregasPage'
 import { GeocercasPage } from './geocercas/GeocercasPage'
+import { PlantillasPage } from './plantillas/PlantillasPage'
 import { PuntosDeEntregaPage } from './puntos-de-entrega/PuntosDeEntregaPage'
 import { RolesPermisosPage } from './roles/RolesPermisosPage'
 import { UsuariosPage } from './usuarios/UsuariosPage'
@@ -107,6 +108,12 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
         etiqueta: 'Entregas',
         permiso: 'GESTIONAR_ENTREGAS',
         pagina: <EntregasPage />,
+      },
+      {
+        ruta: 'plantillas-de-ventana',
+        etiqueta: 'Plantillas de ventana',
+        permiso: 'GESTIONAR_ENTREGAS',
+        pagina: <PlantillasPage />,
       },
     ],
   },
