@@ -89,7 +89,7 @@ export function EntregasPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
   const pendientes = useQuery({ queryKey: CLAVE_ENTREGAS, queryFn: listarPendientes })
-  const puntosConsulta = useQuery({ queryKey: CLAVE_PUNTOS, queryFn: listarPuntos })
+  const puntosConsulta = useQuery({ queryKey: CLAVE_PUNTOS, queryFn: () => listarPuntos() })
   const vehiculosConsulta = useQuery({
     queryKey: CLAVE_VEHICULOS_ELEGIBLES,
     queryFn: listarVehiculosElegibles,

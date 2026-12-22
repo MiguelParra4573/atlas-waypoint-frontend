@@ -5,6 +5,7 @@ import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input } from '../../../shared/ui/Field'
+import { FilterChips } from '../../../shared/ui/FilterChips'
 import {
   useErroresEnLinea,
   validarLatitud,
@@ -22,6 +23,7 @@ import {
   crearPunto,
   desactivarPunto,
   listarPuntos,
+  type EstadoPuntos,
   type PuntoDeEntrega,
 } from './puntosApi'
 
@@ -71,14 +73,16 @@ function columnasPuntos(
       encabezado: 'Acciones',
       celda: (p) => (
         <span className="cfgpag__acciones">
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
-            aria-label={`Desactivar ${p.name}`}
-            onClick={() => desactivar(p)}
-          >
-            Desactivar
-          </button>
+          {p.active && (
+            <button
+              type="button"
+              className="a-btn a-btn--secondary a-btn--sm"
+              aria-label={`Desactivar ${p.name}`}
+              onClick={() => desactivar(p)}
+            >
+              Desactivar
+            </button>
+          )}
           <button
             type="button"
             className="a-btn a-btn--danger a-btn--sm"
@@ -96,7 +100,11 @@ function columnasPuntos(
 export function PuntosDeEntregaPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
-  const consulta = useQuery({ queryKey: CLAVE_PUNTOS, queryFn: listarPuntos })
+  const [filtro, setFiltro] = useState<EstadoPuntos>('true')
+  const consulta = useQuery({
+    queryKey: [...CLAVE_PUNTOS, filtro],
+    queryFn: () => listarPuntos(filtro),
+  })
   const puntos = consulta.data ?? []
 
   const [panel, setPanel] = useState(false)
@@ -199,13 +207,25 @@ export function PuntosDeEntregaPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${puntos.length} puntos activos. Sirven de origen y destino de las entregas.`}
+      subtitulo={`${puntos.length} puntos. Sirven de origen y destino de las entregas.`}
       acciones={
         <button type="button" className="a-btn a-btn--primary" onClick={abrirPanel}>
           Nuevo punto
         </button>
       }
     >
+      <div className="cfgbarra">
+        <FilterChips<EstadoPuntos>
+          etiqueta="Filtrar por estado"
+          valor={filtro}
+          onCambio={setFiltro}
+          opciones={[
+            { valor: 'true', etiqueta: 'Activos' },
+            { valor: 'false', etiqueta: 'Inactivos' },
+            { valor: 'all', etiqueta: 'Todos' },
+          ]}
+        />
+      </div>
       {consulta.isError && <p role="alert">No se pudieron cargar los puntos de entrega.</p>}
       <DataTable
         etiqueta="Puntos de entrega"
@@ -216,7 +236,7 @@ export function PuntosDeEntregaPage() {
         vacio="Todavía no hay puntos de entrega."
       />
       <div style={{ marginTop: 24 }}>
-        <MapaPuntos puntos={puntos} />
+        <MapaPuntos puntos={puntos.filter((p) => p.active)} />
       </div>
 
       <SidePanel
