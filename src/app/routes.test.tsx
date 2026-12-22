@@ -38,7 +38,7 @@ describe('rutas protegidas', () => {
     abrir('/flota')
 
     expect(await screen.findByLabelText('Correo')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Flota' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument()
   })
 
   it('mientras comprueba la sesión no redirige ni muestra la página', () => {
@@ -59,7 +59,7 @@ describe('rutas protegidas', () => {
   })
 
   it.each([
-    ['/flota', 'Flota'],
+    ['/flota', 'Torre de control'],
     ['/alertas', 'Alertas'],
   ])('con VER_OPERACION muestra %s', (ruta, titulo) => {
     iniciarSesion('VER_OPERACION')
@@ -74,7 +74,7 @@ describe('rutas protegidas', () => {
 
     abrir('/')
 
-    expect(screen.getByRole('heading', { name: 'Flota' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Torre de control' })).toBeInTheDocument()
   })
 
   it('una ruta desconocida con sesión muestra no encontrada', () => {
