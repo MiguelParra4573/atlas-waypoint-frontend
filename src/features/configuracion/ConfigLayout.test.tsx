@@ -143,10 +143,9 @@ describe('Configuración', () => {
   })
 
   it('cerrar sesión vuelve al login', async () => {
-    vi.stubGlobal('fetch', fetchMock)
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }))
     iniciarSesion(TODOS)
-    abrir('/configuracion/usuarios')
+    abrir('/configuracion/vehiculos')
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
 

@@ -1,9 +1,371 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
+import { esApiError } from '../../../shared/api/problem'
+import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
+import { DataTable, type Columna } from '../../../shared/ui/DataTable'
+import { Input, Select } from '../../../shared/ui/Field'
+import { FilterChips } from '../../../shared/ui/FilterChips'
+import { SidePanel } from '../../../shared/ui/SidePanel'
+import { useToast } from '../../../shared/ui/useToast'
+import { useSessionStore } from '../../auth/sessionStore'
+import {
+  cambiarRolUsuario,
+  crearUsuario,
+  desactivarUsuario,
+  listarRoles,
+  listarUsuarios,
+  nombreRol,
+  reactivarUsuario,
+  type Usuario,
+  type UsuarioConTemporal,
+} from '../acceso/accesoApi'
+import '../acceso/acceso.css'
+import { CampoSelect, CampoTexto } from '../acceso/campos'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 
+type Filtro = 'todos' | 'activos' | 'inactivos'
+
+interface Temporal {
+  email: string
+  clave: string
+}
+
+interface Confirmacion {
+  accion: 'desactivar' | 'reactivar'
+  usuario: Usuario
+}
+
+const FORM_VACIO = { fullName: '', email: '', role: '' }
+
 export function UsuariosPage() {
+  const { avisar } = useToast()
+  const cliente = useQueryClient()
+  const yoId = useSessionStore((s) => s.user?.id)
+  const usuarios = useQuery({ queryKey: ['usuarios'], queryFn: listarUsuarios })
+  const roles = useQuery({ queryKey: ['roles'], queryFn: listarRoles })
+
+  const [busqueda, setBusqueda] = useState('')
+  const [filtro, setFiltro] = useState<Filtro>('todos')
+  const [panel, setPanel] = useState(false)
+  const [form, setForm] = useState(FORM_VACIO)
+  const [errores, setErrores] = useState<Record<string, string>>({})
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null)
+  const [procesando, setProcesando] = useState(false)
+  // La contraseña temporal vive solo en este estado: se pierde al cerrar el aviso o la pantalla.
+  const [temporal, setTemporal] = useState<Temporal | null>(null)
+
+  const lista = usuarios.data?.items ?? []
+  const codigosRol = (roles.data?.items ?? []).map((r) => r.code)
+  const texto = busqueda.trim().toLowerCase()
+  const visibles = lista.filter(
+    (u) =>
+      (filtro === 'todos' || (filtro === 'activos') === u.active) &&
+      (texto === '' ||
+        u.fullName.toLowerCase().includes(texto) ||
+        u.email.toLowerCase().includes(texto)),
+  )
+
+  const refrescar = () => cliente.invalidateQueries({ queryKey: ['usuarios'] })
+
+  function mostrarTemporal(r: UsuarioConTemporal) {
+    if (r.temporaryPassword) setTemporal({ email: r.user.email, clave: r.temporaryPassword })
+  }
+
+  function abrirPanel() {
+    setForm({ ...FORM_VACIO, role: codigosRol[0] ?? '' })
+    setErrores({})
+    setErrorGeneral(null)
+    setPanel(true)
+  }
+
+  async function crear() {
+    setGuardando(true)
+    setErrores({})
+    setErrorGeneral(null)
+    try {
+      const r = await crearUsuario({
+        email: form.email.trim(),
+        fullName: form.fullName.trim(),
+        role: form.role,
+      })
+      setPanel(false)
+      mostrarTemporal(r)
+      avisar(`Usuario ${r.user.email} creado`)
+      await refrescar()
+    } catch (e) {
+      const { campos, general } = erroresDeFormulario(e)
+      setErrores(campos)
+      setErrorGeneral(general)
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  async function cambiarRol(u: Usuario, role: string) {
+    try {
+      await cambiarRolUsuario(u.id, role)
+      avisar(`Rol de ${u.fullName} cambiado a ${nombreRol(role)}`)
+    } catch (e) {
+      avisar(mensaje(e), 'error')
+    }
+    await refrescar()
+  }
+
+  async function confirmar() {
+    if (!confirmacion) return
+    const { accion, usuario } = confirmacion
+    setProcesando(true)
+    try {
+      if (accion === 'desactivar') {
+        await desactivarUsuario(usuario.id)
+        avisar(`${usuario.fullName} desactivado`)
+      } else {
+        mostrarTemporal(await reactivarUsuario(usuario.id))
+        avisar(`${usuario.fullName} reactivado`)
+      }
+      await refrescar()
+    } catch (e) {
+      avisar(mensaje(e), 'error')
+    } finally {
+      setProcesando(false)
+      setConfirmacion(null)
+    }
+  }
+
+  async function copiar() {
+    if (!temporal) return
+    try {
+      await navigator.clipboard.writeText(temporal.clave)
+      avisar('Contraseña copiada')
+    } catch {
+      avisar('No se pudo copiar; selecciónala y cópiala a mano', 'error')
+    }
+  }
+
+  const columnas = columnasUsuarios({
+    codigosRol,
+    yoId,
+    alCambiarRol: (u, role) => void cambiarRol(u, role),
+    alPedirConfirmacion: setConfirmacion,
+  })
+
+  const activos = lista.filter((u) => u.active).length
+
   return (
-    <PaginaConfiguracion>
-      <p className="muted">Pantalla en construcción.</p>
+    <PaginaConfiguracion
+      subtitulo={`${lista.length} usuarios`}
+      acciones={
+        <button type="button" className="a-btn a-btn--primary" onClick={abrirPanel}>
+          Crear usuario
+        </button>
+      }
+    >
+      {temporal && (
+        <section className="acc__temporal" role="status" aria-label="Contraseña temporal">
+          <strong>Contraseña temporal de {temporal.email}</strong>
+          <div>
+            <code className="acc__temporal-clave">{temporal.clave}</code>
+          </div>
+          <p>
+            Cópiala ahora y entrégala al usuario: no se vuelve a mostrar. Deberá cambiarla al
+            ingresar.
+          </p>
+          <div className="acc__temporal-acciones">
+            <button type="button" className="a-btn a-btn--primary" onClick={() => void copiar()}>
+              Copiar
+            </button>
+            <button
+              type="button"
+              className="a-btn a-btn--secondary"
+              onClick={() => setTemporal(null)}
+            >
+              Cerrar aviso
+            </button>
+          </div>
+        </section>
+      )}
+      <div className="acc__barra">
+        <div className="acc__buscar a-search">
+          <Input
+            type="search"
+            aria-label="Buscar nombre o correo"
+            placeholder="Buscar nombre o correo"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+          />
+        </div>
+        <FilterChips<Filtro>
+          etiqueta="Filtrar por estado"
+          valor={filtro}
+          onCambio={setFiltro}
+          opciones={[
+            { valor: 'todos', etiqueta: 'Todos', conteo: lista.length },
+            { valor: 'activos', etiqueta: 'Activos', conteo: activos },
+            { valor: 'inactivos', etiqueta: 'Inactivos', conteo: lista.length - activos },
+          ]}
+        />
+      </div>
+      {usuarios.isError ? (
+        <p role="alert" className="acc__error">
+          No se pudieron cargar los usuarios: {mensaje(usuarios.error)}
+        </p>
+      ) : (
+        <DataTable
+          etiqueta="Usuarios"
+          columnas={columnas}
+          filas={visibles}
+          clave={(u) => u.id}
+          cargando={usuarios.isPending}
+        />
+      )}
+
+      <SidePanel
+        abierto={panel}
+        seccion="Acceso · Usuarios"
+        titulo="Crear usuario"
+        textoGuardar="Crear usuario"
+        nota="El sistema genera una contraseña temporal"
+        guardando={guardando}
+        error={errorGeneral}
+        onCerrar={() => setPanel(false)}
+        onGuardar={() => void crear()}
+      >
+        <CampoTexto
+          etiqueta="Nombre completo"
+          error={errores.fullName}
+          value={form.fullName}
+          onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+        />
+        <CampoTexto
+          etiqueta="Correo"
+          type="email"
+          error={errores.email}
+          value={form.email}
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+        />
+        <CampoSelect
+          etiqueta="Rol"
+          error={errores.role}
+          value={form.role}
+          onChange={(e) => setForm({ ...form, role: e.target.value })}
+        >
+          {codigosRol.map((c) => (
+            <option key={c} value={c}>
+              {nombreRol(c)}
+            </option>
+          ))}
+        </CampoSelect>
+      </SidePanel>
+
+      <ConfirmDialog
+        abierto={confirmacion !== null}
+        titulo={confirmacion?.accion === 'desactivar' ? 'Desactivar usuario' : 'Reactivar usuario'}
+        mensaje={
+          confirmacion?.accion === 'desactivar'
+            ? `${confirmacion.usuario.fullName} (${confirmacion.usuario.email}) ya no podrá iniciar sesión.`
+            : `${confirmacion?.usuario.fullName ?? ''} podrá iniciar sesión de nuevo con una contraseña temporal nueva.`
+        }
+        textoConfirmar={confirmacion?.accion === 'desactivar' ? 'Desactivar' : 'Reactivar'}
+        peligro={confirmacion?.accion === 'desactivar'}
+        procesando={procesando}
+        onConfirmar={() => void confirmar()}
+        onCancelar={() => setConfirmacion(null)}
+      />
     </PaginaConfiguracion>
   )
+}
+
+interface ContextoColumnas {
+  codigosRol: string[]
+  yoId: string | undefined
+  alCambiarRol: (u: Usuario, role: string) => void
+  alPedirConfirmacion: (c: Confirmacion) => void
+}
+
+function columnasUsuarios({
+  codigosRol,
+  yoId,
+  alCambiarRol,
+  alPedirConfirmacion,
+}: ContextoColumnas): Columna<Usuario>[] {
+  return [
+    {
+      id: 'usuario',
+      encabezado: 'Usuario',
+      celda: (u) => (
+        <>
+          {u.fullName}
+          <span className="acc__sub">{u.email}</span>
+        </>
+      ),
+    },
+    {
+      id: 'rol',
+      encabezado: 'Rol',
+      celda: (u) => {
+        const opciones = codigosRol.includes(u.role) ? codigosRol : [u.role, ...codigosRol]
+        return (
+          <Select
+            aria-label={`Rol de ${u.email}`}
+            value={u.role}
+            disabled={u.id === yoId || !u.active}
+            title={u.id === yoId ? 'No puedes cambiar tu propio rol' : undefined}
+            onChange={(e) => alCambiarRol(u, e.target.value)}
+          >
+            {opciones.map((c) => (
+              <option key={c} value={c}>
+                {nombreRol(c)}
+              </option>
+            ))}
+          </Select>
+        )
+      },
+    },
+    {
+      id: 'estado',
+      encabezado: 'Estado',
+      celda: (u) => (
+        <span className={`a-badge ${u.active ? 'is-ok' : 'is-ne'}`}>
+          {u.active ? 'Activo' : 'Inactivo'}
+        </span>
+      ),
+    },
+    {
+      id: 'acciones',
+      encabezado: 'Acciones',
+      alinear: 'derecha',
+      celda: (u) => (
+        <div className="acc__fila-acciones">
+          {u.active ? (
+            <button
+              type="button"
+              className="a-btn a-btn--secondary a-btn--sm"
+              disabled={u.id === yoId}
+              title={u.id === yoId ? 'No puedes desactivarte a ti mismo' : undefined}
+              aria-label={`Desactivar ${u.email}`}
+              onClick={() => alPedirConfirmacion({ accion: 'desactivar', usuario: u })}
+            >
+              Desactivar
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="a-btn a-btn--secondary a-btn--sm"
+              aria-label={`Reactivar ${u.email}`}
+              onClick={() => alPedirConfirmacion({ accion: 'reactivar', usuario: u })}
+            >
+              Reactivar
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ]
+}
+
+function mensaje(e: unknown): string {
+  return esApiError(e) || e instanceof Error ? e.message : 'Error inesperado'
 }
