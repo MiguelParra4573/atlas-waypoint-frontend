@@ -2,13 +2,18 @@ import type { ReactElement } from 'react'
 import type { RouteObject } from 'react-router'
 import type { Permission } from '../auth/permissions'
 import { RequirePermission } from '../auth/RequirePermission'
+import { AuditoriaPage } from './auditoria/AuditoriaPage'
+import { CentrosPage } from './centros/CentrosPage'
 import { ReglasAlertaPage } from './alertas/ReglasAlertaPage'
 import { ConductoresPage } from './conductores/ConductoresPage'
+import { DispositivosPage } from './gps/DispositivosPage'
 import { EntregasPage } from './entregas/EntregasPage'
 import { GeocercasPage } from './geocercas/GeocercasPage'
+import { PlantillasPage } from './plantillas/PlantillasPage'
 import { PuntosDeEntregaPage } from './puntos-de-entrega/PuntosDeEntregaPage'
 import { RolesPermisosPage } from './roles/RolesPermisosPage'
 import { UsuariosPage } from './usuarios/UsuariosPage'
+import { TiposVehiculoPage } from './tipos/TiposVehiculoPage'
 import { VehiculosPage } from './vehiculos/VehiculosPage'
 
 export interface SeccionConfiguracion {
@@ -30,8 +35,9 @@ export interface GrupoConfiguracion {
  * Agregar o tocar una pantalla es editar una sola entrada.
  *
  * Los permisos siguen `SecurityConfig` del backend: `/users`, `/roles` -> GESTIONAR_USUARIOS;
- * `/vehicles`, `/drivers` -> GESTIONAR_FLOTA; `/geofences`, `/locations` -> GESTIONAR_GEOCERCAS;
- * `/deliveries` -> GESTIONAR_ENTREGAS; `/alert-rules` -> GESTIONAR_ALERTAS.
+ * `/vehicles`, `/drivers`, `/vehicle-types`, `/gps-devices` -> GESTIONAR_FLOTA; `/geofences`, `/locations` -> GESTIONAR_GEOCERCAS;
+ * `/deliveries`, `/distribution-centers`, `/delivery-window-templates` -> GESTIONAR_ENTREGAS
+ * (lectura VER_OPERACION); `/audit` -> GESTIONAR_USUARIOS; `/alert-rules` -> GESTIONAR_ALERTAS.
  */
 export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
   {
@@ -48,6 +54,12 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
         etiqueta: 'Roles y permisos',
         permiso: 'GESTIONAR_USUARIOS',
         pagina: <RolesPermisosPage />,
+      },
+      {
+        ruta: 'auditoria',
+        etiqueta: 'Auditoría',
+        permiso: 'GESTIONAR_USUARIOS',
+        pagina: <AuditoriaPage />,
       },
     ],
   },
@@ -66,6 +78,18 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
         permiso: 'GESTIONAR_FLOTA',
         pagina: <ConductoresPage />,
       },
+      {
+        ruta: 'tipos-de-vehiculo',
+        etiqueta: 'Tipos de vehículo',
+        permiso: 'GESTIONAR_FLOTA',
+        pagina: <TiposVehiculoPage />,
+      },
+      {
+        ruta: 'dispositivos-gps',
+        etiqueta: 'Dispositivos GPS',
+        permiso: 'GESTIONAR_FLOTA',
+        pagina: <DispositivosPage />,
+      },
     ],
   },
   {
@@ -83,6 +107,12 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
         permiso: 'GESTIONAR_GEOCERCAS',
         pagina: <PuntosDeEntregaPage />,
       },
+      {
+        ruta: 'centros-de-distribucion',
+        etiqueta: 'Centros de distribución',
+        permiso: 'GESTIONAR_ENTREGAS',
+        pagina: <CentrosPage />,
+      },
     ],
   },
   {
@@ -93,6 +123,12 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
         etiqueta: 'Entregas',
         permiso: 'GESTIONAR_ENTREGAS',
         pagina: <EntregasPage />,
+      },
+      {
+        ruta: 'plantillas-de-ventana',
+        etiqueta: 'Plantillas de ventana',
+        permiso: 'GESTIONAR_ENTREGAS',
+        pagina: <PlantillasPage />,
       },
       {
         ruta: 'reglas-de-alerta',

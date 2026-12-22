@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { esApiError } from '../../../shared/api/problem'
@@ -7,10 +8,10 @@ import {
   useErroresEnLinea,
   validarCapacidad,
   validarPlaca,
-  validarTexto,
 } from '../../../shared/validacion'
 import { etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
 import { SidePanel } from '../../../shared/ui/SidePanel'
+import { CLAVE_TIPOS_ACTIVOS, listarTiposActivos } from '../tipos/tiposApi'
 import { useCrearVehiculo, useEditarVehiculo } from './vehiculosQueries'
 import { transicionesDe, type EstadoVehiculo, type Vehiculo } from './vehiculosApi'
 
@@ -34,11 +35,16 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
     general: string | null
   }>({ campos: {}, general: null })
 
+  const tiposConsulta = useQuery({ queryKey: CLAVE_TIPOS_ACTIVOS, queryFn: listarTiposActivos })
+  const tipos = tiposConsulta.data ?? []
+  // Al editar se conserva el tipo actual aunque esté de baja (el backend lo acepta).
+  const actualFuera = tipo !== '' && !tipos.some((t) => t.code === tipo)
+
   const guardando = crear.isPending || editar.isPending
   const v = useErroresEnLinea(
     {
       plate: validarPlaca(placa),
-      type: validarTexto(tipo, 'El tipo', 50),
+      type: tipo === '' ? 'Elige un tipo' : null,
       capacityKg: capacidad.trim() === '' ? null : validarCapacidad(capacidad),
     },
     errores.campos,
@@ -97,14 +103,22 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
           />
         )}
       </Field>
-      <Field etiqueta="Tipo" requerido error={v.error('type')} ayuda="Camión, furgoneta, moto…">
+      <Field etiqueta="Tipo" requerido error={v.error('type')}>
         {(p) => (
-          <Input
+          <Select
             {...p}
             value={tipo}
             onChange={(e) => setTipo(e.target.value)}
             onBlur={() => v.tocar('type')}
-          />
+          >
+            <option value="">Elige un tipo</option>
+            {actualFuera && <option value={tipo}>{tipo} (de baja)</option>}
+            {tipos.map((t) => (
+              <option key={t.code} value={t.code}>
+                {t.name}
+              </option>
+            ))}
+          </Select>
         )}
       </Field>
       <Field etiqueta="Capacidad (kg)" error={v.error('capacityKg')}>

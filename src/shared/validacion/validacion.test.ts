@@ -7,6 +7,8 @@ import {
   validarCedula,
   validarCodigoRol,
   validarCorreo,
+  validarFechaIso,
+  validarHora,
   validarImei,
   validarLatitud,
   validarLicencia,
@@ -14,6 +16,7 @@ import {
   validarNombre,
   validarPlaca,
   validarRadio,
+  validarRangoHorario,
   validarTexto,
   validarVelocidad,
   validarVentana,
@@ -213,5 +216,29 @@ describe('polígono', () => {
   })
   it('rechaza vértices fuera de Ecuador', () => {
     expect(validarVertices([{ lat: 4.6, lon: -74.08 }, ...cuadrado.slice(1)])).not.toBeNull()
+  })
+})
+
+describe('horario y fecha', () => {
+  it('validarHora exige HH:mm de 24 horas', () => {
+    expect(validarHora('08:30', 'La hora')).toBeNull()
+    expect(validarHora('', 'La hora')).toBe('La hora es obligatoria')
+    expect(validarHora('24:00', 'La hora')).toBe('La hora debe tener formato HH:mm')
+    expect(validarHora('8:30', 'La hora')).toBe('La hora debe tener formato HH:mm')
+  })
+
+  it('validarRangoHorario exige fin posterior al inicio', () => {
+    expect(validarRangoHorario('08:00', '12:00')).toBeNull()
+    expect(validarRangoHorario('12:00', '12:00')).toBe(
+      'La hora de fin debe ser posterior a la de inicio',
+    )
+    expect(validarRangoHorario('', '12:00')).toBeNull()
+  })
+
+  it('validarFechaIso acepta solo fechas reales AAAA-MM-DD', () => {
+    expect(validarFechaIso('2026-12-30')).toBeNull()
+    expect(validarFechaIso('')).toBe('La fecha es obligatoria')
+    expect(validarFechaIso('2026-02-30')).toBe('La fecha debe tener formato AAAA-MM-DD')
+    expect(validarFechaIso('30/12/2026')).toBe('La fecha debe tener formato AAAA-MM-DD')
   })
 })
