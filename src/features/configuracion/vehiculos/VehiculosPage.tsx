@@ -1,9 +1,177 @@
+import { useMemo, useState } from 'react'
+import { esApiError } from '../../../shared/api/problem'
+import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
+import { DataTable, type Columna } from '../../../shared/ui/DataTable'
+import { FilterChips } from '../../../shared/ui/FilterChips'
+import { etiquetaEstadoVehiculo, tonoEstadoVehiculo } from '../../../shared/ui/etiquetas'
+import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
+import { puedeDarseDeBaja, type EstadoVehiculo, type Vehiculo } from './vehiculosApi'
+import { useDarDeBajaVehiculo, useVehiculos } from './vehiculosQueries'
+import { VehiculoPanel } from './VehiculoPanel'
+
+type Filtro = 'TODOS' | EstadoVehiculo
+const ESTADOS: EstadoVehiculo[] = ['IDLE', 'ACTIVE', 'MAINTENANCE', 'DECOMMISSIONED']
+
+function columnasVehiculos(
+  onEditar: (v: Vehiculo) => void,
+  onBaja: (v: Vehiculo) => void,
+): Columna<Vehiculo>[] {
+  return [
+    { id: 'placa', encabezado: 'Placa', celda: (v) => <strong>{v.plate}</strong> },
+    { id: 'tipo', encabezado: 'Tipo', celda: (v) => v.type },
+    {
+      id: 'capacidad',
+      encabezado: 'Capacidad',
+      alinear: 'derecha',
+      celda: (v) => (v.capacityKg === null ? '—' : `${v.capacityKg.toLocaleString('es')} kg`),
+    },
+    {
+      id: 'estado',
+      encabezado: 'Estado',
+      celda: (v) => (
+        <span className={`a-badge is-${tonoEstadoVehiculo(v.status)}`}>
+          {etiquetaEstadoVehiculo(v.status)}
+        </span>
+      ),
+    },
+    {
+      id: 'acciones',
+      encabezado: 'Acciones',
+      alinear: 'derecha',
+      celda: (v) =>
+        v.status === 'DECOMMISSIONED' ? null : (
+          <span className="cfgacciones">
+            <button
+              type="button"
+              className="a-btn a-btn--secondary a-btn--sm"
+              aria-label={`Editar ${v.plate}`}
+              onClick={() => onEditar(v)}
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              className="a-btn a-btn--secondary a-btn--sm"
+              aria-label={`Dar de baja ${v.plate}`}
+              disabled={!puedeDarseDeBaja(v.status)}
+              title={
+                puedeDarseDeBaja(v.status) ? undefined : 'Un vehículo activo no se retira directo'
+              }
+              onClick={() => onBaja(v)}
+            >
+              Dar de baja
+            </button>
+          </span>
+        ),
+    },
+  ]
+}
 
 export function VehiculosPage() {
+  const { data, isPending, isError } = useVehiculos()
+  const baja = useDarDeBajaVehiculo()
+  const { avisar } = useToast()
+  const [busqueda, setBusqueda] = useState('')
+  const [filtro, setFiltro] = useState<Filtro>('TODOS')
+  // `undefined` = panel cerrado; `null` = alta; con vehículo = edición.
+  const [editando, setEditando] = useState<Vehiculo | null | undefined>(undefined)
+  const [aBaja, setABaja] = useState<Vehiculo | null>(null)
+
+  const vehiculos = useMemo(() => data ?? [], [data])
+  const opciones = useMemo(
+    () => [
+      { valor: 'TODOS' as Filtro, etiqueta: 'Todos', conteo: vehiculos.length },
+      ...ESTADOS.map((s) => ({
+        valor: s as Filtro,
+        etiqueta: etiquetaEstadoVehiculo(s),
+        conteo: vehiculos.filter((v) => v.status === s).length,
+      })),
+    ],
+    [vehiculos],
+  )
+  const visibles = useMemo(() => {
+    const q = busqueda.trim().toLowerCase()
+    return vehiculos.filter(
+      (v) =>
+        (filtro === 'TODOS' || v.status === filtro) &&
+        (q === '' || v.plate.toLowerCase().includes(q)),
+    )
+  }, [vehiculos, busqueda, filtro])
+
+  async function confirmarBaja() {
+    if (!aBaja) return
+    try {
+      await baja.mutateAsync(aBaja.id)
+      avisar(`Vehículo ${aBaja.plate} dado de baja`)
+    } catch (e) {
+      avisar(esApiError(e) ? e.message : 'No se pudo dar de baja el vehículo', 'error')
+    } finally {
+      setABaja(null)
+    }
+  }
+
   return (
-    <PaginaConfiguracion>
-      <p className="muted">Pantalla en construcción.</p>
+    <PaginaConfiguracion
+      subtitulo={`${vehiculos.length} vehículos`}
+      acciones={
+        <button type="button" className="a-btn a-btn--primary" onClick={() => setEditando(null)}>
+          Nuevo vehículo
+        </button>
+      }
+    >
+      <div className="cfgbarra">
+        <div className="a-search">
+          <span className="i i-20 i-search" aria-hidden="true" />
+          <input
+            className="a-input"
+            type="search"
+            aria-label="Buscar por placa"
+            placeholder="Buscar por placa"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+          />
+        </div>
+        <FilterChips
+          etiqueta="Filtrar por estado"
+          opciones={opciones}
+          valor={filtro}
+          onCambio={setFiltro}
+        />
+      </div>
+      {isError ? (
+        <p role="alert">No se pudieron cargar los vehículos.</p>
+      ) : (
+        <DataTable
+          etiqueta="Vehículos"
+          columnas={columnasVehiculos(setEditando, setABaja)}
+          filas={visibles}
+          clave={(v) => v.id}
+          cargando={isPending}
+          vacio="Ningún vehículo coincide"
+        />
+      )}
+      {editando !== undefined && (
+        <VehiculoPanel
+          key={editando?.id ?? 'nuevo'}
+          vehiculo={editando}
+          onCerrar={() => setEditando(undefined)}
+          onGuardado={(mensaje) => {
+            setEditando(undefined)
+            avisar(mensaje)
+          }}
+        />
+      )}
+      <ConfirmDialog
+        abierto={aBaja !== null}
+        titulo="Dar de baja el vehículo"
+        mensaje={`El vehículo ${aBaja?.plate ?? ''} quedará retirado y no se podrá reactivar. Su historial se conserva.`}
+        textoConfirmar="Dar de baja"
+        peligro
+        procesando={baja.isPending}
+        onConfirmar={() => void confirmarBaja()}
+        onCancelar={() => setABaja(null)}
+      />
     </PaginaConfiguracion>
   )
 }
