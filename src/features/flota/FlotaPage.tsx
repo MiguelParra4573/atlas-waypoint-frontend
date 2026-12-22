@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { contarSinReconocer, useAlertas } from '../alertas/alertasQueries'
@@ -16,6 +16,7 @@ import { useAhora } from './useAhora'
 
 export function FlotaPage() {
   const navigate = useNavigate()
+  const cliente = useQueryClient()
   const [busqueda, setBusqueda] = useState('')
   const [estado, setEstado] = useState<FiltroEstado>('TODOS')
   const vehiculos = useFlotaStore((s) => s.vehiculos)
@@ -31,12 +32,12 @@ export function FlotaPage() {
     if (!carga.data) return
     useFlotaStore.getState().cargar(carga.data)
     const control = new AbortController()
-    void mantenerStream(control.signal)
+    void mantenerStream(control.signal, cliente)
     return () => {
       control.abort()
       useFlotaStore.getState().reiniciar()
     }
-  }, [carga.data])
+  }, [carga.data, cliente])
 
   const todos = useMemo(() => Object.values(vehiculos), [vehiculos])
   const lista = useMemo(() => filtrarVehiculos(todos, busqueda, estado), [todos, busqueda, estado])

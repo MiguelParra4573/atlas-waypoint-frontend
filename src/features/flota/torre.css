@@ -6,10 +6,48 @@
 }
 
 .kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-bottom: 1px solid var(--border);
   background: var(--bg);
+}
+
+.kpis__fila {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.kpis__fila + .kpis__fila {
+  border-top: 1px solid var(--border);
+}
+
+.kpis__fila--error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+}
+
+.kpi__sk {
+  display: block;
+  border-radius: 4px;
+  background: var(--border);
+  animation: kpi-pulso 1.2s ease-in-out infinite;
+}
+
+.kpi__sk--titulo {
+  width: 40%;
+  height: 12px;
+  margin-bottom: 10px;
+}
+
+.kpi__sk--valor {
+  width: 60%;
+  height: 30px;
+}
+
+@keyframes kpi-pulso {
+  50% {
+    opacity: 0.4;
+  }
 }
 
 .kpi {

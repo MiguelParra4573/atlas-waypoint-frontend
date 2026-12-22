@@ -1,7 +1,9 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { fetchEventSource } from '@microsoft/fetch-event-source'
 import { useSessionStore } from '../auth/sessionStore'
 import { API_URL } from '../../shared/api/config'
 import { refreshAccessToken } from '../../shared/api/http'
+import { aplicarEventoNombrado } from './eventosCache'
 import { useFlotaStore } from './flotaStore'
 import type { EventoDeFlota } from './types'
 
@@ -25,7 +27,11 @@ function esperar(ms: number, senal: AbortSignal): Promise<void> {
  * backend lo hace al vencer el token) o responde 401, renueva el token y reconecta enviando el
  * último `Last-Event-ID` recibido. Si el refresh falla, cierra la sesión y termina.
  */
-export async function mantenerStream(senal: AbortSignal, espera = ESPERA_MS): Promise<void> {
+export async function mantenerStream(
+  senal: AbortSignal,
+  cliente: QueryClient,
+  espera = ESPERA_MS,
+): Promise<void> {
   const { setConexion, aplicarEvento } = useFlotaStore.getState()
   let ultimoId: string | null = null
   while (!senal.aborted) {
@@ -50,7 +56,9 @@ export async function mantenerStream(senal: AbortSignal, espera = ESPERA_MS): Pr
           if (mensaje.id) ultimoId = mensaje.id
           if (!mensaje.data) return
           try {
-            aplicarEvento(JSON.parse(mensaje.data) as EventoDeFlota)
+            const datos: unknown = JSON.parse(mensaje.data)
+            if (aplicarEventoNombrado(cliente, mensaje.event, datos)) return
+            aplicarEvento(datos as EventoDeFlota)
           } catch {
             // Un evento mal formado no debe tumbar la conexión.
           }

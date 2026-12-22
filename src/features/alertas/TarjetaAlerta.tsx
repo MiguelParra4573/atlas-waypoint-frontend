@@ -7,6 +7,7 @@ import {
   tonoSeveridad,
 } from '../../shared/ui/etiquetas'
 import type { Alert } from './alertasApi'
+import { hora } from '../../shared/tiempo'
 
 interface Props {
   alerta: Alert
@@ -16,16 +17,6 @@ interface Props {
   onReconocer: (() => void) | null
   reconociendo: boolean
 }
-
-const hora = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleTimeString('es-CO', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      })
-    : '—'
 
 export function TarjetaAlerta({ alerta, placa, onReconocer, reconociendo }: Props) {
   const abierta = alerta.status === 'ACTIVE'
