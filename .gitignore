@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Reporte de cobertura de Vitest
+coverage
+
+# Variables locales de Vite
+.env
