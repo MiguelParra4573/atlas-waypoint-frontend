@@ -6,6 +6,9 @@ import { routes } from '../../app/routes'
 import { useSessionStore } from '../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
 
+// Leaflet necesita un navegador de verdad; las pruebas de la pantalla de geocercas cubren el mapa.
+vi.mock('./geocercas/GeocercasMapa', () => ({ GeocercasMapa: () => null }))
+
 function abrir(ruta: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(

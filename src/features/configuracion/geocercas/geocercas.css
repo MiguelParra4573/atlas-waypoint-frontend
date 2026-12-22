@@ -1,0 +1,130 @@
+/* Pantalla Geocercas: mapa con editor a la izquierda, lista y detalle a la derecha. */
+.geo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 24px;
+  align-items: start;
+}
+.geo__mapa {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.geo__lienzo {
+  height: 560px;
+}
+.geo__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.geo__ayuda {
+  flex: 1;
+  min-width: 200px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.geo__leyenda {
+  display: flex;
+  gap: 16px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.geo__muestra {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border: 2px solid var(--in-600);
+  background: var(--in-100);
+}
+.geo__muestra--inactiva {
+  border-color: var(--n-500);
+  background: var(--n-100);
+}
+.geo__lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.geo__detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.geo__detalle-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.geo__datos {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+.geo__datos dt {
+  color: var(--text-2);
+}
+.geo__datos dd {
+  margin: 0;
+}
+.geo__asignar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.geo__vehiculos {
+  max-height: 180px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+}
+.geo__vehiculo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.geo__vehiculo:last-child {
+  border-bottom: 0;
+}
+.geo__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Vértice arrastrable del polígono en edición. */
+.geo-vertice {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--a-600);
+  background: #fff;
+  cursor: grab;
+}
+
+@media (max-width: 1100px) {
+  .geo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.geo__subtitulo {
+  font-size: 16px;
+}
