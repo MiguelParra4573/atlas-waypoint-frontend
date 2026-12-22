@@ -1,0 +1,142 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchMock, respuestaJson } from '../../auth/testing'
+import { ToastProvider } from '../../../shared/ui/Toast'
+import { SeccionContext } from '../seccionActual'
+import { EntregasPage } from './EntregasPage'
+
+const PUNTOS = [
+  { id: 'p1', name: 'Bodega Norte', lat: -0.1, lon: -78.48, radiusM: 150, active: true },
+  { id: 'p2', name: 'Cliente Sur', lat: -0.28, lon: -78.54, radiusM: 80, active: true },
+]
+const ENTREGA = {
+  id: 'e1',
+  vehicleId: null,
+  originLocationId: 'p1',
+  destinationLocationId: 'p2',
+  plannedStart: '2026-12-22T14:00:00Z',
+  plannedEnd: '2026-12-22T16:00:00Z',
+  cargoKg: 300,
+  status: 'PENDING',
+  actualArrivalAt: null,
+}
+const VEHICULOS = [
+  { vehicleId: 'v1', plate: 'PBA-1234', status: 'IDLE' },
+  { vehicleId: 'v2', plate: 'PCD-5678', status: 'DECOMMISSIONED' },
+]
+
+const pagina = (items: unknown[]) =>
+  respuestaJson({ items, page: 0, size: 200, total: items.length })
+const llamadas = (metodo: string) =>
+  fetchMock.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === metodo)
+
+function servidor(extra: (url: string, metodo: string) => Response | undefined) {
+  fetchMock.mockImplementation((url, init) => {
+    const u = String(url)
+    const respuesta = extra(u, init?.method ?? 'GET')
+    if (respuesta) return Promise.resolve(respuesta)
+    if (u.includes('/deliveries/pending')) return Promise.resolve(pagina([ENTREGA]))
+    if (u.includes('/locations')) return Promise.resolve(pagina(PUNTOS))
+    return Promise.resolve(respuestaJson(VEHICULOS))
+  })
+}
+
+function pantalla() {
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ToastProvider>
+        <SeccionContext
+          value={{ etiqueta: 'Entregas', grupo: 'Operación', permiso: 'GESTIONAR_ENTREGAS' }}
+        >
+          <EntregasPage />
+        </SeccionContext>
+      </ToastProvider>
+    </QueryClientProvider>,
+  )
+}
+
+describe('EntregasPage', () => {
+  beforeEach(() => vi.stubGlobal('fetch', fetchMock))
+  afterEach(() => {
+    fetchMock.mockReset()
+    vi.unstubAllGlobals()
+  })
+
+  it('lista las pendientes con nombres de puntos y estado en español', async () => {
+    servidor(() => undefined)
+    pantalla()
+
+    const fila = within(await screen.findByRole('row', { name: /Bodega Norte/ }))
+    expect(fila.getByText('Cliente Sur')).toBeInTheDocument()
+    expect(fila.getByText('300')).toBeInTheDocument()
+    expect(fila.getByText('Sin asignar')).toBeInTheDocument()
+    expect(fila.getByText('Pendiente')).toBeInTheDocument()
+  })
+
+  it('muestra el 422 de la creación en el campo correspondiente', async () => {
+    servidor((_u, metodo) =>
+      metodo === 'POST'
+        ? respuestaJson(
+            { status: 422, detail: 'Ventana de entrega inválida', field: 'plannedEnd' },
+            422,
+          )
+        : undefined,
+    )
+    pantalla()
+    await screen.findByText('Bodega Norte')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nueva entrega' }))
+    await screen.findAllByRole('option', { name: 'Cliente Sur' })
+    fireEvent.change(screen.getByLabelText(/Origen/), { target: { value: 'p1' } })
+    fireEvent.change(screen.getByLabelText(/Destino/), { target: { value: 'p2' } })
+    fireEvent.change(screen.getByLabelText(/Inicio/), { target: { value: '2026-12-22T16:00' } })
+    fireEvent.change(screen.getByLabelText(/Fin/), { target: { value: '2026-12-22T14:00' } })
+    fireEvent.change(screen.getByLabelText(/Carga/), { target: { value: '300' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Crear entrega' }))
+
+    expect(await screen.findByText('Ventana de entrega inválida')).toBeInTheDocument()
+    const cuerpo = JSON.parse(String(llamadas('POST')[0]![1]!.body))
+    expect(cuerpo).toMatchObject({
+      originLocationId: 'p1',
+      destinationLocationId: 'p2',
+      cargoKg: 300,
+    })
+    expect(cuerpo.plannedStart).toMatch(/Z$/)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('asigna un vehículo y recarga la lista', async () => {
+    servidor((_u, metodo) =>
+      metodo === 'PUT' ? respuestaJson({ ...ENTREGA, vehicleId: 'v1' }) : undefined,
+    )
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: /Asignar vehículo/ }))
+    await screen.findByRole('option', { name: 'PBA-1234 · Disponible' })
+    expect(screen.queryByRole('option', { name: /PCD-5678/ })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/^Vehículo/), { target: { value: 'v1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Asignar' }))
+
+    await waitFor(() => expect(llamadas('PUT')).toHaveLength(1))
+    expect(String(llamadas('PUT')[0]![0])).toMatch(/\/deliveries\/e1\/vehicle$/)
+    expect(JSON.parse(String(llamadas('PUT')[0]![1]!.body))).toEqual({ vehicleId: 'v1' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('muestra el conflicto al asignar un vehículo no disponible', async () => {
+    servidor((_u, metodo) =>
+      metodo === 'PUT'
+        ? respuestaJson({ status: 409, detail: 'El vehículo no está disponible' }, 409)
+        : undefined,
+    )
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: /Asignar vehículo/ }))
+    await screen.findByRole('option', { name: 'PBA-1234 · Disponible' })
+    fireEvent.change(screen.getByLabelText(/^Vehículo/), { target: { value: 'v1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Asignar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('El vehículo no está disponible')
+  })
+})
