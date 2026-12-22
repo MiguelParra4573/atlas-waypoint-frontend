@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiFetch } from '../../shared/api/http'
-import { esApiError } from '../../shared/api/problem'
 
 export interface VehicleDetail {
   id: string
@@ -48,34 +47,25 @@ export interface RangoRecorrido {
   hasta: Date
 }
 
-/** No tiene sentido reintentar un 404 ni un 422: la respuesta no va a cambiar. */
-function reintentar(intentos: number, error: unknown): boolean {
-  if (esApiError(error) && error.status >= 400 && error.status < 500) return false
-  return intentos < 2
-}
-
 export function useVehicleDetail(id: string) {
-  return useQuery({
+  return useQuery<VehicleDetail, Error>({
     queryKey: ['vehiculo', id, 'detalle'],
     queryFn: () => apiFetch<VehicleDetail>(`/vehicles/${id}/detail`),
-    retry: reintentar,
   })
 }
 
 export function useVehicleTrack(id: string, { horas, hasta }: RangoRecorrido) {
   const desde = new Date(hasta.getTime() - horas * 3_600_000)
-  const query = new URLSearchParams({ desde: desde.toISOString(), hasta: hasta.toISOString() })
-  return useQuery({
+  const query = new URLSearchParams({ from: desde.toISOString(), to: hasta.toISOString() })
+  return useQuery<Track, Error>({
     queryKey: ['vehiculo', id, 'recorrido', horas, hasta.getTime()],
     queryFn: () => apiFetch<Track>(`/vehicles/${id}/track?${query.toString()}`),
-    retry: reintentar,
   })
 }
 
 export function useVehicleAlerts(id: string) {
-  return useQuery({
+  return useQuery<VehicleAlert[], Error>({
     queryKey: ['vehiculo', id, 'alertas'],
     queryFn: () => apiFetch<VehicleAlert[]>(`/vehicles/${id}/alerts`),
-    retry: reintentar,
   })
 }
