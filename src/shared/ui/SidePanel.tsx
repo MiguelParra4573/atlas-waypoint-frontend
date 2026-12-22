@@ -10,6 +10,8 @@ interface Props {
   /** Se llama al enviar el formulario (botón Guardar o Enter en un campo). */
   onGuardar: () => void
   guardando?: boolean
+  /** Bloquea Guardar mientras el formulario tenga errores de validación. */
+  guardarDeshabilitado?: boolean
   textoGuardar?: string
   /** Nota a la izquierda del pie, p. ej. "Se registra en Auditoría". */
   nota?: ReactNode
@@ -26,6 +28,7 @@ export function SidePanel({
   onCerrar,
   onGuardar,
   guardando = false,
+  guardarDeshabilitado = false,
   textoGuardar = 'Guardar',
   nota,
   error,
@@ -49,7 +52,7 @@ export function SidePanel({
 
   function alEnviar(e: FormEvent) {
     e.preventDefault()
-    if (!guardando) onGuardar()
+    if (!guardando && !guardarDeshabilitado) onGuardar()
   }
 
   return (
@@ -87,7 +90,11 @@ export function SidePanel({
           <button type="button" className="a-btn a-btn--secondary" onClick={onCerrar}>
             Cancelar
           </button>
-          <button type="submit" className="a-btn a-btn--primary" disabled={guardando}>
+          <button
+            type="submit"
+            className="a-btn a-btn--primary"
+            disabled={guardando || guardarDeshabilitado}
+          >
             {guardando ? 'Guardando…' : textoGuardar}
           </button>
         </footer>
