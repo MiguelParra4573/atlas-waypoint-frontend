@@ -5,6 +5,13 @@ import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input } from '../../../shared/ui/Field'
+import {
+  useErroresEnLinea,
+  validarLatitud,
+  validarLongitud,
+  validarNombre,
+  validarRadio,
+} from '../../../shared/validacion'
 import { SidePanel } from '../../../shared/ui/SidePanel'
 import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
@@ -102,6 +109,16 @@ export function PuntosDeEntregaPage() {
   const [aBorrar, setABorrar] = useState<PuntoDeEntrega | null>(null)
   /** El borrado dio 409: el punto lo usan entregas y solo se puede desactivar. */
   const [enUso, setEnUso] = useState(false)
+
+  const v = useErroresEnLinea(
+    {
+      name: validarNombre(form.name, 'El nombre'),
+      radiusM: form.radiusM.trim() === '' ? null : validarRadio(form.radiusM),
+      lat: validarLatitud(form.lat),
+      lon: validarLongitud(form.lon),
+    },
+    errores.campos,
+  )
 
   const refrescar = () => cliente.invalidateQueries({ queryKey: CLAVE_PUNTOS })
 
@@ -208,6 +225,7 @@ export function PuntosDeEntregaPage() {
         titulo="Nuevo punto de entrega"
         textoGuardar="Crear punto"
         guardando={crear.isPending}
+        guardarDeshabilitado={v.invalido}
         error={errores.general}
         onCerrar={cerrarPanel}
         onGuardar={() => {
@@ -215,14 +233,19 @@ export function PuntosDeEntregaPage() {
           crear.mutate()
         }}
       >
-        <Field etiqueta="Nombre" requerido error={errores.campos.name}>
+        <Field etiqueta="Nombre" requerido error={v.error('name')}>
           {(p) => (
-            <Input {...p} value={form.name} onChange={(e) => cambiar('name', e.target.value)} />
+            <Input
+              {...p}
+              value={form.name}
+              onChange={(e) => cambiar('name', e.target.value)}
+              onBlur={() => v.tocar('name')}
+            />
           )}
         </Field>
         <Field
           etiqueta="Radio de llegada (m)"
-          error={errores.campos.radiusM}
+          error={v.error('radiusM')}
           ayuda="Vacío usa el radio por defecto del sistema."
         >
           {(p) => (
@@ -231,19 +254,30 @@ export function PuntosDeEntregaPage() {
               inputMode="numeric"
               value={form.radiusM}
               onChange={(e) => cambiar('radiusM', e.target.value)}
+              onBlur={() => v.tocar('radiusM')}
             />
           )}
         </Field>
         <p className="a-field__ayuda">Haz clic en el mapa para elegir la ubicación.</p>
         <MapaPuntos puntos={puntos} elegido={elegido} onElegir={elegirEnMapa} alto={240} />
-        <Field etiqueta="Latitud" requerido error={errores.campos.lat}>
+        <Field etiqueta="Latitud" requerido error={v.error('lat')}>
           {(p) => (
-            <Input {...p} value={form.lat} onChange={(e) => cambiar('lat', e.target.value)} />
+            <Input
+              {...p}
+              value={form.lat}
+              onChange={(e) => cambiar('lat', e.target.value)}
+              onBlur={() => v.tocar('lat')}
+            />
           )}
         </Field>
-        <Field etiqueta="Longitud" requerido error={errores.campos.lon}>
+        <Field etiqueta="Longitud" requerido error={v.error('lon')}>
           {(p) => (
-            <Input {...p} value={form.lon} onChange={(e) => cambiar('lon', e.target.value)} />
+            <Input
+              {...p}
+              value={form.lon}
+              onChange={(e) => cambiar('lon', e.target.value)}
+              onBlur={() => v.tocar('lon')}
+            />
           )}
         </Field>
       </SidePanel>

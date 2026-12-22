@@ -2,6 +2,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Field, Input } from '../../../shared/ui/Field'
+import {
+  leerNumero,
+  useErroresEnLinea,
+  validarNombre,
+  validarVelocidad,
+  validarVertices,
+} from '../../../shared/validacion'
 import { SidePanel } from '../../../shared/ui/SidePanel'
 import { useToast } from '../../../shared/ui/useToast'
 import type { Vertice } from './editorPoligono'
@@ -22,11 +29,9 @@ interface Errores {
 
 const SIN_ERRORES: Errores = { campos: {}, general: null }
 
-/** `null` si el texto vacío (sin límite propio), `NaN` si no es un entero positivo. */
+/** `null` si el texto está vacío (sin límite propio). */
 function leerLimite(texto: string): number | null {
-  const limpio = texto.trim()
-  if (limpio === '') return null
-  return /^\d+$/.test(limpio) && Number(limpio) > 0 ? Number(limpio) : Number.NaN
+  return texto.trim() === '' ? null : leerNumero(texto)
 }
 
 /** Datos de la geocerca (nombre, límite, alcance); el polígono llega ya dibujado en el mapa. */
@@ -61,18 +66,18 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
     },
   })
 
+  const v = useErroresEnLinea(
+    {
+      name: editada ? null : validarNombre(nombre, 'El nombre'),
+      speedLimitKmh: limite.trim() === '' ? null : validarVelocidad(limite),
+    },
+    errores.campos,
+  )
+  const errorPoligono = validarVertices(vertices)
+
   function enviar() {
-    const limiteKmh = leerLimite(limite)
-    const campos: Record<string, string> = {}
-    if (!editada && nombre.trim() === '') campos.name = 'El nombre es obligatorio.'
-    if (!editada && nombre.trim().length > 100) campos.name = 'Máximo 100 caracteres.'
-    if (Number.isNaN(limiteKmh)) campos.speedLimitKmh = 'Debe ser un entero positivo.'
-    if (Object.keys(campos).length > 0) {
-      setErrores({ campos, general: null })
-      return
-    }
     setErrores(SIN_ERRORES)
-    guardar.mutate(limiteKmh)
+    guardar.mutate(leerLimite(limite))
   }
 
   return (
@@ -83,23 +88,24 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
       onCerrar={onCerrar}
       onGuardar={enviar}
       guardando={guardar.isPending}
+      guardarDeshabilitado={v.invalido || errorPoligono !== null}
       nota={`${vertices.length} vértices`}
       error={errores.general}
     >
-      <Field etiqueta="Nombre" requerido={!editada} error={errores.campos.name}>
+      <Field etiqueta="Nombre" requerido={!editada} error={v.error('name')}>
         {(p) => (
           <Input
             {...p}
             value={nombre}
-            maxLength={100}
             readOnly={Boolean(editada)}
             onChange={(e) => setNombre(e.target.value)}
+            onBlur={() => v.tocar('name')}
           />
         )}
       </Field>
       <Field
         etiqueta="Límite de velocidad (km/h)"
-        error={errores.campos.speedLimitKmh}
+        error={v.error('speedLimitKmh')}
         ayuda="Opcional. Vacío usa el límite global."
       >
         {(p) => (
@@ -108,9 +114,15 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
             inputMode="numeric"
             value={limite}
             onChange={(e) => setLimite(e.target.value)}
+            onBlur={() => v.tocar('speedLimitKmh')}
           />
         )}
       </Field>
+      {errorPoligono && (
+        <p role="alert" className="a-field__error">
+          {errorPoligono}
+        </p>
+      )}
       <label className="geo__check">
         <input
           type="checkbox"

@@ -101,6 +101,19 @@ describe('RolesPermisosPage', () => {
     )
   })
 
+  it('código de rol inválido: error en línea y Guardar rol deshabilitado', async () => {
+    servidor()
+    montar()
+    await screen.findByText('Jefe de bodega')
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo rol' }))
+    const codigo = await screen.findByLabelText(/Código del rol/)
+    fireEvent.change(codigo, { target: { value: 'a-b' } })
+    expect(codigo).toHaveValue('A-B')
+    fireEvent.blur(codigo)
+    expect(screen.getByText(/Código inválido/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar rol' })).toBeDisabled()
+  })
+
   it('borrar un rol en uso muestra el 409 del backend', async () => {
     servidor((url, method) =>
       url === '/roles/BODEGA' && method === 'DELETE'

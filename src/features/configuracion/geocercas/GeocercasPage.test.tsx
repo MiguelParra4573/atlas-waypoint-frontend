@@ -322,11 +322,14 @@ describe('GeocercasPage', () => {
 
     dibujarTriangulo()
     clic('Guardar geocerca')
-    fireEvent.change(screen.getByLabelText(/Límite/), { target: { value: '-3' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    fireEvent.blur(screen.getByLabelText(/Nombre/))
+    const limite = screen.getByLabelText(/Límite/)
+    fireEvent.change(limite, { target: { value: '300' } })
+    fireEvent.blur(limite)
 
-    expect(screen.getByText('El nombre es obligatorio.')).toBeInTheDocument()
-    expect(screen.getByText('Debe ser un entero positivo.')).toBeInTheDocument()
+    expect(screen.getByText('El nombre es obligatorio')).toBeInTheDocument()
+    expect(screen.getByText(/La velocidad debe ser un entero entre 5 y 200/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
     expect(llamadas('POST', '/geofences')).toHaveLength(0)
   })
 

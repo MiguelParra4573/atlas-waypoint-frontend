@@ -104,9 +104,34 @@ describe('PuntosDeEntregaPage', () => {
     )
     pantalla()
     fireEvent.click(await screen.findByRole('button', { name: 'Nuevo punto' }))
+    fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: 'Bodega' } })
+    fireEvent.change(screen.getByLabelText(/Latitud/), { target: { value: '-0.18' } })
+    fireEvent.change(screen.getByLabelText(/Longitud/), { target: { value: '-78.47' } })
     fireEvent.click(screen.getByRole('button', { name: 'Crear punto' }))
 
     expect(await screen.findByText('no debe estar vacío')).toBeInTheDocument()
+  })
+
+  it('coordenadas fuera de Ecuador y radio fuera de rango bloquean Crear punto', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(respuestaJson({ items: [], page: 0, size: 200, total: 0 })),
+    )
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo punto' }))
+    fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: 'Bogotá' } })
+    const lat = screen.getByLabelText(/Latitud/)
+    fireEvent.change(lat, { target: { value: '4.6' } })
+    fireEvent.blur(lat)
+    fireEvent.change(screen.getByLabelText(/Longitud/), { target: { value: '-78.47' } })
+    const radio = screen.getByLabelText(/Radio/)
+    fireEvent.change(radio, { target: { value: '5' } })
+    fireEvent.blur(radio)
+    expect(screen.getByText(/Latitud fuera de Ecuador/)).toBeInTheDocument()
+    expect(screen.getByText(/El radio debe ser un entero entre 10 y 5000/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Crear punto' })).toBeDisabled()
+    fireEvent.change(lat, { target: { value: '-0.18' } })
+    fireEvent.change(radio, { target: { value: '' } })
+    expect(screen.getByRole('button', { name: 'Crear punto' })).toBeEnabled()
   })
 
   it('si borrar da 409 ofrece desactivar', async () => {

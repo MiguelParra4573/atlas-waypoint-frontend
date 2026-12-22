@@ -15,6 +15,7 @@ import {
   type Rol,
 } from '../acceso/accesoApi'
 import '../acceso/acceso.css'
+import { useErroresEnLinea, validarCodigoRol, validarNombre } from '../../../shared/validacion'
 import { CampoTexto } from '../acceso/campos'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 
@@ -118,6 +119,13 @@ function Editor({ rol, catalogo, alTerminar }: EditorProps) {
   const [confirmarBorrado, setConfirmarBorrado] = useState(false)
   const [borrando, setBorrando] = useState(false)
 
+  const val = useErroresEnLinea(
+    {
+      code: rol ? null : validarCodigoRol(code),
+      description: validarNombre(descripcion, 'La descripción'),
+    },
+    errores,
+  )
   const sistema = rol !== null && esRolDeSistema(rol.code)
   const refrescar = () => cliente.invalidateQueries({ queryKey: ['roles'] })
 
@@ -180,23 +188,25 @@ function Editor({ rol, catalogo, alTerminar }: EditorProps) {
       noValidate
       onSubmit={(e) => {
         e.preventDefault()
-        if (!guardando) void guardar()
+        if (!guardando && !val.invalido) void guardar()
       }}
     >
       <CampoTexto
         etiqueta="Código del rol"
-        error={errores.code}
+        error={val.error('code')}
         ayuda="Mayúsculas, números y _"
         value={code}
         maxLength={20}
         readOnly={rol !== null}
+        onBlur={() => val.tocar('code')}
         onChange={(e) => setCode(e.target.value.toUpperCase())}
       />
       <CampoTexto
         etiqueta="Descripción"
-        error={errores.description}
+        error={val.error('description')}
         value={descripcion}
         maxLength={120}
+        onBlur={() => val.tocar('description')}
         onChange={(e) => setDescripcion(e.target.value)}
       />
       {errores.permissions && (
@@ -240,7 +250,7 @@ function Editor({ rol, catalogo, alTerminar }: EditorProps) {
             Eliminar rol
           </button>
         )}
-        <button type="submit" className="a-btn a-btn--primary" disabled={guardando}>
+        <button type="submit" className="a-btn a-btn--primary" disabled={guardando || val.invalido}>
           {guardando ? 'Guardando…' : 'Guardar rol'}
         </button>
       </div>

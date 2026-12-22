@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Field, Input, Select } from '../../../shared/ui/Field'
+import {
+  normalizarPlaca,
+  useErroresEnLinea,
+  validarCapacidad,
+  validarPlaca,
+  validarTexto,
+} from '../../../shared/validacion'
 import { etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
 import { SidePanel } from '../../../shared/ui/SidePanel'
 import { useCrearVehiculo, useEditarVehiculo } from './vehiculosQueries'
@@ -27,13 +34,17 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
   }>({ campos: {}, general: null })
 
   const guardando = crear.isPending || editar.isPending
+  const v = useErroresEnLinea(
+    {
+      plate: vehiculo ? null : validarPlaca(placa),
+      type: validarTexto(tipo, 'El tipo', 50),
+      capacityKg: capacidad.trim() === '' ? null : validarCapacidad(capacidad),
+    },
+    errores.campos,
+  )
 
   async function guardar() {
     const capacityKg = capacidad.trim() === '' ? null : Number(capacidad)
-    if (capacityKg !== null && !Number.isInteger(capacityKg)) {
-      setErrores({ campos: { capacityKg: 'Debe ser un número entero' }, general: null })
-      return
-    }
     try {
       if (vehiculo) {
         await editar.mutateAsync({ vehiculo, datos: { type: tipo.trim(), capacityKg }, estado })
@@ -57,29 +68,39 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
       onCerrar={onCerrar}
       onGuardar={() => void guardar()}
       guardando={guardando}
+      guardarDeshabilitado={v.invalido}
       error={errores.general}
     >
-      <Field etiqueta="Placa" requerido error={errores.campos.plate}>
+      <Field etiqueta="Placa" requerido error={v.error('plate')}>
         {(p) => (
           <Input
             {...p}
             value={placa}
             disabled={vehiculo !== null}
-            onChange={(e) => setPlaca(e.target.value)}
+            onChange={(e) => setPlaca(normalizarPlaca(e.target.value))}
+            onBlur={() => v.tocar('plate')}
           />
         )}
       </Field>
-      <Field etiqueta="Tipo" requerido error={errores.campos.type} ayuda="Camión, furgoneta, moto…">
-        {(p) => <Input {...p} value={tipo} onChange={(e) => setTipo(e.target.value)} />}
+      <Field etiqueta="Tipo" requerido error={v.error('type')} ayuda="Camión, furgoneta, moto…">
+        {(p) => (
+          <Input
+            {...p}
+            value={tipo}
+            onChange={(e) => setTipo(e.target.value)}
+            onBlur={() => v.tocar('type')}
+          />
+        )}
       </Field>
-      <Field etiqueta="Capacidad (kg)" error={errores.campos.capacityKg}>
+      <Field etiqueta="Capacidad (kg)" error={v.error('capacityKg')}>
         {(p) => (
           <Input
             {...p}
             type="number"
-            min={0}
+            min={1}
             value={capacidad}
             onChange={(e) => setCapacidad(e.target.value)}
+            onBlur={() => v.tocar('capacityKg')}
           />
         )}
       </Field>

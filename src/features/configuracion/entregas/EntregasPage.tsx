@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input, Select } from '../../../shared/ui/Field'
+import { useErroresEnLinea, validarCarga, validarVentana } from '../../../shared/validacion'
 import { SidePanel } from '../../../shared/ui/SidePanel'
 import { etiquetaEstadoEntrega, etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
 import { useToast } from '../../../shared/ui/useToast'
@@ -103,6 +104,22 @@ export function EntregasPage() {
   const [vehiculoElegido, setVehiculoElegido] = useState('')
   const [erroresAsignar, setErroresAsignar] = useState<Errores>(SIN_ERRORES)
 
+  const val = useErroresEnLinea(
+    {
+      originLocationId: form.origen === '' ? 'Elige el origen' : null,
+      destinationLocationId:
+        form.destino === ''
+          ? 'Elige el destino'
+          : form.destino === form.origen
+            ? 'El destino debe ser distinto del origen'
+            : null,
+      plannedStart: form.inicio === '' ? 'El inicio es obligatorio' : null,
+      plannedEnd: form.fin === '' ? 'El fin es obligatorio' : validarVentana(form.inicio, form.fin),
+      cargoKg: validarCarga(form.cargaKg),
+    },
+    errores.campos,
+  )
+
   const refrescar = () => cliente.invalidateQueries({ queryKey: CLAVE_ENTREGAS })
 
   const crear = useMutation({
@@ -184,6 +201,7 @@ export function EntregasPage() {
         titulo="Nueva entrega"
         textoGuardar="Crear entrega"
         guardando={crear.isPending}
+        guardarDeshabilitado={val.invalido}
         error={errores.general}
         onCerrar={() => setNueva(false)}
         onGuardar={() => {
@@ -191,53 +209,62 @@ export function EntregasPage() {
           crear.mutate()
         }}
       >
-        <Field etiqueta="Origen" requerido error={errores.campos.originLocationId}>
-          {(p) => (
-            <Select {...p} value={form.origen} onChange={(e) => cambiar('origen', e.target.value)}>
-              <option value="">Elige un punto</option>
-              {opcionesPunto}
-            </Select>
-          )}
-        </Field>
-        <Field etiqueta="Destino" requerido error={errores.campos.destinationLocationId}>
+        <Field etiqueta="Origen" requerido error={val.error('originLocationId')}>
           {(p) => (
             <Select
               {...p}
-              value={form.destino}
-              onChange={(e) => cambiar('destino', e.target.value)}
+              value={form.origen}
+              onChange={(e) => cambiar('origen', e.target.value)}
+              onBlur={() => val.tocar('originLocationId')}
             >
               <option value="">Elige un punto</option>
               {opcionesPunto}
             </Select>
           )}
         </Field>
-        <Field etiqueta="Inicio planificado" requerido error={errores.campos.plannedStart}>
+        <Field etiqueta="Destino" requerido error={val.error('destinationLocationId')}>
+          {(p) => (
+            <Select
+              {...p}
+              value={form.destino}
+              onChange={(e) => cambiar('destino', e.target.value)}
+              onBlur={() => val.tocar('destinationLocationId')}
+            >
+              <option value="">Elige un punto</option>
+              {opcionesPunto}
+            </Select>
+          )}
+        </Field>
+        <Field etiqueta="Inicio planificado" requerido error={val.error('plannedStart')}>
           {(p) => (
             <Input
               {...p}
               type="datetime-local"
               value={form.inicio}
               onChange={(e) => cambiar('inicio', e.target.value)}
+              onBlur={() => val.tocar('plannedStart')}
             />
           )}
         </Field>
-        <Field etiqueta="Fin planificado" requerido error={errores.campos.plannedEnd}>
+        <Field etiqueta="Fin planificado" requerido error={val.error('plannedEnd')}>
           {(p) => (
             <Input
               {...p}
               type="datetime-local"
               value={form.fin}
               onChange={(e) => cambiar('fin', e.target.value)}
+              onBlur={() => val.tocar('plannedEnd')}
             />
           )}
         </Field>
-        <Field etiqueta="Carga (kg)" requerido error={errores.campos.cargoKg}>
+        <Field etiqueta="Carga (kg)" requerido error={val.error('cargoKg')}>
           {(p) => (
             <Input
               {...p}
               inputMode="numeric"
               value={form.cargaKg}
               onChange={(e) => cambiar('cargaKg', e.target.value)}
+              onBlur={() => val.tocar('cargoKg')}
             />
           )}
         </Field>

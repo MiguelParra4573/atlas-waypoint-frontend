@@ -86,6 +86,23 @@ describe('VehiculosPage', () => {
     expect(screen.getByLabelText(/Placa/)).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('placa inválida: error en línea tras el blur y Guardar deshabilitado', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(respuestaJson(pagina(LISTA))))
+    pantalla()
+    await screen.findByText('PBA-1234')
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo vehículo' }))
+    const placa = screen.getByLabelText(/Placa/)
+    fireEvent.change(placa, { target: { value: 'dbc-123' } })
+    expect(placa).toHaveValue('DBC-123')
+    expect(screen.queryByText(/Placa inválida/)).toBeNull()
+    fireEvent.blur(placa)
+    expect(screen.getByText(/Placa inválida: formato ABC-1234/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
+    fireEvent.change(placa, { target: { value: 'pba-123' } })
+    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'Moto' } })
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled()
+  })
+
   it('crear un vehículo lo envía, cierra el panel y avisa', async () => {
     fetchMock.mockImplementation((_url, init) =>
       Promise.resolve(
