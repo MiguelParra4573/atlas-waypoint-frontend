@@ -7,6 +7,7 @@ export const PERMISSIONS = [
   'GESTIONAR_USUARIOS',
   'GESTIONAR_GEOCERCAS',
   'CONFIRMAR_ENTREGAS',
+  'GESTIONAR_ALERTAS',
 ] as const
 
 export type Permission = (typeof PERMISSIONS)[number]
