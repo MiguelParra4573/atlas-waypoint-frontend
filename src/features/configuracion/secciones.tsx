@@ -6,6 +6,7 @@ import { AuditoriaPage } from './auditoria/AuditoriaPage'
 import { CentrosPage } from './centros/CentrosPage'
 import { ReglasAlertaPage } from './alertas/ReglasAlertaPage'
 import { ConductoresPage } from './conductores/ConductoresPage'
+import { DispositivosPage } from './gps/DispositivosPage'
 import { EntregasPage } from './entregas/EntregasPage'
 import { GeocercasPage } from './geocercas/GeocercasPage'
 import { PlantillasPage } from './plantillas/PlantillasPage'
@@ -82,6 +83,12 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
         etiqueta: 'Tipos de vehículo',
         permiso: 'GESTIONAR_FLOTA',
         pagina: <TiposVehiculoPage />,
+      },
+      {
+        ruta: 'dispositivos-gps',
+        etiqueta: 'Dispositivos GPS',
+        permiso: 'GESTIONAR_FLOTA',
+        pagina: <DispositivosPage />,
       },
     ],
   },

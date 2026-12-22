@@ -78,6 +78,7 @@ describe('Configuración', () => {
       'Vehículos',
       'Conductores',
       'Tipos de vehículo',
+      'Dispositivos GPS',
       'Geocercas',
       'Puntos de entrega',
       'Centros de distribución',
@@ -101,6 +102,7 @@ describe('Configuración', () => {
       'Vehículos',
       'Conductores',
       'Tipos de vehículo',
+      'Dispositivos GPS',
     ])
     expect(menu.queryByRole('group', { name: 'Acceso' })).not.toBeInTheDocument()
   })
