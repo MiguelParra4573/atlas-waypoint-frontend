@@ -1,9 +1,280 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { esApiError } from '../../../shared/api/problem'
+import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
+import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
+import { DataTable, type Columna } from '../../../shared/ui/DataTable'
+import { Field, Input } from '../../../shared/ui/Field'
+import { SidePanel } from '../../../shared/ui/SidePanel'
+import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
+import { MapaPuntos } from './MapaPuntos'
+import {
+  CLAVE_PUNTOS,
+  borrarPunto,
+  crearPunto,
+  desactivarPunto,
+  listarPuntos,
+  type PuntoDeEntrega,
+} from './puntosApi'
+
+const RADIO_POR_DEFECTO = 100
+
+interface Formulario {
+  name: string
+  radiusM: string
+  lat: string
+  lon: string
+}
+const VACIO: Formulario = { name: '', radiusM: '', lat: '', lon: '' }
+
+function numero(texto: string): number | undefined {
+  const t = texto.trim().replace(',', '.')
+  return t === '' || Number.isNaN(Number(t)) ? undefined : Number(t)
+}
+
+function columnasPuntos(
+  desactivar: (p: PuntoDeEntrega) => void,
+  borrar: (p: PuntoDeEntrega) => void,
+): Columna<PuntoDeEntrega>[] {
+  return [
+    { id: 'nombre', encabezado: 'Nombre', celda: (p) => p.name },
+    {
+      id: 'coordenadas',
+      encabezado: 'Coordenadas',
+      celda: (p) => `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`,
+    },
+    {
+      id: 'radio',
+      encabezado: 'Radio (m)',
+      alinear: 'derecha',
+      celda: (p) => p.radiusM,
+    },
+    {
+      id: 'estado',
+      encabezado: 'Estado',
+      celda: (p) => (
+        <span className={`a-badge ${p.active ? 'is-ok' : 'is-ne'}`}>
+          {p.active ? 'Activo' : 'Inactivo'}
+        </span>
+      ),
+    },
+    {
+      id: 'acciones',
+      encabezado: 'Acciones',
+      celda: (p) => (
+        <span className="cfgpag__acciones">
+          <button
+            type="button"
+            className="a-btn a-btn--secondary a-btn--sm"
+            aria-label={`Desactivar ${p.name}`}
+            onClick={() => desactivar(p)}
+          >
+            Desactivar
+          </button>
+          <button
+            type="button"
+            className="a-btn a-btn--danger a-btn--sm"
+            aria-label={`Borrar ${p.name}`}
+            onClick={() => borrar(p)}
+          >
+            Borrar
+          </button>
+        </span>
+      ),
+    },
+  ]
+}
 
 export function PuntosDeEntregaPage() {
+  const cliente = useQueryClient()
+  const { avisar } = useToast()
+  const consulta = useQuery({ queryKey: CLAVE_PUNTOS, queryFn: listarPuntos })
+  const puntos = consulta.data ?? []
+
+  const [panel, setPanel] = useState(false)
+  const [form, setForm] = useState<Formulario>(VACIO)
+  const [errores, setErrores] = useState<{
+    campos: Record<string, string>
+    general: string | null
+  }>({ campos: {}, general: null })
+  const [aDesactivar, setADesactivar] = useState<PuntoDeEntrega | null>(null)
+  const [aBorrar, setABorrar] = useState<PuntoDeEntrega | null>(null)
+  /** El borrado dio 409: el punto lo usan entregas y solo se puede desactivar. */
+  const [enUso, setEnUso] = useState(false)
+
+  const refrescar = () => cliente.invalidateQueries({ queryKey: CLAVE_PUNTOS })
+
+  const crear = useMutation({
+    mutationFn: () =>
+      crearPunto({
+        name: form.name.trim(),
+        lat: numero(form.lat),
+        lon: numero(form.lon),
+        radiusM: numero(form.radiusM),
+      }),
+    onSuccess: async (punto) => {
+      await refrescar()
+      cerrarPanel()
+      avisar(`Punto "${punto.name}" creado`)
+    },
+    onError: (e) => setErrores(erroresDeFormulario(e)),
+  })
+
+  const desactivar = useMutation({
+    mutationFn: (p: PuntoDeEntrega) => desactivarPunto(p.id),
+    onSuccess: async (p) => {
+      await refrescar()
+      cerrarDialogos()
+      avisar(`Punto "${p.name}" desactivado`)
+    },
+    onError: (e) => {
+      cerrarDialogos()
+      avisar(erroresDeFormulario(e).general ?? 'No se pudo desactivar', 'error')
+    },
+  })
+
+  const borrar = useMutation({
+    mutationFn: (p: PuntoDeEntrega) => borrarPunto(p.id),
+    onSuccess: async () => {
+      await refrescar()
+      cerrarDialogos()
+      avisar('Punto borrado')
+    },
+    onError: (e) => {
+      if (esApiError(e) && e.status === 409) {
+        setEnUso(true)
+      } else {
+        cerrarDialogos()
+        avisar(erroresDeFormulario(e).general ?? 'No se pudo borrar', 'error')
+      }
+    },
+  })
+
+  function abrirPanel() {
+    setForm(VACIO)
+    setErrores({ campos: {}, general: null })
+    setPanel(true)
+  }
+  function cerrarPanel() {
+    setPanel(false)
+  }
+  function cerrarDialogos() {
+    setADesactivar(null)
+    setABorrar(null)
+    setEnUso(false)
+  }
+  function cambiar(campo: keyof Formulario, valor: string) {
+    setForm((f) => ({ ...f, [campo]: valor }))
+  }
+  function elegirEnMapa(lat: number, lon: number) {
+    setForm((f) => ({ ...f, lat: lat.toFixed(6), lon: lon.toFixed(6) }))
+  }
+
+  const lat = numero(form.lat)
+  const lon = numero(form.lon)
+  const elegido =
+    lat !== undefined && lon !== undefined
+      ? { lat, lon, radiusM: numero(form.radiusM) ?? RADIO_POR_DEFECTO }
+      : null
+
+  const columnas = columnasPuntos(setADesactivar, setABorrar)
+
   return (
-    <PaginaConfiguracion>
-      <p className="muted">Pantalla en construcción.</p>
+    <PaginaConfiguracion
+      subtitulo={`${puntos.length} puntos activos. Sirven de origen y destino de las entregas.`}
+      acciones={
+        <button type="button" className="a-btn a-btn--primary" onClick={abrirPanel}>
+          Nuevo punto
+        </button>
+      }
+    >
+      {consulta.isError && <p role="alert">No se pudieron cargar los puntos de entrega.</p>}
+      <DataTable
+        etiqueta="Puntos de entrega"
+        columnas={columnas}
+        filas={puntos}
+        clave={(p) => p.id}
+        cargando={consulta.isPending}
+        vacio="Todavía no hay puntos de entrega."
+      />
+      <div style={{ marginTop: 24 }}>
+        <MapaPuntos puntos={puntos} />
+      </div>
+
+      <SidePanel
+        abierto={panel}
+        seccion="Zonas · Puntos de entrega"
+        titulo="Nuevo punto de entrega"
+        textoGuardar="Crear punto"
+        guardando={crear.isPending}
+        error={errores.general}
+        onCerrar={cerrarPanel}
+        onGuardar={() => {
+          setErrores({ campos: {}, general: null })
+          crear.mutate()
+        }}
+      >
+        <Field etiqueta="Nombre" requerido error={errores.campos.name}>
+          {(p) => (
+            <Input {...p} value={form.name} onChange={(e) => cambiar('name', e.target.value)} />
+          )}
+        </Field>
+        <Field
+          etiqueta="Radio de llegada (m)"
+          error={errores.campos.radiusM}
+          ayuda="Vacío usa el radio por defecto del sistema."
+        >
+          {(p) => (
+            <Input
+              {...p}
+              inputMode="numeric"
+              value={form.radiusM}
+              onChange={(e) => cambiar('radiusM', e.target.value)}
+            />
+          )}
+        </Field>
+        <p className="a-field__ayuda">Haz clic en el mapa para elegir la ubicación.</p>
+        <MapaPuntos puntos={puntos} elegido={elegido} onElegir={elegirEnMapa} alto={240} />
+        <Field etiqueta="Latitud" requerido error={errores.campos.lat}>
+          {(p) => (
+            <Input {...p} value={form.lat} onChange={(e) => cambiar('lat', e.target.value)} />
+          )}
+        </Field>
+        <Field etiqueta="Longitud" requerido error={errores.campos.lon}>
+          {(p) => (
+            <Input {...p} value={form.lon} onChange={(e) => cambiar('lon', e.target.value)} />
+          )}
+        </Field>
+      </SidePanel>
+
+      <ConfirmDialog
+        abierto={aDesactivar !== null}
+        titulo="Desactivar punto"
+        mensaje={`"${aDesactivar?.name ?? ''}" dejará de aparecer en el listado y no se podrá elegir en entregas nuevas. Las entregas que ya lo usan lo conservan.`}
+        textoConfirmar="Desactivar"
+        procesando={desactivar.isPending}
+        onConfirmar={() => aDesactivar && desactivar.mutate(aDesactivar)}
+        onCancelar={cerrarDialogos}
+      />
+      <ConfirmDialog
+        abierto={aBorrar !== null}
+        titulo={enUso ? 'El punto está en uso' : 'Borrar punto'}
+        mensaje={
+          enUso
+            ? `"${aBorrar?.name ?? ''}" lo usan entregas y no se puede borrar. ¿Prefieres desactivarlo?`
+            : `Se borrará "${aBorrar?.name ?? ''}". Esta acción no se puede deshacer.`
+        }
+        textoConfirmar={enUso ? 'Desactivar' : 'Borrar'}
+        peligro={!enUso}
+        procesando={borrar.isPending || desactivar.isPending}
+        onConfirmar={() => {
+          if (!aBorrar) return
+          if (enUso) desactivar.mutate(aBorrar)
+          else borrar.mutate(aBorrar)
+        }}
+        onCancelar={cerrarDialogos}
+      />
     </PaginaConfiguracion>
   )
 }

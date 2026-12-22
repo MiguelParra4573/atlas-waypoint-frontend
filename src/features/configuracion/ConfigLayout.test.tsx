@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -5,8 +6,28 @@ import { routes } from '../../app/routes'
 import { useSessionStore } from '../auth/sessionStore'
 import { fetchMock, jwtDePrueba } from '../auth/testing'
 
+vi.mock('react-leaflet', () => ({
+  MapContainer: () => null,
+  TileLayer: () => null,
+  Tooltip: () => null,
+  Circle: () => null,
+  useMapEvents: () => null,
+}))
+
 function abrir(ruta: string) {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />)
+  // Las pantallas con datos piden listas al montar: sin servidor, listas vacías.
+  vi.stubGlobal('fetch', () =>
+    Promise.resolve(
+      new Response(JSON.stringify({ items: [], page: 0, size: 50, total: 0 }), {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ),
+  )
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />
+    </QueryClientProvider>,
+  )
 }
 
 function iniciarSesion(permisos: string[], rol = 'ADMIN') {
