@@ -79,6 +79,7 @@ describe('Configuración', () => {
       'Conductores',
       'Geocercas',
       'Puntos de entrega',
+      'Centros de distribución',
       'Entregas',
     ])
     expect(menu.getByRole('link', { name: 'Conductores' })).toHaveAttribute('aria-current', 'page')

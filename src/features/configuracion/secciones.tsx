@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router'
 import type { Permission } from '../auth/permissions'
 import { RequirePermission } from '../auth/RequirePermission'
 import { AuditoriaPage } from './auditoria/AuditoriaPage'
+import { CentrosPage } from './centros/CentrosPage'
 import { ConductoresPage } from './conductores/ConductoresPage'
 import { EntregasPage } from './entregas/EntregasPage'
 import { GeocercasPage } from './geocercas/GeocercasPage'
@@ -89,6 +90,12 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
         etiqueta: 'Puntos de entrega',
         permiso: 'GESTIONAR_GEOCERCAS',
         pagina: <PuntosDeEntregaPage />,
+      },
+      {
+        ruta: 'centros-de-distribucion',
+        etiqueta: 'Centros de distribución',
+        permiso: 'GESTIONAR_ENTREGAS',
+        pagina: <CentrosPage />,
       },
     ],
   },

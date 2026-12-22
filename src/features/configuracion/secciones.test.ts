@@ -26,7 +26,7 @@ describe('secciones de configuración', () => {
   it('gruposPermitidos descarta secciones y grupos vacíos', () => {
     const grupos = gruposPermitidos(['GESTIONAR_ENTREGAS', 'VER_OPERACION'])
 
-    expect(grupos.map((g) => g.etiqueta)).toEqual(['Operación'])
+    expect(grupos.map((g) => g.etiqueta)).toEqual(['Zonas', 'Operación'])
     expect(gruposPermitidos([])).toEqual([])
   })
 })
