@@ -1,5 +1,6 @@
 import 'leaflet/dist/leaflet.css'
-import { CircleMarker, MapContainer, TileLayer, Tooltip, ZoomControl } from 'react-leaflet'
+import { CircleMarker, MapContainer, Tooltip, ZoomControl } from 'react-leaflet'
+import { CapaBase } from '../../shared/mapa/CapaBase'
 import { QUITO } from '../../shared/geo'
 import { estiloMarcador, tieneSenal } from './listaFlota'
 import type { VehiculoEnVivo } from './types'
@@ -18,10 +19,7 @@ export function FlotaMapa({ vehiculos, ahora, onSeleccionar }: Props) {
       zoomControl={false}
       style={{ height: '100%', width: '100%' }}
     >
-      <TileLayer
-        attribution="&copy; OpenStreetMap"
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <CapaBase />
       <ZoomControl position="bottomright" />
       {vehiculos.map((v) => (
         <CircleMarker

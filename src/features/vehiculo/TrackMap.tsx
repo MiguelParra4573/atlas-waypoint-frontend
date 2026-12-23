@@ -1,5 +1,6 @@
 import 'leaflet/dist/leaflet.css'
-import { CircleMarker, MapContainer, Polyline, TileLayer } from 'react-leaflet'
+import { CircleMarker, MapContainer, Polyline } from 'react-leaflet'
+import { CapaBase } from '../../shared/mapa/CapaBase'
 import { QUITO } from '../../shared/geo'
 import type { TrackPoint } from './vehiculoApi'
 
@@ -13,10 +14,7 @@ export function TrackMap({ points }: { points: TrackPoint[] }) {
       zoom={ultimo ? 14 : 11}
       style={{ height: 360 }}
     >
-      <TileLayer
-        attribution="&copy; OpenStreetMap contributors"
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <CapaBase />
       {linea.length > 1 && <Polyline positions={linea} />}
       {ultimo && <CircleMarker center={ultimo} radius={8} />}
     </MapContainer>

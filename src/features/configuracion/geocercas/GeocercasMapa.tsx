@@ -6,12 +6,12 @@ import {
   Marker,
   Polygon,
   Polyline,
-  TileLayer,
   Tooltip,
   useMap,
   useMapEvents,
   ZoomControl,
 } from 'react-leaflet'
+import { CapaBase } from '../../../shared/mapa/CapaBase'
 import { QUITO } from '../../../shared/geo'
 import type { Vertice } from './editorPoligono'
 import type { Geocerca } from './geocercasApi'
@@ -82,10 +82,7 @@ export function GeocercasMapa({
       zoomControl={false}
       style={{ height: '100%', width: '100%' }}
     >
-      <TileLayer
-        attribution="&copy; OpenStreetMap"
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <CapaBase />
       <ZoomControl position="bottomright" />
       <EscuchaClics activo={dibujando} onClic={onClicMapa} />
       <Encuadre puntos={encuadre} />
