@@ -8,10 +8,12 @@ import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { useVehiculos } from '../vehiculos/vehiculosQueries'
 import { AsignarDispositivoPanel } from './AsignarDispositivoPanel'
+import { ConexionDispositivo, type Conexion } from './ConexionDispositivo'
 import { DispositivoPanel } from './DispositivoPanel'
 import {
   CLAVE_GPS,
   cambiarActivoDispositivo,
+  generarTokenDispositivo,
   liberarDispositivo,
   listarDispositivos,
   type Dispositivo,
@@ -27,6 +29,7 @@ interface Acciones {
   placa: (id: string) => string
   onEditar: (d: Dispositivo) => void
   onAsignar: (d: Dispositivo) => void
+  onConectar: (d: Dispositivo) => void
   onConfirmar: (a: Accion) => void
 }
 
@@ -47,6 +50,7 @@ function columnasGps({
   placa,
   onEditar,
   onAsignar,
+  onConectar,
   onConfirmar,
 }: Acciones): Columna<Dispositivo>[] {
   return [
@@ -56,6 +60,15 @@ function columnasGps({
       id: 'vehiculo',
       encabezado: 'Vehículo',
       celda: (d) => (d.vehicleId ? placa(d.vehicleId) : 'Sin asignar'),
+    },
+    {
+      id: 'conexion',
+      encabezado: 'Conexión',
+      celda: (d) => (
+        <span className={`a-badge ${d.tieneToken ? 'is-ok' : 'is-ne'}`}>
+          {d.tieneToken ? 'Token generado' : 'Sin token'}
+        </span>
+      ),
     },
     {
       id: 'estado',
@@ -73,6 +86,7 @@ function columnasGps({
       celda: (d) => (
         <span className="cfgacciones">
           {boton('Editar', d, () => onEditar(d))}
+          {d.active && boton('Conectar dispositivo', d, () => onConectar(d))}
           {d.active &&
             (d.vehicleId
               ? boton('Liberar', d, () => onConfirmar({ tipo: 'liberar', d }))
@@ -117,6 +131,8 @@ export function DispositivosPage() {
   const [editando, setEditando] = useState<Dispositivo | null | undefined>(undefined)
   const [asignando, setAsignando] = useState<Dispositivo | null>(null)
   const [accion, setAccion] = useState<Accion | null>(null)
+  // El token vive solo en este estado: se pierde al cerrar el aviso o la pantalla.
+  const [conexion, setConexion] = useState<Conexion | null>(null)
 
   const dispositivos = useMemo(() => consulta.data ?? [], [consulta.data])
   const vehiculos = useMemo(() => vehiculosConsulta.data ?? [], [vehiculosConsulta.data])
@@ -142,6 +158,26 @@ export function DispositivosPage() {
     },
   })
 
+  const conectar = useMutation({
+    mutationFn: (d: Dispositivo) =>
+      generarTokenDispositivo(d.id).then(({ token }) => ({ imei: d.imei, token })),
+    onSuccess: async (c) => {
+      setConexion(c)
+      await cliente.invalidateQueries({ queryKey: CLAVE_GPS })
+    },
+    onError: (e) =>
+      avisar(erroresDeFormulario(e).general ?? 'No se pudo generar el token', 'error'),
+  })
+
+  async function copiar(etiqueta: string, texto: string) {
+    try {
+      await navigator.clipboard.writeText(texto)
+      avisar(`${etiqueta} copiado`)
+    } catch {
+      avisar('No se pudo copiar; selecciónalo y cópialo a mano', 'error')
+    }
+  }
+
   const textos = accion ? TEXTOS[accion.tipo] : null
 
   return (
@@ -165,6 +201,13 @@ export function DispositivosPage() {
           ]}
         />
       </div>
+      {conexion && (
+        <ConexionDispositivo
+          conexion={conexion}
+          onCopiar={(e, t) => void copiar(e, t)}
+          onCerrar={() => setConexion(null)}
+        />
+      )}
       {consulta.isError ? (
         <p role="alert">No se pudieron cargar los dispositivos GPS.</p>
       ) : (
@@ -174,6 +217,7 @@ export function DispositivosPage() {
             placa,
             onEditar: setEditando,
             onAsignar: setAsignando,
+            onConectar: (d) => conectar.mutate(d),
             onConfirmar: setAccion,
           })}
           filas={visibles}

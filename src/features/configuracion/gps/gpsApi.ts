@@ -1,4 +1,5 @@
 import { apiFetch } from '../../../shared/api/http'
+import { API_URL } from '../../../shared/api/config'
 import { listarTodas } from '../listarTodas'
 
 export const CLAVE_GPS = ['configuracion', 'gps'] as const
@@ -10,6 +11,7 @@ export interface Dispositivo {
   model: string
   vehicleId: string | null
   active: boolean
+  tieneToken: boolean
 }
 
 export interface DatosDispositivo {
@@ -34,3 +36,11 @@ export const asignarDispositivo = (id: string, vehicleId: string) =>
 
 export const liberarDispositivo = (id: string) =>
   apiFetch<void>(`/gps-devices/${id}/vehicle`, { method: 'DELETE' })
+
+/** Genera el token de ingesta; se devuelve una sola vez y regenerar invalida el anterior. */
+export const generarTokenDispositivo = (id: string) =>
+  apiFetch<{ token: string }>(`/gps-devices/${id}/token`, { method: 'POST' })
+
+/** URL del servidor para Traccar Client (protocolo OsmAnd). */
+export const urlTraccar = (token: string) =>
+  `${API_URL}/ingesta/osmand?token=${encodeURIComponent(token)}`
