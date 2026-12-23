@@ -1,5 +1,6 @@
 import 'leaflet/dist/leaflet.css'
-import { Circle, MapContainer, TileLayer, Tooltip, useMapEvents } from 'react-leaflet'
+import { Circle, MapContainer, Tooltip, useMapEvents } from 'react-leaflet'
+import { CapaBase } from '../../../shared/mapa/CapaBase'
 import { QUITO } from '../../../shared/geo'
 import type { PuntoDeEntrega } from './puntosApi'
 
@@ -21,10 +22,7 @@ function Selector({ onElegir }: { onElegir: (lat: number, lon: number) => void }
 export function MapaPuntos({ puntos, elegido, onElegir, alto = 420 }: Props) {
   return (
     <MapContainer center={QUITO} zoom={12} style={{ height: alto, width: '100%' }}>
-      <TileLayer
-        attribution="&copy; OpenStreetMap"
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <CapaBase />
       {puntos.map((p) => (
         <Circle key={p.id} center={[p.lat, p.lon]} radius={p.radiusM}>
           <Tooltip>{p.name}</Tooltip>
