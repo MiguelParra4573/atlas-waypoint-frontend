@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
+import { validarImei } from '../../../shared/validacion'
 import { SeccionContext } from '../seccionActual'
 import { DispositivosPage } from './DispositivosPage'
 
@@ -86,6 +87,25 @@ describe('DispositivosPage', () => {
     expect(JSON.parse(String(llamadas('POST')[0]![1]!.body))).toEqual({
       imei: IMEI_OK,
       model: 'X',
+    })
+  })
+
+  it('el tipo Celular genera un IMEI válido y precarga el modelo', async () => {
+    servidor()
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo dispositivo' }))
+    expect(screen.queryByRole('button', { name: 'Generar identificador' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/Tipo de dispositivo/), { target: { value: 'celular' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Generar identificador' }))
+
+    const imei = (screen.getByLabelText(/IMEI/) as HTMLInputElement).value
+    expect(validarImei(imei)).toBeNull()
+    expect(screen.getByLabelText(/Modelo/)).toHaveValue('Celular (Traccar Client)')
+    fireEvent.click(screen.getByRole('button', { name: 'Crear dispositivo' }))
+    await waitFor(() => expect(llamadas('POST')).toHaveLength(1))
+    expect(JSON.parse(String(llamadas('POST')[0]![1]!.body))).toEqual({
+      imei,
+      model: 'Celular (Traccar Client)',
     })
   })
 

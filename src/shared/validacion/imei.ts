@@ -20,3 +20,19 @@ export function validarImei(valor: string): string | null {
   }
   return suma % 10 === 0 ? null : mensaje
 }
+
+/** IMEI de 15 dígitos con dígito de control de Luhn, para celulares que no traen uno propio. */
+export function generarImei(aleatorio: () => number = Math.random): string {
+  let base = ''
+  for (let i = 0; i < 14; i++) base += Math.floor(aleatorio() * 10) % 10
+  let suma = 0
+  for (let i = 0; i < 14; i++) {
+    let digito = Number(base.charAt(13 - i))
+    if (i % 2 === 0) {
+      digito *= 2
+      if (digito > 9) digito -= 9
+    }
+    suma += digito
+  }
+  return base + ((10 - (suma % 10)) % 10)
+}
