@@ -41,11 +41,9 @@ function servidor(extra: (url: string, method: string) => Response | undefined =
   })
 }
 
-function montar() {
+function montar(cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={cliente}>
       <ToastProvider>
         <SeccionContext
           value={{ etiqueta: 'Roles y permisos', grupo: 'Acceso', permiso: 'GESTIONAR_USUARIOS' }}
@@ -129,6 +127,20 @@ describe('RolesPermisosPage', () => {
 
     expect(await screen.findByText('debe tener al menos una letra')).toBeInTheDocument()
     expect(screen.getByLabelText(/^Nombre/)).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('al guardar un rol da por viejo el perfil, que muestra su nombre como cargo', async () => {
+    servidor((url, method) =>
+      url === '/roles/BODEGA' && method === 'PUT' ? respuestaJson(ROLES[1]) : undefined,
+    )
+    const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    cliente.setQueryData(['perfil', '7'], { roleName: 'Antes' })
+    montar(cliente)
+
+    fireEvent.click(await screen.findByRole('button', { name: /BODEGA/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar rol' }))
+
+    await waitFor(() => expect(cliente.getQueryState(['perfil', '7'])?.isInvalidated).toBe(true))
   })
 
   it('crea un rol con permisos', async () => {

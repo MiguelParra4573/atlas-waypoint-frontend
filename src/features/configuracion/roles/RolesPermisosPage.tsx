@@ -16,6 +16,7 @@ import {
   type Permiso,
   type Rol,
 } from '../acceso/accesoApi'
+import { CLAVE_PERFIL } from '../../perfil/clavePerfil'
 import '../acceso/acceso.css'
 import {
   filtrarCodigo,
@@ -135,7 +136,12 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
     errores,
   )
   const sistema = rol !== null && esRolDeSistema(rol.code)
-  const refrescar = () => cliente.invalidateQueries({ queryKey: ['roles'] })
+  // El rol editado puede ser el propio: el menú de usuario muestra su nombre como cargo.
+  const refrescar = () =>
+    Promise.all([
+      cliente.invalidateQueries({ queryKey: ['roles'] }),
+      cliente.invalidateQueries({ queryKey: CLAVE_PERFIL }),
+    ])
 
   function alternar(permiso: string) {
     const nuevo = new Set(marcados)
