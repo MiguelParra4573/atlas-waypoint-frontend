@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import './primitivas.css'
+import { useDevolverFoco } from './useDevolverFoco'
 
 interface Props {
   abierto: boolean
@@ -29,6 +30,7 @@ export function ConfirmDialog({
   const idMensaje = useId()
   const cancelar = useRef<HTMLButtonElement>(null)
 
+  useDevolverFoco(abierto)
   useEffect(() => {
     if (abierto) cancelar.current?.focus()
   }, [abierto])

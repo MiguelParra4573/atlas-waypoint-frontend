@@ -62,4 +62,28 @@ describe('ConfirmDialog', () => {
 
     expect(screen.getByRole('button', { name: 'Procesando…' })).toBeDisabled()
   })
+
+  it('al cerrar devuelve el foco a lo que lo tenía', () => {
+    const vista = (abierto: boolean) => (
+      <>
+        <button type="button">Eliminar rol</button>
+        <ConfirmDialog
+          abierto={abierto}
+          titulo="T"
+          mensaje="M"
+          onConfirmar={vi.fn()}
+          onCancelar={vi.fn()}
+        />
+      </>
+    )
+    const { rerender } = render(vista(false))
+    const origen = screen.getByRole('button', { name: 'Eliminar rol' })
+    origen.focus()
+
+    rerender(vista(true))
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+    rerender(vista(false))
+
+    expect(origen).toHaveFocus()
+  })
 })
