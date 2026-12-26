@@ -4,9 +4,11 @@ import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input, Select } from '../../../shared/ui/Field'
+import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { Paginador } from '../../../shared/ui/Paginador'
 import {
+  filtrarKilos,
   leerNumero,
   useErroresEnLinea,
   validarCarga,
@@ -306,7 +308,7 @@ export function EntregasPage() {
           crear.mutate()
         }}
       >
-        <Field etiqueta="Tipo de origen">
+        <Field etiqueta="Tipo de origen" ancho="medio">
           {(p) => (
             <Select
               {...p}
@@ -354,7 +356,7 @@ export function EntregasPage() {
             </Select>
           )}
         </Field>
-        <Field etiqueta="Ventana">
+        <Field etiqueta="Ventana" ancho="medio">
           {(p) => (
             <Select
               {...p}
@@ -367,8 +369,13 @@ export function EntregasPage() {
           )}
         </Field>
         {form.tipoVentana === 'fechas' ? (
-          <>
-            <Field etiqueta="Inicio planificado" requerido error={val.error('plannedStart')}>
+          <div className="a-fila">
+            <Field
+              etiqueta="Inicio planificado"
+              requerido
+              ancho="medio"
+              error={val.error('plannedStart')}
+            >
               {(p) => (
                 <Input
                   {...p}
@@ -379,7 +386,12 @@ export function EntregasPage() {
                 />
               )}
             </Field>
-            <Field etiqueta="Fin planificado" requerido error={val.error('plannedEnd')}>
+            <Field
+              etiqueta="Fin planificado"
+              requerido
+              ancho="medio"
+              error={val.error('plannedEnd')}
+            >
               {(p) => (
                 <Input
                   {...p}
@@ -390,10 +402,15 @@ export function EntregasPage() {
                 />
               )}
             </Field>
-          </>
+          </div>
         ) : (
           <>
-            <Field etiqueta="Plantilla" requerido error={val.error('windowTemplateId')}>
+            <Field
+              etiqueta="Plantilla"
+              requerido
+              ancho="medio"
+              error={val.error('windowTemplateId')}
+            >
               {(p) => (
                 <Select
                   {...p}
@@ -410,7 +427,7 @@ export function EntregasPage() {
                 </Select>
               )}
             </Field>
-            <Field etiqueta="Fecha" requerido error={val.error('date')}>
+            <Field etiqueta="Fecha" requerido ancho="medio" error={val.error('date')}>
               {(p) => (
                 <Input
                   {...p}
@@ -423,13 +440,15 @@ export function EntregasPage() {
             </Field>
           </>
         )}
-        <Field etiqueta="Carga (kg)" requerido error={val.error('cargoKg')}>
+        <Field etiqueta="Carga (kg)" requerido ancho="corto" error={val.error('cargoKg')}>
           {(p) => (
-            <Input
+            <InputFiltrado
               {...p}
               inputMode="numeric"
               value={form.cargaKg}
-              onChange={(e) => cambiar('cargaKg', e.target.value)}
+              filtrar={filtrarKilos}
+              onValor={(valor) => cambiar('cargaKg', valor)}
+              placeholder="300"
               onBlur={() => val.tocar('cargoKg')}
             />
           )}
@@ -442,6 +461,7 @@ export function EntregasPage() {
         titulo="Asignar vehículo"
         textoGuardar="Asignar"
         guardando={asignar.isPending}
+        guardarDeshabilitado={vehiculoElegido === ''}
         error={erroresAsignar.general}
         onCerrar={() => setAAsignar(null)}
         onGuardar={() => {

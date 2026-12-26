@@ -4,6 +4,7 @@ import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Field, Input } from '../../../shared/ui/Field'
 import { FormModal } from '../../../shared/ui/FormModal'
 import {
+  LARGO_MAXIMO,
   useErroresEnLinea,
   validarHora,
   validarNombre,
@@ -64,38 +65,46 @@ export function PlantillaPanel({ plantilla, onCerrar, onGuardado }: Props) {
         guardar.mutate()
       }}
     >
-      <Field etiqueta="Nombre" requerido error={v.error('name')}>
+      <Field
+        etiqueta="Nombre"
+        requerido
+        error={v.error('name')}
+        contador={{ valor: nombre, maximo: LARGO_MAXIMO.nombre }}
+      >
         {(p) => (
           <Input
             {...p}
+            maxLength={LARGO_MAXIMO.nombre}
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             onBlur={() => v.tocar('name')}
           />
         )}
       </Field>
-      <Field etiqueta="Hora de inicio" requerido error={v.error('startTime')}>
-        {(p) => (
-          <Input
-            {...p}
-            type="time"
-            value={inicio}
-            onChange={(e) => setInicio(e.target.value)}
-            onBlur={() => v.tocar('startTime')}
-          />
-        )}
-      </Field>
-      <Field etiqueta="Hora de fin" requerido error={v.error('endTime')}>
-        {(p) => (
-          <Input
-            {...p}
-            type="time"
-            value={fin}
-            onChange={(e) => setFin(e.target.value)}
-            onBlur={() => v.tocar('endTime')}
-          />
-        )}
-      </Field>
+      <div className="a-fila">
+        <Field etiqueta="Hora de inicio" requerido ancho="medio" error={v.error('startTime')}>
+          {(p) => (
+            <Input
+              {...p}
+              type="time"
+              value={inicio}
+              onChange={(e) => setInicio(e.target.value)}
+              onBlur={() => v.tocar('startTime')}
+            />
+          )}
+        </Field>
+        <Field etiqueta="Hora de fin" requerido ancho="medio" error={v.error('endTime')}>
+          {(p) => (
+            <Input
+              {...p}
+              type="time"
+              value={fin}
+              onChange={(e) => setFin(e.target.value)}
+              onBlur={() => v.tocar('endTime')}
+            />
+          )}
+        </Field>
+      </div>
     </FormModal>
   )
 }

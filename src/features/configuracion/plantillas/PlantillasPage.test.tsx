@@ -125,4 +125,19 @@ describe('PlantillasPage', () => {
     await waitFor(() => expect(llamadas('PATCH')).toHaveLength(2))
     expect(JSON.parse(String(llamadas('PATCH')[1]![1]!.body))).toEqual({ active: true })
   })
+
+  it('el nombre respeta el máximo y debe llevar letras o números', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(respuestaJson({ items: [], page: 0, size: 200, total: 0 })),
+    )
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Nueva plantilla' }))
+    const nombre = screen.getByLabelText(/Nombre/)
+    expect(nombre).toHaveAttribute('maxlength', '120')
+    fireEvent.change(nombre, { target: { value: '---' } })
+    fireEvent.blur(nombre)
+
+    expect(screen.getByText('El nombre debe incluir alguna letra o número')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Crear plantilla' })).toBeDisabled()
+  })
 })

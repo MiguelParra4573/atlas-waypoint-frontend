@@ -270,4 +270,42 @@ describe('EntregasPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('El vehículo no está disponible')
   })
+
+  it('la carga ignora decimales, comas y lo que pasa de seis dígitos', async () => {
+    servidor((_u, metodo) => (metodo === 'POST' ? respuestaJson(ENTREGA, 201) : undefined))
+    pantalla()
+    await screen.findByText('Bodega Norte')
+    fireEvent.click(screen.getByRole('button', { name: 'Nueva entrega' }))
+    await screen.findAllByRole('option', { name: 'Cliente Sur' })
+    const carga = screen.getByLabelText(/Carga/)
+    fireEvent.change(carga, { target: { value: '12' } })
+    fireEvent.change(carga, { target: { value: '12,' } })
+    fireEvent.change(carga, { target: { value: '12,5' } })
+    fireEvent.change(carga, { target: { value: '1.5' } })
+    fireEvent.change(carga, { target: { value: '1234567' } })
+    expect(carga).toHaveValue('12')
+    fireEvent.change(screen.getByLabelText(/Origen/), { target: { value: 'p1' } })
+    fireEvent.change(screen.getByLabelText(/Destino/), { target: { value: 'p2' } })
+    fireEvent.change(screen.getByLabelText(/Inicio/), { target: { value: '2026-12-22T14:00' } })
+    fireEvent.change(screen.getByLabelText(/Fin/), { target: { value: '2026-12-22T16:00' } })
+    fireEvent.change(carga, { target: { value: '100001' } })
+    fireEvent.blur(carga)
+    expect(screen.getByRole('button', { name: 'Crear entrega' })).toBeDisabled()
+    fireEvent.change(carga, { target: { value: '100000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Crear entrega' }))
+
+    await waitFor(() => expect(llamadas('POST')).toHaveLength(1))
+    expect(JSON.parse(String(llamadas('POST')[0]![1]!.body))).toMatchObject({ cargoKg: 100000 })
+  })
+
+  it('no deja asignar sin elegir vehículo', async () => {
+    servidor(() => undefined)
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: /Asignar vehículo/ }))
+    await screen.findByRole('option', { name: 'PBA-1234 · Disponible' })
+
+    expect(screen.getByRole('button', { name: 'Asignar' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(/^Vehículo/), { target: { value: 'v1' } })
+    expect(screen.getByRole('button', { name: 'Asignar' })).toBeEnabled()
+  })
 })
