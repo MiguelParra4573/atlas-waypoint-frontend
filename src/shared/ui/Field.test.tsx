@@ -49,6 +49,36 @@ describe('Field', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('el ancho se marca en el campo y por defecto no añade nada', () => {
+    const { container } = render(
+      <>
+        <Field etiqueta="Placa" ancho="corto">
+          {(p) => <Input {...p} />}
+        </Field>
+        <Field etiqueta="Nombre">{(p) => <Input {...p} />}</Field>
+      </>,
+    )
+
+    const [placa, nombre] = container.querySelectorAll('.a-field')
+    expect(placa).toHaveClass('a-field--corto')
+    expect(nombre).toHaveAttribute('class', 'a-field')
+  })
+
+  it('el contador aparece al 80 % del máximo y no es una región viva', () => {
+    const campo = (valor: string) => (
+      <Field etiqueta="Modelo" contador={{ valor, maximo: 10 }}>
+        {(p) => <Input {...p} />}
+      </Field>
+    )
+    const { rerender } = render(campo('1234567'))
+    expect(screen.queryByText('7/10')).not.toBeInTheDocument()
+
+    rerender(campo('12345678'))
+
+    const contador = screen.getByText('8/10')
+    expect(contador.closest('[aria-live], [role="alert"], [role="status"]')).toBeNull()
+  })
+
   it('cada campo tiene su propio id', () => {
     render(
       <>

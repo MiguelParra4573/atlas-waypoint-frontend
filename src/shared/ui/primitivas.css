@@ -26,6 +26,56 @@
     5px 5px;
   background-repeat: no-repeat;
 }
+.a-field__contador {
+  align-self: flex-end;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* Anchos: se limita solo el control; etiqueta, ayuda y error usan toda la columna. */
+.a-field--corto .a-input,
+.a-field--medio .a-input {
+  align-self: flex-start;
+  justify-self: start;
+}
+.a-field--corto .a-input {
+  max-width: min(100%, calc(14ch + 26px));
+}
+.a-field--medio .a-input {
+  max-width: min(100%, calc(26ch + 26px));
+}
+/* Una lista se ajusta a su opción más larga, sin bajar del ancho medio. */
+.a-field--medio .a-select {
+  width: auto;
+  min-width: min(100%, calc(26ch + 26px));
+  max-width: 100%;
+}
+
+/* ── Campos en pareja ─────────────────────────────────────────── */
+/* Las filas compartidas alinean los controles aunque solo un campo tenga ayuda o error. */
+.a-fila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+}
+.a-fila > .a-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  align-content: start;
+}
+@media (max-width: 600px) {
+  .a-fila {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .a-fila > .a-field {
+    display: flex;
+  }
+}
+
 .a-btn--danger {
   background: var(--er-solid);
   color: #fff;
