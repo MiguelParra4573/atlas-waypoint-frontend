@@ -1,7 +1,7 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { logout } from '../auth/authService'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { Forbidden } from '../auth/RequirePermission'
 import { useSessionStore } from '../auth/sessionStore'
+import { MenuUsuario } from '../perfil/MenuUsuario'
 import { Marca } from '../../shared/ui/Marca'
 import { ToastProvider } from '../../shared/ui/Toast'
 import { SeccionContext } from './seccionActual'
@@ -11,7 +11,6 @@ import './configuracion.css'
 export function ConfigLayout() {
   const user = useSessionStore((s) => s.user)
   const { pathname } = useLocation()
-  const navigate = useNavigate()
   const grupos = gruposPermitidos(user?.permissions ?? [])
 
   if (grupos.length === 0) return <Forbidden />
@@ -20,11 +19,6 @@ export function ConfigLayout() {
     pathname.startsWith(`/configuracion/${s.ruta}`),
   )
   const grupoActual = grupos.find((g) => g.secciones.some((s) => s === actual))
-
-  async function cerrarSesion() {
-    await logout()
-    void navigate('/login', { replace: true })
-  }
 
   return (
     <ToastProvider>
@@ -37,19 +31,7 @@ export function ConfigLayout() {
             Volver a la operación
           </NavLink>
           <div className="cfg__usuario">
-            <span className="cfg__rol">{user?.role}</span>
-            <NavLink to="/cambiar-clave" className="cfg__volver">
-              Cambiar contraseña
-            </NavLink>
-            <button
-              type="button"
-              className="a-icon-btn cfg__salir"
-              aria-label="Cerrar sesión"
-              title="Cerrar sesión"
-              onClick={() => void cerrarSesion()}
-            >
-              <span className="i i-20 i-logout" aria-hidden="true" />
-            </button>
+            <MenuUsuario />
           </div>
         </header>
         <nav className="cfg__menu" aria-label="Configuración">

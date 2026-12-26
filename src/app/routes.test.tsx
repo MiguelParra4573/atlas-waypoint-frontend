@@ -90,10 +90,10 @@ describe('rutas protegidas', () => {
 
   it('cerrar sesión vuelve al login', async () => {
     iniciarSesion('VER_OPERACION')
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }))
     abrir('/flota')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    fireEvent.click(screen.getByRole('button', { name: /menú de usuario/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
 
     expect(await screen.findByLabelText('Correo')).toBeInTheDocument()
     expect(useSessionStore.getState().accessToken).toBeNull()

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../app/routes'
 import { useSessionStore } from '../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
+import { PERFIL } from '../perfil/testing'
 
 // Leaflet necesita un navegador de verdad; las pruebas de la pantalla de geocercas cubren el mapa.
 vi.mock('./geocercas/GeocercasMapa', () => ({ GeocercasMapa: () => null }))
@@ -42,8 +43,14 @@ describe('Configuración', () => {
     useSessionStore.getState().clear()
     // Las pantallas de flota cargan su lista al abrirse: aquí basta una página vacía.
     vi.stubGlobal('fetch', fetchMock)
-    fetchMock.mockImplementation(() =>
-      Promise.resolve(respuestaJson({ items: [], page: 0, size: 200, total: 0 })),
+    fetchMock.mockImplementation((entrada) =>
+      Promise.resolve(
+        respuestaJson(
+          String(entrada).endsWith('/auth/me')
+            ? PERFIL
+            : { items: [], page: 0, size: 200, total: 0 },
+        ),
+      ),
     )
   })
   afterEach(() => {
@@ -51,12 +58,12 @@ describe('Configuración', () => {
     vi.unstubAllGlobals()
   })
 
-  it('la cabecera lleva la marca, la etiqueta, el rol y el retorno a la operación', async () => {
+  it('la cabecera lleva la marca, la etiqueta, el cargo y el retorno a la operación', async () => {
     iniciarSesion(TODOS, 'ADMIN')
 
     await abrir('/configuracion/usuarios')
 
-    expect(screen.getByText('ADMIN')).toBeInTheDocument()
+    expect(await screen.findByText('Jefatura de bodega')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Volver a la operación/ })).toHaveAttribute(
       'href',
       '/flota',
@@ -171,9 +178,10 @@ describe('Configuración', () => {
   it('cerrar sesión vuelve al login', async () => {
     iniciarSesion(TODOS)
     await abrir('/configuracion/vehiculos')
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    fireEvent.click(screen.getByRole('button', { name: /menú de usuario/ }))
+    expect(screen.getByRole('menuitem', { name: 'Torre de control' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
 
     expect(await screen.findByLabelText('Correo')).toBeInTheDocument()
   })
