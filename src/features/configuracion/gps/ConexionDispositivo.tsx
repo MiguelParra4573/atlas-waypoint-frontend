@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { urlTraccar } from './gpsApi'
+import '../acceso/acceso.css'
 
 export interface Conexion {
   imei: string
