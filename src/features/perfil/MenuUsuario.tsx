@@ -76,6 +76,8 @@ export function MenuUsuario() {
   }
 
   function alTeclearBoton(e: KeyboardEvent) {
+    // Con el menú abierto y el foco de vuelta en el botón, Escape y Tab también lo cierran.
+    if (abierto && (e.key === 'Escape' || e.key === 'Tab')) return cerrar()
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     e.preventDefault()
     const destino = e.key === 'ArrowDown' ? 'primero' : 'ultimo'

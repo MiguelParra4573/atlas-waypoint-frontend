@@ -36,6 +36,11 @@
   border-bottom: 2px solid transparent;
 }
 
+.layout__nav a:focus-visible {
+  /* La navegación se desplaza en pantallas estrechas: un contorno por fuera quedaría recortado. */
+  outline-offset: -2px;
+}
+
 .layout__nav a:hover {
   background: var(--surface-2);
 }
@@ -76,7 +81,7 @@
   padding: 24px 32px 48px;
 }
 
-/* Pantallas estrechas: la marca y el estado del stream quedan en su icono (el texto sigue
+/* Pantallas estrechas: la marca y el estado normal del stream quedan en su icono (el texto sigue
    disponible para lectores de pantalla) y la navegación se desplaza si no cabe. */
 @media (max-width: 600px) {
   .layout__header {
@@ -87,6 +92,13 @@
   .layout__conexion {
     gap: 0;
     font-size: 0;
+  }
+  /* Un problema con el stream no se dice solo con color: conserva su texto. */
+  .layout__conexion.is-wa {
+    gap: 4px;
+    max-width: 96px;
+    font-size: 11px;
+    line-height: 1.2;
   }
   .layout__nav {
     flex: 1;

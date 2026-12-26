@@ -141,6 +141,17 @@ describe('MenuUsuario', () => {
     expect(item('Mi perfil')).toHaveFocus()
   })
 
+  it.each(['Escape', 'Tab'])('%s con el foco en el botón también cierra', async (key) => {
+    montar()
+    await conPerfil()
+    fireEvent.click(boton())
+    boton().focus()
+
+    tecla(key)
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
   it.each(['Escape', 'Tab'])('%s cierra y deja el foco en el botón', async (key) => {
     montar()
     await conPerfil()
