@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { erroresDeFormulario } from '../../shared/api/erroresDeFormulario'
-import { validarClaveNueva } from '../../shared/validacion'
+import { LARGO_MAXIMO, validarClaveNueva } from '../../shared/validacion'
 import { useErroresEnLinea } from '../../shared/validacion/useErroresEnLinea'
 import { Field, Input } from '../../shared/ui/Field'
 import { Marca } from '../../shared/ui/Marca'
@@ -86,6 +86,7 @@ export function CambiarClavePage() {
                 {...p}
                 type="password"
                 autoComplete="current-password"
+                maxLength={LARGO_MAXIMO.clave}
                 value={actual}
                 onChange={(e) => setActual(e.target.value)}
                 onBlur={() => errores.tocar('currentPassword')}
@@ -103,6 +104,7 @@ export function CambiarClavePage() {
                 {...p}
                 type="password"
                 autoComplete="new-password"
+                maxLength={LARGO_MAXIMO.clave}
                 value={nueva}
                 onChange={(e) => setNueva(e.target.value)}
                 onBlur={() => errores.tocar('newPassword')}
@@ -115,6 +117,7 @@ export function CambiarClavePage() {
                 {...p}
                 type="password"
                 autoComplete="new-password"
+                maxLength={LARGO_MAXIMO.clave}
                 value={confirmacion}
                 onChange={(e) => setConfirmacion(e.target.value)}
                 onBlur={() => errores.tocar('confirmacion')}

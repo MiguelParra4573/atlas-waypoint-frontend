@@ -110,4 +110,12 @@ describe('cambio de contraseña', () => {
     useSessionStore.getState().clear()
     expect(useSessionStore.getState().mustChangePassword).toBe(false)
   })
+
+  it('las tres contraseñas admiten hasta 72 caracteres', () => {
+    pantalla()
+
+    for (const etiqueta of [/Contraseña actual/, /Contraseña nueva/, /Confirmar contraseña/]) {
+      expect(screen.getByLabelText(etiqueta)).toHaveAttribute('maxlength', '72')
+    }
+  })
 })
