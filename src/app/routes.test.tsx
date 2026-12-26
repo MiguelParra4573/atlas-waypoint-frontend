@@ -1,10 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { configure, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../features/auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../features/auth/testing'
 import { routes } from './routes'
+
+// El primer `import()` de cada página transforma su código: con la máquina cargada tarda más de 1 s.
+configure({ asyncUtilTimeout: 5000 })
 
 function abrir(ruta: string) {
   render(
@@ -61,20 +64,20 @@ describe('rutas protegidas', () => {
   it.each([
     ['/flota', 'Torre de control'],
     ['/alertas', 'Alertas'],
-  ])('con VER_OPERACION muestra %s', (ruta, titulo) => {
+  ])('con VER_OPERACION muestra %s', async (ruta, titulo) => {
     iniciarSesion('VER_OPERACION')
 
     abrir(ruta)
 
-    expect(screen.getByRole('heading', { name: titulo })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: titulo })).toBeInTheDocument()
   })
 
-  it('la raíz lleva a la flota', () => {
+  it('la raíz lleva a la flota', async () => {
     iniciarSesion('VER_OPERACION')
 
     abrir('/')
 
-    expect(screen.getByRole('heading', { name: 'Torre de control' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Torre de control' })).toBeInTheDocument()
   })
 
   it('una ruta desconocida con sesión muestra no encontrada', () => {

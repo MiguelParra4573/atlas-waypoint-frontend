@@ -5,6 +5,7 @@ import { fechaHora } from '../../../shared/tiempo'
 import { Field, Input, Select } from '../../../shared/ui/Field'
 import { etiquetaSeveridad, etiquetaTipoAlerta } from '../../../shared/ui/etiquetas'
 import { useToast } from '../../../shared/ui/useToast'
+import '../geocercas/geocercas.css'
 import {
   useErroresEnLinea,
   validarLecturasDeExceso,

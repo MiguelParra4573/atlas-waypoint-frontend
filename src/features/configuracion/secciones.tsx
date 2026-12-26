@@ -2,19 +2,42 @@ import type { ReactElement } from 'react'
 import type { RouteObject } from 'react-router'
 import type { Permission } from '../auth/permissions'
 import { RequirePermission } from '../auth/RequirePermission'
-import { AuditoriaPage } from './auditoria/AuditoriaPage'
-import { CentrosPage } from './centros/CentrosPage'
-import { ReglasAlertaPage } from './alertas/ReglasAlertaPage'
-import { ConductoresPage } from './conductores/ConductoresPage'
-import { DispositivosPage } from './gps/DispositivosPage'
-import { EntregasPage } from './entregas/EntregasPage'
-import { GeocercasPage } from './geocercas/GeocercasPage'
-import { PlantillasPage } from './plantillas/PlantillasPage'
-import { PuntosDeEntregaPage } from './puntos-de-entrega/PuntosDeEntregaPage'
-import { RolesPermisosPage } from './roles/RolesPermisosPage'
-import { UsuariosPage } from './usuarios/UsuariosPage'
-import { TiposVehiculoPage } from './tipos/TiposVehiculoPage'
-import { VehiculosPage } from './vehiculos/VehiculosPage'
+import { diferida } from '../../shared/ui/diferida'
+
+// Cada pantalla baja en su propio bloque, y solo cuando su permiso deja mostrarla.
+const AuditoriaPage = diferida(() =>
+  import('./auditoria/AuditoriaPage').then((m) => m.AuditoriaPage),
+)
+const CentrosPage = diferida(() => import('./centros/CentrosPage').then((m) => m.CentrosPage))
+const ReglasAlertaPage = diferida(() =>
+  import('./alertas/ReglasAlertaPage').then((m) => m.ReglasAlertaPage),
+)
+const ConductoresPage = diferida(() =>
+  import('./conductores/ConductoresPage').then((m) => m.ConductoresPage),
+)
+const DispositivosPage = diferida(() =>
+  import('./gps/DispositivosPage').then((m) => m.DispositivosPage),
+)
+const EntregasPage = diferida(() => import('./entregas/EntregasPage').then((m) => m.EntregasPage))
+const GeocercasPage = diferida(() =>
+  import('./geocercas/GeocercasPage').then((m) => m.GeocercasPage),
+)
+const PlantillasPage = diferida(() =>
+  import('./plantillas/PlantillasPage').then((m) => m.PlantillasPage),
+)
+const PuntosDeEntregaPage = diferida(() =>
+  import('./puntos-de-entrega/PuntosDeEntregaPage').then((m) => m.PuntosDeEntregaPage),
+)
+const RolesPermisosPage = diferida(() =>
+  import('./roles/RolesPermisosPage').then((m) => m.RolesPermisosPage),
+)
+const UsuariosPage = diferida(() => import('./usuarios/UsuariosPage').then((m) => m.UsuariosPage))
+const TiposVehiculoPage = diferida(() =>
+  import('./tipos/TiposVehiculoPage').then((m) => m.TiposVehiculoPage),
+)
+const VehiculosPage = diferida(() =>
+  import('./vehiculos/VehiculosPage').then((m) => m.VehiculosPage),
+)
 
 export interface SeccionConfiguracion {
   /** Segmento de ruta bajo `/configuracion`; también es la clave del ítem del menú. */
