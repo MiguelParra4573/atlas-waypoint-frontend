@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Field, Input } from '../../../shared/ui/Field'
 import {
+  LARGO_MAXIMO,
   leerNumero,
   useErroresEnLinea,
-  validarTexto,
+  validarNombre,
   validarVelocidad,
   validarVertices,
 } from '../../../shared/validacion'
@@ -73,7 +74,7 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
 
   const v = useErroresEnLinea(
     {
-      name: validarTexto(nombre, 'El nombre', 100),
+      name: validarNombre(nombre, 'El nombre', LARGO_MAXIMO.geocerca),
       speedLimitKmh: limite.trim() === '' ? null : validarVelocidad(limite),
     },
     errores.campos,
@@ -102,7 +103,7 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
           <Input
             {...p}
             value={nombre}
-            maxLength={100}
+            maxLength={LARGO_MAXIMO.geocerca}
             onChange={(e) => setNombre(e.target.value)}
             onBlur={() => v.tocar('name')}
           />

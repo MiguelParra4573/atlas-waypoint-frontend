@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Input, Select } from '../../../shared/ui/Field'
 import { FilterChips } from '../../../shared/ui/FilterChips'
-import { useErroresEnLinea, validarCorreo, validarNombre } from '../../../shared/validacion'
+import { useErroresEnLinea, validarCorreo, validarNombrePersona } from '../../../shared/validacion'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { Paginador } from '../../../shared/ui/Paginador'
 import { useToast } from '../../../shared/ui/useToast'
@@ -78,7 +78,7 @@ export function UsuariosPage() {
   const codigosRol = (roles.data?.items ?? []).map((r) => r.code)
   const val = useErroresEnLinea(
     {
-      fullName: validarNombre(form.fullName, 'El nombre'),
+      fullName: validarNombrePersona(form.fullName),
       email: validarCorreo(form.email),
       role: form.role === '' ? 'Elige un rol' : null,
     },

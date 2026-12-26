@@ -5,7 +5,7 @@ import {
   normalizarCedula,
   useErroresEnLinea,
   validarCedula,
-  validarNombre,
+  validarNombrePersona,
 } from '../../../shared/validacion'
 import { FormModal } from '../../../shared/ui/FormModal'
 import type { Conductor } from './conductoresApi'
@@ -30,7 +30,7 @@ export function ConductorPanel({ conductor, onCerrar, onGuardado }: Props) {
 
   const v = useErroresEnLinea(
     {
-      fullName: validarNombre(nombre, 'El nombre'),
+      fullName: validarNombrePersona(nombre),
       document: documento.trim() === '' ? null : validarCedula(documento),
     },
     errores.campos,
