@@ -1,4 +1,4 @@
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { logout } from '../auth/authService'
 import { Forbidden } from '../auth/RequirePermission'
 import { useSessionStore } from '../auth/sessionStore'
@@ -7,13 +7,6 @@ import { ToastProvider } from '../../shared/ui/Toast'
 import { SeccionContext } from './seccionActual'
 import { gruposPermitidos, SECCIONES_CONFIGURACION } from './secciones'
 import './configuracion.css'
-
-/** Redirige `/configuracion` a la primera pantalla que el usuario puede abrir. */
-export function ConfiguracionInicio() {
-  const permisos = useSessionStore((s) => s.user?.permissions ?? [])
-  const primera = gruposPermitidos(permisos)[0]?.secciones[0]
-  return primera ? <Navigate to={primera.ruta} replace /> : <Forbidden />
-}
 
 export function ConfigLayout() {
   const user = useSessionStore((s) => s.user)

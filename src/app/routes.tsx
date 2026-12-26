@@ -1,15 +1,24 @@
 import { Navigate, type RouteObject } from 'react-router'
-import { AlertasPage } from '../features/alertas/AlertasPage'
 import { CambiarClavePage } from '../features/auth/CambiarClavePage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { RequirePermission } from '../features/auth/RequirePermission'
-import { ConfigLayout, ConfiguracionInicio } from '../features/configuracion/ConfigLayout'
+import { ConfiguracionInicio } from '../features/configuracion/ConfiguracionInicio'
 import { rutasConfiguracion } from '../features/configuracion/secciones'
-import { FlotaPage } from '../features/flota/FlotaPage'
-import { VehiculoPage } from '../features/vehiculo/VehiculoPage'
+import { diferida } from '../shared/ui/diferida'
 import { AppLayout } from './AppLayout'
 import { NoEncontrada } from './NoEncontrada'
+
+const FlotaPage = diferida(() => import('../features/flota/FlotaPage').then((m) => m.FlotaPage))
+const VehiculoPage = diferida(() =>
+  import('../features/vehiculo/VehiculoPage').then((m) => m.VehiculoPage),
+)
+const AlertasPage = diferida(() =>
+  import('../features/alertas/AlertasPage').then((m) => m.AlertasPage),
+)
+const ConfigLayout = diferida(() =>
+  import('../features/configuracion/ConfigLayout').then((m) => m.ConfigLayout),
+)
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
