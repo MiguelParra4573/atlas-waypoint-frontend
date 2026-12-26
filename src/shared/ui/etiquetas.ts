@@ -102,3 +102,15 @@ export const etiquetaEntidadAuditoria = mapa({
   'gps-devices': 'Dispositivos GPS',
   'vehicle-types': 'Tipos de vehículo',
 })
+
+/** Los mismos textos que muestra Roles y permisos, que los recibe de la base. */
+export const etiquetaPermiso = mapa({
+  VER_OPERACION: 'Ver mapa, flota y alertas',
+  GESTIONAR_ENTREGAS: 'Crear y asignar entregas',
+  RECONOCER_ALERTAS: 'Reconocer alertas',
+  GESTIONAR_FLOTA: 'Gestionar vehículos y conductores',
+  GESTIONAR_USUARIOS: 'Gestionar usuarios',
+  GESTIONAR_GEOCERCAS: 'Gestionar geocercas y puntos de entrega',
+  CONFIRMAR_ENTREGAS: 'Confirmar entregas',
+  GESTIONAR_ALERTAS: 'Gestionar las reglas de alerta',
+})

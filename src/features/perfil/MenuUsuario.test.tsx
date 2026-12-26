@@ -88,16 +88,16 @@ describe('MenuUsuario', () => {
     expect(screen.getByRole('menu')).toHaveAccessibleDescription(
       /Ana Núñez.*ana@atlas\.demo.*Jefatura de bodega/,
     )
-    expect(nombres()).toEqual(['Configuración', 'Cambiar contraseña', 'Cerrar sesión'])
+    expect(nombres()).toEqual(['Mi perfil', 'Configuración', 'Cambiar contraseña', 'Cerrar sesión'])
     expect(screen.getByRole('separator')).toBeInTheDocument()
-    expect(item('Configuración')).toHaveFocus()
+    expect(item('Mi perfil')).toHaveFocus()
 
     fireEvent.click(boton())
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
   it.each([
-    ['ArrowDown', 'Configuración'],
+    ['ArrowDown', 'Mi perfil'],
     ['ArrowUp', 'Cerrar sesión'],
   ])('la tecla %s en el botón abre con el foco en «%s»', async (key, esperado) => {
     montar()
@@ -114,14 +114,15 @@ describe('MenuUsuario', () => {
     fireEvent.click(boton())
 
     tecla('ArrowDown')
-    expect(item('Cambiar contraseña')).toHaveFocus()
-    tecla('ArrowDown')
-    tecla('ArrowDown')
     expect(item('Configuración')).toHaveFocus()
+    tecla('ArrowDown')
+    tecla('ArrowDown')
+    tecla('ArrowDown')
+    expect(item('Mi perfil')).toHaveFocus()
     tecla('ArrowUp')
     expect(item('Cerrar sesión')).toHaveFocus()
     tecla('Home')
-    expect(item('Configuración')).toHaveFocus()
+    expect(item('Mi perfil')).toHaveFocus()
     tecla('End')
     expect(item('Cerrar sesión')).toHaveFocus()
     tecla('a')
@@ -137,7 +138,7 @@ describe('MenuUsuario', () => {
     fireEvent.keyDown(boton(), { key: 'ArrowUp' })
     expect(item('Cerrar sesión')).toHaveFocus()
     fireEvent.keyDown(boton(), { key: 'ArrowDown' })
-    expect(item('Configuración')).toHaveFocus()
+    expect(item('Mi perfil')).toHaveFocus()
   })
 
   it.each(['Escape', 'Tab'])('%s cierra y deja el foco en el botón', async (key) => {
@@ -166,7 +167,8 @@ describe('MenuUsuario', () => {
     const router = montar()
     await conPerfil()
     fireEvent.click(boton())
-    tecla('ArrowDown')
+    tecla('End')
+    tecla('ArrowUp')
 
     tecla(' ')
 
@@ -191,7 +193,7 @@ describe('MenuUsuario', () => {
 
     fireEvent.click(boton())
 
-    expect(nombres()).toEqual(['Cambiar contraseña', 'Cerrar sesión'])
+    expect(nombres()).toEqual(['Mi perfil', 'Cambiar contraseña', 'Cerrar sesión'])
   })
 
   it('dentro de Configuración ofrece la Torre de control en su lugar', async () => {
@@ -199,7 +201,12 @@ describe('MenuUsuario', () => {
     await conPerfil()
     fireEvent.click(boton())
 
-    expect(nombres()).toEqual(['Torre de control', 'Cambiar contraseña', 'Cerrar sesión'])
+    expect(nombres()).toEqual([
+      'Mi perfil',
+      'Torre de control',
+      'Cambiar contraseña',
+      'Cerrar sesión',
+    ])
     fireEvent.click(item('Torre de control'))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/flota'))
@@ -225,7 +232,7 @@ describe('MenuUsuario', () => {
     fireEvent.click(boton())
 
     expect(await screen.findByText('No se pudieron cargar tus datos.')).toBeInTheDocument()
-    expect(nombres()).toEqual(['Configuración', 'Cambiar contraseña', 'Cerrar sesión'])
+    expect(nombres()).toEqual(['Mi perfil', 'Configuración', 'Cambiar contraseña', 'Cerrar sesión'])
     expect(boton()).toHaveAccessibleName('Mi cuenta, menú de usuario')
   })
 
@@ -255,5 +262,96 @@ describe('MenuUsuario', () => {
       'http://localhost:8080/auth/logout',
     )
     expect(useSessionStore.getState().accessToken).toBeNull()
+  })
+
+  describe('Mi perfil', () => {
+    async function abrirPerfil() {
+      fireEvent.click(boton())
+      fireEvent.click(item('Mi perfil'))
+      return within(screen.getByRole('dialog', { name: 'Mi perfil' }))
+    }
+
+    it('muestra los datos y lo que la sesión puede hacer, sin nada que guardar', async () => {
+      montar()
+      await conPerfil()
+
+      const ventana = await abrirPerfil()
+
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+      expect(screen.getByRole('dialog')).toHaveFocus()
+      expect(screen.getByRole('dialog').tagName).toBe('DIV')
+      expect(ventana.getByText('Ana Núñez')).toBeInTheDocument()
+      expect(ventana.getByText('AN')).toBeInTheDocument()
+      expect(ventana.getByText('ana@atlas.demo')).toBeInTheDocument()
+      expect(ventana.getAllByText('Jefatura de bodega')).toHaveLength(2)
+      expect(ventana.getByText('Coordina la bodega central')).toBeInTheDocument()
+      expect(ventana.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+        'Ver mapa, flota y alertas',
+        'Gestionar vehículos y conductores',
+      ])
+      expect(
+        ventana.getByText('El nombre y el cargo los cambia un administrador.'),
+      ).toBeInTheDocument()
+      expect(ventana.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
+      expect(ventana.queryByRole('textbox')).not.toBeInTheDocument()
+    })
+
+    it.each(['Cerrar', 'Entendido'])(
+      '«%s» la cierra y devuelve el foco al botón',
+      async (nombre) => {
+        montar()
+        await conPerfil()
+        const ventana = await abrirPerfil()
+
+        fireEvent.click(ventana.getByRole('button', { name: nombre }))
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+        expect(boton()).toHaveFocus()
+      },
+    )
+
+    it('Escape la cierra y devuelve el foco al botón', async () => {
+      montar()
+      await conPerfil()
+      await abrirPerfil()
+
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(boton()).toHaveFocus()
+    })
+
+    it('mientras carga lo dice, sin datos de relleno', async () => {
+      perfil = () => new Promise<Response>(() => {})
+      montar()
+
+      const ventana = await abrirPerfil()
+
+      expect(ventana.getByRole('status')).toHaveTextContent('Cargando tus datos…')
+      expect(ventana.queryByText('Correo')).not.toBeInTheDocument()
+    })
+
+    it('si falló la carga deja reintentar', async () => {
+      perfil = () => Promise.resolve(respuestaJson({ detail: 'caído' }, 500))
+      montar()
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+      const ventana = await abrirPerfil()
+      expect(await ventana.findByRole('alert')).toHaveTextContent('No se pudieron cargar')
+
+      perfil = () => Promise.resolve(respuestaJson(PERFIL))
+      fireEvent.click(ventana.getByRole('button', { name: 'Reintentar' }))
+
+      expect(await ventana.findByText('ana@atlas.demo')).toBeInTheDocument()
+    })
+
+    it('una sesión sin permisos lo dice', async () => {
+      iniciarSesion()
+      montar()
+      await conPerfil()
+
+      const ventana = await abrirPerfil()
+
+      expect(ventana.getByText('Tu sesión no tiene permisos asignados.')).toBeInTheDocument()
+    })
   })
 })

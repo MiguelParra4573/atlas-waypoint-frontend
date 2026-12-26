@@ -138,6 +138,41 @@
   border-top: 1px solid var(--border);
 }
 
+/* Ventana "Mi perfil" */
+.perfil__cab {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.perfil__identidad,
+.perfil__datos dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.perfil__fallo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.perfil__permisos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.perfil__permisos li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.perfil__permisos .i {
+  margin-top: 2px;
+  color: var(--ok-solid);
+}
+
 @media (max-width: 760px) {
   .menuusr__texto,
   .menuusr__flecha {
