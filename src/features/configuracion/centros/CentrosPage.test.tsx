@@ -165,4 +165,18 @@ describe('CentrosPage', () => {
     await waitFor(() => expect(llamadas('PATCH')).toHaveLength(2))
     expect(JSON.parse(String(llamadas('PATCH')[1]![1]!.body))).toEqual({ active: true })
   })
+
+  it('las coordenadas solo admiten números y el mapa las sigue llenando', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(lista()))
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo centro' }))
+    expect(screen.getByLabelText(/Nombre/)).toHaveAttribute('maxlength', '120')
+    expect(screen.getByLabelText(/Dirección/)).toHaveAttribute('maxlength', '200')
+    const lat = screen.getByLabelText(/Latitud/)
+    fireEvent.change(lat, { target: { value: 'norte' } })
+    expect(lat).toHaveValue('')
+    act(() => mapa.clic?.({ latlng: { lat: -0.3, lng: -78.5 } }))
+    expect(lat).toHaveValue('-0.300000')
+    expect(screen.getByLabelText(/Longitud/)).toHaveValue('-78.500000')
+  })
 })
