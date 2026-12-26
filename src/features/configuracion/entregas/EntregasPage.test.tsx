@@ -136,7 +136,7 @@ describe('EntregasPage', () => {
     fireEvent.blur(carga)
     fireEvent.blur(screen.getByLabelText(/Destino/))
     expect(screen.getByText('El fin debe ser posterior al inicio')).toBeInTheDocument()
-    expect(screen.getByText('La carga debe ser un número mayor que cero')).toBeInTheDocument()
+    expect(screen.getByText('La carga debe ser un entero entre 1 y 100000')).toBeInTheDocument()
     expect(screen.getByText('El destino debe ser distinto del origen')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Crear entrega' })).toBeDisabled()
   })

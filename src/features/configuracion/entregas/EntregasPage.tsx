@@ -7,6 +7,7 @@ import { Field, Input, Select } from '../../../shared/ui/Field'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { Paginador } from '../../../shared/ui/Paginador'
 import {
+  leerNumero,
   useErroresEnLinea,
   validarCarga,
   validarFechaIso,
@@ -202,7 +203,7 @@ export function EntregasPage() {
         ...(form.tipoVentana === 'fechas'
           ? { plannedStart: aInstante(form.inicio), plannedEnd: aInstante(form.fin) }
           : { windowTemplateId: form.plantilla || undefined, date: form.fecha || undefined }),
-        cargoKg: form.cargaKg.trim() === '' ? undefined : Number(form.cargaKg),
+        cargoKg: leerNumero(form.cargaKg) ?? undefined,
       }),
     onSuccess: async () => {
       await refrescar()

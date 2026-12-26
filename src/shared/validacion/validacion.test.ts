@@ -176,8 +176,12 @@ describe('rangos numéricos', () => {
     expect(validarCapacidad('-5')).not.toBeNull()
     expect(validarCapacidad('100001')).not.toBeNull()
   })
-  it('carga > 0', () => {
-    expect(validarCarga('0.5')).toBeNull()
+  it('carga entera 1..100000', () => {
+    expect(validarCarga('1')).toBeNull()
+    expect(validarCarga('100000')).toBeNull()
+    expect(validarCarga('100001')).not.toBeNull()
+    expect(validarCarga('0.5')).not.toBeNull()
+    expect(validarCarga('12,5')).not.toBeNull()
     expect(validarCarga('0')).not.toBeNull()
     expect(validarCarga('')).not.toBeNull()
     expect(validarCarga('mucha')).not.toBeNull()

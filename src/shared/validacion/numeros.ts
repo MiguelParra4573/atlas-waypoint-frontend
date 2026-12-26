@@ -21,9 +21,8 @@ export function validarCapacidad(valor: string): string | null {
   return enRango(valor, 'La capacidad', 1, 100000)
 }
 
-/** Carga de una entrega en kg: número mayor que cero. */
+/** Carga de una entrega en kg: entero 1..100000, como la capacidad del vehículo. */
 export function validarCarga(valor: string): string | null {
   if (valor.trim() === '') return 'La carga es obligatoria'
-  const n = leerNumero(valor)
-  return n !== null && n > 0 ? null : 'La carga debe ser un número mayor que cero'
+  return enRango(valor, 'La carga', 1, 100000)
 }
