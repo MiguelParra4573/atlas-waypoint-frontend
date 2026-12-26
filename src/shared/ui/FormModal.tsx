@@ -1,5 +1,29 @@
-import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  type FormEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
 import './primitivas.css'
+import { useDevolverFoco } from './useDevolverFoco'
+
+const ENFOCABLES = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]'
+
+/** Mantiene Tab y Shift+Tab dentro de la ventana, también cuando el foco está en ella misma. */
+function retenerFoco(e: KeyboardEvent, ventana: HTMLElement) {
+  const elementos = [...ventana.querySelectorAll<HTMLElement>(ENFOCABLES)].filter(
+    (el) => el.tabIndex >= 0 && !el.matches(':disabled'),
+  )
+  const actual = document.activeElement
+  const borde = e.shiftKey ? elementos[0] : elementos.at(-1)
+  if (actual !== ventana && actual !== borde) return
+  e.preventDefault()
+  const destino = e.shiftKey ? elementos.at(-1) : elementos[0]
+  destino?.focus()
+}
 
 interface Props {
   abierto: boolean
@@ -20,7 +44,10 @@ interface Props {
   children: ReactNode
 }
 
-/** Panel lateral derecho con un formulario: título, cuerpo con scroll y pie Cancelar/Guardar. */
+/**
+ * Ventana modal centrada con un formulario: título, cuerpo con scroll y pie Cancelar/Guardar.
+ * El clic fuera no la cierra, para no perder lo escrito.
+ */
 export function FormModal({
   abierto,
   titulo,
@@ -37,6 +64,7 @@ export function FormModal({
   const idTitulo = useId()
   const ventana = useRef<HTMLFormElement>(null)
 
+  useDevolverFoco(abierto)
   useEffect(() => {
     if (abierto) ventana.current?.focus()
   }, [abierto])
@@ -48,6 +76,14 @@ export function FormModal({
       e.stopPropagation()
       onCerrar()
     }
+    // El Tab de una confirmación anidada es suyo: no se toca.
+    const enConfirmacion = (e.target as Element).closest('[role="alertdialog"]')
+    if (e.key === 'Tab' && !enConfirmacion && ventana.current) retenerFoco(e, ventana.current)
+  }
+
+  /** Un clic en el velo no debe sacar el foco de la ventana (dejaría sin efecto Escape y Tab). */
+  function alPulsarVelo(e: MouseEvent) {
+    if (e.target === e.currentTarget) e.preventDefault()
   }
 
   function alEnviar(e: FormEvent) {
@@ -56,11 +92,11 @@ export function FormModal({
   }
 
   return (
-    <>
-      <div className="modal__velo" onClick={onCerrar} aria-hidden="true" />
+    <div className="modal__velo" onMouseDown={alPulsarVelo}>
       <form
         ref={ventana}
         role="dialog"
+        aria-modal="true"
         aria-labelledby={idTitulo}
         tabIndex={-1}
         className="modal"
@@ -75,7 +111,7 @@ export function FormModal({
               {titulo}
             </h2>
           </div>
-          <button type="button" className="a-icon-btn" aria-label="Cerrar panel" onClick={onCerrar}>
+          <button type="button" className="a-icon-btn" aria-label="Cerrar" onClick={onCerrar}>
             <span className="i i-20 i-x" aria-hidden="true" />
           </button>
         </header>
@@ -99,6 +135,6 @@ export function FormModal({
           </button>
         </footer>
       </form>
-    </>
+    </div>
   )
 }

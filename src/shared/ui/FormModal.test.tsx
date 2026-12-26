@@ -46,15 +46,77 @@ describe('FormModal', () => {
     expect(onGuardar).not.toHaveBeenCalled()
   })
 
-  it('Cancelar, la X, el velo y Escape cierran', () => {
+  it('Cancelar, la X y Escape cierran', () => {
     const { onCerrar } = montar()
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar panel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
     fireEvent.keyDown(screen.getByLabelText('Placa'), { key: 'Escape' })
-    fireEvent.click(document.querySelector('.modal__velo')!)
 
-    expect(onCerrar).toHaveBeenCalledTimes(4)
+    expect(onCerrar).toHaveBeenCalledTimes(3)
+  })
+
+  it('el clic en el velo no cierra ni saca el foco de la ventana', () => {
+    const { onCerrar } = montar()
+    const velo = document.querySelector('.modal__velo')!
+
+    const siguio = fireEvent.mouseDown(velo)
+    fireEvent.click(velo)
+
+    expect(siguio).toBe(false)
+    expect(onCerrar).not.toHaveBeenCalled()
+  })
+
+  it('es modal y Tab no sale de la ventana', () => {
+    montar()
+    const dialogo = screen.getByRole('dialog')
+    const primero = screen.getByRole('button', { name: 'Cerrar' })
+    const ultimo = screen.getByRole('button', { name: 'Guardar' })
+    expect(dialogo).toHaveAttribute('aria-modal', 'true')
+
+    fireEvent.keyDown(dialogo, { key: 'Tab' })
+    expect(primero).toHaveFocus()
+    fireEvent.keyDown(primero, { key: 'Tab', shiftKey: true })
+    expect(ultimo).toHaveFocus()
+    fireEvent.keyDown(ultimo, { key: 'Tab' })
+    expect(primero).toHaveFocus()
+    dialogo.focus()
+    fireEvent.keyDown(dialogo, { key: 'Tab', shiftKey: true })
+    expect(ultimo).toHaveFocus()
+  })
+
+  it('el ciclo de Tab ignora los botones deshabilitados', () => {
+    montar({ guardarDeshabilitado: true })
+    const cancelar = screen.getByRole('button', { name: 'Cancelar' })
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Tab', shiftKey: true })
+
+    expect(cancelar).toHaveFocus()
+  })
+
+  it.each([
+    ['devuelve el foco al botón que la abrió', false, true],
+    ['no devuelve el foco a un botón que quedó deshabilitado', true, false],
+  ])('al cerrar %s', (_, deshabilitado, vuelve) => {
+    const vista = (abierto: boolean) => (
+      <>
+        <button type="button" disabled={!abierto && deshabilitado}>
+          Nuevo
+        </button>
+        <FormModal abierto={abierto} titulo="T" onCerrar={vi.fn()} onGuardar={vi.fn()}>
+          <input aria-label="Placa" />
+        </FormModal>
+      </>
+    )
+    const { rerender } = render(vista(false))
+    const origen = screen.getByRole('button', { name: 'Nuevo' })
+    origen.focus()
+
+    rerender(vista(true))
+    expect(screen.getByRole('dialog')).toHaveFocus()
+    rerender(vista(false))
+
+    expect(document.activeElement === origen).toBe(vuelve)
   })
 
   it('muestra el error general', () => {
