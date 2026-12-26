@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
+import { Field } from '../../../shared/ui/Field'
+import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { useToast } from '../../../shared/ui/useToast'
 import {
@@ -16,7 +18,13 @@ import {
   type Rol,
 } from '../acceso/accesoApi'
 import '../acceso/acceso.css'
-import { useErroresEnLinea, validarCodigoRol, validarNombre } from '../../../shared/validacion'
+import {
+  filtrarCodigo,
+  LARGO_MAXIMO,
+  useErroresEnLinea,
+  validarCodigoRol,
+  validarNombre,
+} from '../../../shared/validacion'
 import { CampoTexto } from '../acceso/campos'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 
@@ -119,6 +127,7 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
     {
       code: rol ? null : validarCodigoRol(code),
       description: validarNombre(descripcion, 'La descripción'),
+      permissions: marcados.size === 0 ? 'Elige al menos un permiso para guardar' : null,
     },
     errores,
   )
@@ -184,7 +193,14 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
         seccion="Acceso · Roles y permisos"
         titulo={rol ? `Editar ${nombreRol(rol.code)}` : 'Nuevo rol'}
         textoGuardar="Guardar rol"
-        nota={`${marcados.size} permisos activos`}
+        nota={
+          // El motivo del bloqueo va junto al botón apagado, sin desplazar la lista de permisos.
+          <span role="status">
+            {marcados.size === 0
+              ? 'Elige al menos un permiso para guardar'
+              : `${marcados.size} permisos activos`}
+          </span>
+        }
         acciones={
           rol && (
             <button
@@ -204,21 +220,32 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
         onCerrar={alCerrar}
         onGuardar={() => void guardar()}
       >
-        <CampoTexto
+        <Field
           etiqueta="Código del rol"
+          requerido
+          ancho="medio"
           error={val.error('code')}
           ayuda="Mayúsculas, números y _"
-          value={code}
-          maxLength={20}
-          readOnly={rol !== null}
-          onBlur={() => val.tocar('code')}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-        />
+        >
+          {(p) => (
+            <InputFiltrado
+              {...p}
+              value={code}
+              filtrar={filtrarCodigo}
+              onValor={setCode}
+              readOnly={rol !== null}
+              placeholder="JEFE_BODEGA"
+              autoComplete="off"
+              onBlur={() => val.tocar('code')}
+            />
+          )}
+        </Field>
         <CampoTexto
           etiqueta="Descripción"
           error={val.error('description')}
           value={descripcion}
-          maxLength={120}
+          maxLength={LARGO_MAXIMO.nombre}
+          contador={{ valor: descripcion, maximo: LARGO_MAXIMO.nombre }}
           onBlur={() => val.tocar('description')}
           onChange={(e) => setDescripcion(e.target.value)}
         />

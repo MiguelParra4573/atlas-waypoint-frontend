@@ -4,9 +4,17 @@ import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { esApiError } from '../../../shared/api/problem'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
-import { Input, Select } from '../../../shared/ui/Field'
+import { Field, Input, Select } from '../../../shared/ui/Field'
+import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import { FilterChips } from '../../../shared/ui/FilterChips'
-import { useErroresEnLinea, validarCorreo, validarNombrePersona } from '../../../shared/validacion'
+import {
+  filtrarCorreo,
+  filtrarNombrePersona,
+  LARGO_MAXIMO,
+  useErroresEnLinea,
+  validarCorreo,
+  validarNombrePersona,
+} from '../../../shared/validacion'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { Paginador } from '../../../shared/ui/Paginador'
 import { useToast } from '../../../shared/ui/useToast'
@@ -25,7 +33,7 @@ import {
   type UsuarioConTemporal,
 } from '../acceso/accesoApi'
 import '../acceso/acceso.css'
-import { CampoSelect, CampoTexto } from '../acceso/campos'
+import { CampoSelect } from '../acceso/campos'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 
 type Filtro = 'todos' | 'activos' | 'inactivos'
@@ -275,23 +283,48 @@ export function UsuariosPage() {
         onCerrar={() => setPanel(false)}
         onGuardar={() => void crear()}
       >
-        <CampoTexto
+        <Field
           etiqueta="Nombre completo"
+          requerido
           error={val.error('fullName')}
-          value={form.fullName}
-          onBlur={() => val.tocar('fullName')}
-          onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-        />
-        <CampoTexto
+          contador={{ valor: form.fullName, maximo: LARGO_MAXIMO.nombre }}
+        >
+          {(p) => (
+            <InputFiltrado
+              {...p}
+              value={form.fullName}
+              filtrar={filtrarNombrePersona}
+              onValor={(fullName) => setForm((f) => ({ ...f, fullName }))}
+              respetarComposicion
+              maxLength={LARGO_MAXIMO.nombre}
+              autoComplete="off"
+              onBlur={() => val.tocar('fullName')}
+            />
+          )}
+        </Field>
+        <Field
           etiqueta="Correo"
-          type="email"
+          requerido
           error={val.error('email')}
-          value={form.email}
-          onBlur={() => val.tocar('email')}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-        />
+          contador={{ valor: form.email, maximo: LARGO_MAXIMO.correo }}
+        >
+          {(p) => (
+            <InputFiltrado
+              {...p}
+              type="email"
+              value={form.email}
+              filtrar={filtrarCorreo}
+              onValor={(email) => setForm((f) => ({ ...f, email }))}
+              maxLength={LARGO_MAXIMO.correo}
+              placeholder="nombre@dominio.com"
+              autoComplete="off"
+              onBlur={() => val.tocar('email')}
+            />
+          )}
+        </Field>
         <CampoSelect
           etiqueta="Rol"
+          ancho="medio"
           error={val.error('role')}
           value={form.role}
           onBlur={() => val.tocar('role')}
