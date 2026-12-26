@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
+import { FormModal } from '../../../shared/ui/FormModal'
 import { useToast } from '../../../shared/ui/useToast'
 import {
   borrarRol,
@@ -19,7 +20,7 @@ import { useErroresEnLinea, validarCodigoRol, validarNombre } from '../../../sha
 import { CampoTexto } from '../acceso/campos'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 
-/** Selección actual: un rol existente (por código) o el borrador de uno nuevo. */
+/** Ventana abierta: un rol existente (por código) o el borrador de uno nuevo. */
 type Seleccion = { tipo: 'rol'; code: string } | { tipo: 'nuevo' } | null
 
 const GRUPOS: Record<string, string> = {
@@ -64,37 +65,33 @@ export function RolesPermisosPage() {
           No se pudieron cargar los roles.
         </p>
       )}
-      <div className="acc__roles">
-        <div className="acc__tarjetas" role="group" aria-label="Roles">
-          {lista.map((r) => (
-            <button
-              key={r.code}
-              type="button"
-              className="acc__tarjeta"
-              aria-pressed={seleccion?.tipo === 'rol' && seleccion.code === r.code}
-              onClick={() => setSeleccion({ tipo: 'rol', code: r.code })}
-            >
-              <span className="acc__tarjeta-cab">
-                <strong>{nombreRol(r.code)}</strong>
-                <span className="a-badge is-ne">
-                  {esRolDeSistema(r.code) ? 'Sistema' : 'Personalizado'}
-                </span>
+      <div className="acc__tarjetas" role="group" aria-label="Roles">
+        {lista.map((r) => (
+          <button
+            key={r.code}
+            type="button"
+            className="acc__tarjeta"
+            aria-haspopup="dialog"
+            onClick={() => setSeleccion({ tipo: 'rol', code: r.code })}
+          >
+            <span className="acc__tarjeta-cab">
+              <strong>{nombreRol(r.code)}</strong>
+              <span className="a-badge is-ne">
+                {esRolDeSistema(r.code) ? 'Sistema' : 'Personalizado'}
               </span>
-              <span className="acc__sub">{r.description}</span>
-            </button>
-          ))}
-        </div>
-        {seleccion === null ? (
-          <p className="muted">Selecciona un rol para ver sus permisos, o crea uno nuevo.</p>
-        ) : (
-          <Editor
-            key={seleccion.tipo === 'rol' ? seleccion.code : 'nuevo'}
-            rol={actual}
-            catalogo={permisos.data ?? []}
-            alTerminar={(code) => setSeleccion(code ? { tipo: 'rol', code } : null)}
-          />
-        )}
+            </span>
+            <span className="acc__sub">{r.description}</span>
+          </button>
+        ))}
       </div>
+      {(seleccion?.tipo === 'nuevo' || actual) && (
+        <Editor
+          key={actual?.code ?? 'nuevo'}
+          rol={actual}
+          catalogo={permisos.data ?? []}
+          alCerrar={() => setSeleccion(null)}
+        />
+      )}
     </PaginaConfiguracion>
   )
 }
@@ -103,11 +100,10 @@ interface EditorProps {
   /** `null` = rol nuevo. */
   rol: Rol | null
   catalogo: Permiso[]
-  /** Código del rol que queda seleccionado, o `null` si se borró o canceló. */
-  alTerminar: (code: string | null) => void
+  alCerrar: () => void
 }
 
-function Editor({ rol, catalogo, alTerminar }: EditorProps) {
+function Editor({ rol, catalogo, alCerrar }: EditorProps) {
   const { avisar } = useToast()
   const cliente = useQueryClient()
   const [code, setCode] = useState(rol?.code ?? '')
@@ -144,7 +140,7 @@ function Editor({ rol, catalogo, alTerminar }: EditorProps) {
       if (rol) {
         await editarRol(rol.code, { description: descripcion.trim(), permissions })
         avisar(`Rol ${nombreRol(rol.code)} guardado`)
-        alTerminar(rol.code)
+        alCerrar()
       } else {
         const creado = await crearRol({
           code: code.trim(),
@@ -152,7 +148,7 @@ function Editor({ rol, catalogo, alTerminar }: EditorProps) {
           permissions,
         })
         avisar(`Rol ${creado.code} creado`)
-        alTerminar(creado.code)
+        alCerrar()
       }
       await refrescar()
     } catch (e) {
@@ -170,7 +166,7 @@ function Editor({ rol, catalogo, alTerminar }: EditorProps) {
     try {
       await borrarRol(rol.code)
       avisar(`Rol ${rol.code} eliminado`)
-      alTerminar(null)
+      alCerrar()
       await refrescar()
     } catch (e) {
       const r = erroresDeFormulario(e)
@@ -182,78 +178,74 @@ function Editor({ rol, catalogo, alTerminar }: EditorProps) {
   }
 
   return (
-    <form
-      className="a-card acc__editor"
-      aria-label={rol ? `Rol ${rol.code}` : 'Nuevo rol'}
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (!guardando && !val.invalido) void guardar()
-      }}
-    >
-      <CampoTexto
-        etiqueta="Código del rol"
-        error={val.error('code')}
-        ayuda="Mayúsculas, números y _"
-        value={code}
-        maxLength={20}
-        readOnly={rol !== null}
-        onBlur={() => val.tocar('code')}
-        onChange={(e) => setCode(e.target.value.toUpperCase())}
-      />
-      <CampoTexto
-        etiqueta="Descripción"
-        error={val.error('description')}
-        value={descripcion}
-        maxLength={120}
-        onBlur={() => val.tocar('description')}
-        onChange={(e) => setDescripcion(e.target.value)}
-      />
-      {errores.permissions && (
-        <p role="alert" className="acc__error">
-          {errores.permissions}
-        </p>
-      )}
-      {agrupar(catalogo).map(([grupo, items]) => (
-        <fieldset key={grupo} className="acc__grupo">
-          <legend>{grupo}</legend>
-          {items.map((p) => (
-            <label key={p.code} className="acc__permiso">
-              <input
-                type="checkbox"
-                checked={marcados.has(p.code)}
-                onChange={() => alternar(p.code)}
-              />
-              <span>
-                {p.description}
-                <span className="acc__sub">{p.code}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      ))}
-      {error && (
-        <p role="alert" className="acc__error">
-          {error}
-        </p>
-      )}
-      <div className="acc__editor-pie">
-        <span className="acc__nota">{marcados.size} permisos activos</span>
-        {rol && (
-          <button
-            type="button"
-            className="a-btn a-btn--danger"
-            disabled={sistema}
-            title={sistema ? 'Los roles de sistema no se eliminan' : undefined}
-            onClick={() => setConfirmarBorrado(true)}
-          >
-            Eliminar rol
-          </button>
+    <>
+      <FormModal
+        abierto
+        seccion="Acceso · Roles y permisos"
+        titulo={rol ? `Editar ${nombreRol(rol.code)}` : 'Nuevo rol'}
+        textoGuardar="Guardar rol"
+        nota={`${marcados.size} permisos activos`}
+        acciones={
+          rol && (
+            <button
+              type="button"
+              className="a-btn a-btn--danger"
+              disabled={sistema}
+              title={sistema ? 'Los roles de sistema no se eliminan' : undefined}
+              onClick={() => setConfirmarBorrado(true)}
+            >
+              Eliminar rol
+            </button>
+          )
+        }
+        guardando={guardando}
+        guardarDeshabilitado={val.invalido}
+        error={error}
+        onCerrar={alCerrar}
+        onGuardar={() => void guardar()}
+      >
+        <CampoTexto
+          etiqueta="Código del rol"
+          error={val.error('code')}
+          ayuda="Mayúsculas, números y _"
+          value={code}
+          maxLength={20}
+          readOnly={rol !== null}
+          onBlur={() => val.tocar('code')}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+        />
+        <CampoTexto
+          etiqueta="Descripción"
+          error={val.error('description')}
+          value={descripcion}
+          maxLength={120}
+          onBlur={() => val.tocar('description')}
+          onChange={(e) => setDescripcion(e.target.value)}
+        />
+        {errores.permissions && (
+          <p role="alert" className="acc__error">
+            {errores.permissions}
+          </p>
         )}
-        <button type="submit" className="a-btn a-btn--primary" disabled={guardando || val.invalido}>
-          {guardando ? 'Guardando…' : 'Guardar rol'}
-        </button>
-      </div>
+        {agrupar(catalogo).map(([grupo, items]) => (
+          <fieldset key={grupo} className="acc__grupo">
+            <legend>{grupo}</legend>
+            {items.map((p) => (
+              <label key={p.code} className="acc__permiso">
+                <input
+                  type="checkbox"
+                  checked={marcados.has(p.code)}
+                  onChange={() => alternar(p.code)}
+                />
+                <span>
+                  {p.description}
+                  <span className="acc__sub">{p.code}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        ))}
+      </FormModal>
       <ConfirmDialog
         abierto={confirmarBorrado}
         titulo="Eliminar rol"
@@ -264,6 +256,6 @@ function Editor({ rol, catalogo, alTerminar }: EditorProps) {
         onConfirmar={() => void borrar()}
         onCancelar={() => setConfirmarBorrado(false)}
       />
-    </form>
+    </>
   )
 }

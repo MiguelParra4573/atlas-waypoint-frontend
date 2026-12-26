@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Field, Input } from '../../../shared/ui/Field'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { FormModal } from '../../../shared/ui/FormModal'
 import {
   useErroresEnLinea,
   validarHora,
@@ -50,7 +50,7 @@ export function PlantillaPanel({ plantilla, onCerrar, onGuardado }: Props) {
   })
 
   return (
-    <SidePanel
+    <FormModal
       abierto
       seccion="Operación · Plantillas de ventana"
       titulo={plantilla ? 'Editar plantilla' : 'Nueva plantilla de ventana'}
@@ -96,6 +96,6 @@ export function PlantillaPanel({ plantilla, onCerrar, onGuardado }: Props) {
           />
         )}
       </Field>
-    </SidePanel>
+    </FormModal>
   )
 }

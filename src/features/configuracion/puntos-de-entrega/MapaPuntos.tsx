@@ -21,7 +21,12 @@ function Selector({ onElegir }: { onElegir: (lat: number, lon: number) => void }
 /** Mapa de Quito con un círculo por punto, con su radio real en metros. */
 export function MapaPuntos({ puntos, elegido, onElegir, alto = 420 }: Props) {
   return (
-    <MapContainer center={QUITO} zoom={12} style={{ height: alto, width: '100%' }}>
+    // Leaflet usa capas de hasta 1000: sin aislarlas, el mapa taparía las ventanas.
+    <MapContainer
+      center={QUITO}
+      zoom={12}
+      style={{ height: alto, width: '100%', isolation: 'isolate' }}
+    >
       <CapaBase />
       {puntos.map((p) => (
         <Circle key={p.id} center={[p.lat, p.lon]} radius={p.radiusM}>

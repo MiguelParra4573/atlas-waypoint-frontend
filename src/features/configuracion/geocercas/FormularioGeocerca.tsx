@@ -9,7 +9,7 @@ import {
   validarVelocidad,
   validarVertices,
 } from '../../../shared/validacion'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { FormModal } from '../../../shared/ui/FormModal'
 import { useToast } from '../../../shared/ui/useToast'
 import type { Vertice } from './editorPoligono'
 import { crearGeocerca, editarGeocerca, type Geocerca } from './geocercasApi'
@@ -86,7 +86,7 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
   }
 
   return (
-    <SidePanel
+    <FormModal
       abierto
       seccion="Zonas · Geocercas"
       titulo={editada ? `Editar ${editada.name}` : 'Nueva geocerca'}
@@ -132,6 +132,6 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
         <input type="checkbox" checked={global} onChange={(e) => setGlobal(e.target.checked)} />
         Aplica a toda la flota
       </label>
-    </SidePanel>
+    </FormModal>
   )
 }

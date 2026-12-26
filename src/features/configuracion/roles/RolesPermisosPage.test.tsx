@@ -62,6 +62,7 @@ describe('RolesPermisosPage', () => {
     montar()
 
     fireEvent.click(await screen.findByRole('button', { name: /Administrador/ }))
+    expect(screen.getByRole('dialog', { name: 'Editar Administrador' })).toBeInTheDocument()
     expect(screen.getByText('Sistema')).toBeInTheDocument()
     expect(screen.getByText('Personalizado')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Eliminar rol' })).toBeDisabled()
@@ -99,6 +100,67 @@ describe('RolesPermisosPage', () => {
         permissions: ['GESTIONAR_FLOTA', 'VER_OPERACION'],
       }),
     )
+    expect(await screen.findByText('Rol NUEVO creado')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('edita un rol en la ventana y al guardar la cierra', async () => {
+    servidor((url, method) =>
+      url === '/roles/BODEGA' && method === 'PUT' ? respuestaJson(ROLES[1]) : undefined,
+    )
+    montar()
+
+    fireEvent.click(await screen.findByRole('button', { name: /BODEGA/ }))
+    const ventana = screen.getByRole('dialog', { name: /Editar/ })
+    fireEvent.change(within(ventana).getByLabelText(/Descripción/), {
+      target: { value: 'Jefa de bodega' },
+    })
+    fireEvent.click(within(ventana).getByRole('button', { name: 'Guardar rol' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(llamadas.find((l) => l.method === 'PUT')?.body).toEqual({
+      description: 'Jefa de bodega',
+      permissions: ['VER_OPERACION'],
+    })
+    expect(screen.getByText(/guardado/)).toBeInTheDocument()
+  })
+
+  it('elimina un rol tras confirmar y cierra la ventana', async () => {
+    servidor((url, method) =>
+      url === '/roles/BODEGA' && method === 'DELETE'
+        ? new Response(null, { status: 204 })
+        : undefined,
+    )
+    montar()
+
+    fireEvent.click(await screen.findByRole('button', { name: /BODEGA/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar rol' }))
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Eliminar' }),
+    )
+
+    expect(await screen.findByText('Rol BODEGA eliminado')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('Cancelar y Escape cierran la ventana sin guardar; Escape en la confirmación no', async () => {
+    servidor()
+    montar()
+
+    fireEvent.click(await screen.findByRole('button', { name: /BODEGA/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar rol' }))
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' })
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo rol' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(llamadas.filter((l) => l.method !== 'GET')).toHaveLength(0)
   })
 
   it('código de rol inválido: error en línea y Guardar rol deshabilitado', async () => {
@@ -129,6 +191,7 @@ describe('RolesPermisosPage', () => {
     )
 
     expect(await screen.findByText('El rol BODEGA tiene usuarios asignados')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 })

@@ -13,7 +13,7 @@ import {
   validarNombre,
   validarRadio,
 } from '../../../shared/validacion'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { FormModal } from '../../../shared/ui/FormModal'
 import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { MapaPuntos } from './MapaPuntos'
@@ -239,7 +239,7 @@ export function PuntosDeEntregaPage() {
         <MapaPuntos puntos={puntos.filter((p) => p.active)} />
       </div>
 
-      <SidePanel
+      <FormModal
         abierto={panel}
         seccion="Zonas · Puntos de entrega"
         titulo="Nuevo punto de entrega"
@@ -300,7 +300,7 @@ export function PuntosDeEntregaPage() {
             />
           )}
         </Field>
-      </SidePanel>
+      </FormModal>
 
       <ConfirmDialog
         abierto={aDesactivar !== null}

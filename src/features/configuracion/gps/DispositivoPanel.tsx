@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { esApiError } from '../../../shared/api/problem'
 import { Field, Input, Select } from '../../../shared/ui/Field'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { FormModal } from '../../../shared/ui/FormModal'
 import {
   generarImei,
   normalizarImei,
@@ -58,7 +58,7 @@ export function DispositivoPanel({ dispositivo, onCerrar, onGuardado }: Props) {
   })
 
   return (
-    <SidePanel
+    <FormModal
       abierto
       seccion="Flota · Dispositivos GPS"
       titulo={dispositivo ? `Editar ${dispositivo.imei}` : 'Nuevo dispositivo GPS'}
@@ -128,6 +128,6 @@ export function DispositivoPanel({ dispositivo, onCerrar, onGuardado }: Props) {
           />
         )}
       </Field>
-    </SidePanel>
+    </FormModal>
   )
 }

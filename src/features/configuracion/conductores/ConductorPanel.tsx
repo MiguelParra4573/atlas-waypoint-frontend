@@ -7,7 +7,7 @@ import {
   validarCedula,
   validarNombre,
 } from '../../../shared/validacion'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { FormModal } from '../../../shared/ui/FormModal'
 import type { Conductor } from './conductoresApi'
 import { useCrearConductor, useEditarConductor } from './conductoresQueries'
 
@@ -55,7 +55,7 @@ export function ConductorPanel({ conductor, onCerrar, onGuardado }: Props) {
   }
 
   return (
-    <SidePanel
+    <FormModal
       abierto
       seccion="Flota · Conductores"
       titulo={conductor ? `Editar ${conductor.fullName}` : 'Nuevo conductor'}
@@ -86,6 +86,6 @@ export function ConductorPanel({ conductor, onCerrar, onGuardado }: Props) {
           />
         )}
       </Field>
-    </SidePanel>
+    </FormModal>
   )
 }

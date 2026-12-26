@@ -240,6 +240,22 @@ describe('GeocercasPage', () => {
     expect(screen.getByRole('button', { name: 'Nueva geocerca' })).toBeEnabled()
   })
 
+  it('cancelar la ventana de datos vuelve al dibujo sin perder los vértices', async () => {
+    abrir()
+    await screen.findByRole('row', { name: /Zona Oriente/ })
+
+    dibujarTriangulo()
+    clic('Guardar geocerca')
+    const ventana = screen.getByRole('dialog', { name: 'Nueva geocerca' })
+    fireEvent.click(within(ventana).getByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('3 vértices')).toBeInTheDocument()
+    expect(screen.getByText('cerrado')).toBeInTheDocument()
+    expect(screen.getByRole('toolbar', { name: 'Editor de polígono' })).toBeInTheDocument()
+    expect(llamadas('POST', '/geofences')).toHaveLength(0)
+  })
+
   it('edita una geocerca existente: carga sus vértices y envía nombre, polígono, límite y alcance', async () => {
     simular(
       (url, init) =>
@@ -318,7 +334,7 @@ describe('GeocercasPage', () => {
     expect(await screen.findByText('Ya existe esa geocerca')).toBeInTheDocument()
     expect(screen.getByLabelText(/Nombre/)).toBeInvalid()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByText('3 vértices', { selector: '.panel__nota' })).toBeInTheDocument()
+    expect(screen.getByText('3 vértices', { selector: '.modal__nota' })).toBeInTheDocument()
   })
 
   it('el nombre admite hasta 100 caracteres', async () => {

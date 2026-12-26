@@ -1,4 +1,4 @@
-/* Primitivas de formulario y tabla de Configuración: tabla, panel lateral, chips, diálogo, avisos. */
+/* Primitivas de formulario y tabla de Configuración: tabla, ventana modal, chips, diálogo, avisos. */
 
 /* ── Campo ────────────────────────────────────────────────────── */
 .a-field__error {
@@ -99,30 +99,30 @@
   color: var(--text-2);
 }
 
-/* ── Panel lateral ────────────────────────────────────────────── */
-.panel__velo {
+/* ── Ventana modal de formulario ──────────────────────────────── */
+.modal__velo {
   position: fixed;
   inset: 0;
   z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 24px;
   background: var(--overlay);
 }
-.panel {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 21;
+.modal {
   display: flex;
   flex-direction: column;
-  width: min(100vw, 480px);
+  width: min(100%, 560px);
+  max-height: calc(100dvh - 48px);
   background: var(--surface);
-  border-left: 1px solid var(--border);
+  border: 1px solid var(--border);
   box-shadow: var(--sh-3);
 }
-.panel:focus {
+.modal:focus {
   outline: none;
 }
-.panel__cab {
+.modal__cab {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -130,15 +130,15 @@
   padding: 20px 24px 16px;
   border-bottom: 1px solid var(--border);
 }
-.panel__seccion {
+.modal__seccion {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--brand-text);
 }
-.panel__cuerpo {
-  flex: 1;
+.modal__cuerpo {
+  flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   display: flex;
@@ -146,21 +146,35 @@
   gap: 16px;
   padding: 24px;
 }
-.panel__error {
+/* El cuerpo tiene scroll: sus hijos no se encogen (un mapa quedaría aplastado). */
+.modal__cuerpo > * {
+  flex-shrink: 0;
+}
+.modal__error {
   padding: 0 24px 12px;
   font-size: 14px;
 }
-.panel__pie {
+.modal__pie {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 16px 24px;
   border-top: 1px solid var(--border);
 }
-.panel__nota {
+.modal__nota {
   flex: 1;
   font-size: 13px;
   color: var(--text-2);
+}
+
+@media (max-width: 600px) {
+  .modal__velo {
+    padding: 12px;
+  }
+  .modal {
+    max-height: calc(100dvh - 24px);
+  }
 }
 
 /* ── Diálogo de confirmación ──────────────────────────────────── */
