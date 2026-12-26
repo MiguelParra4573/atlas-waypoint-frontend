@@ -4,6 +4,7 @@ import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Field, Input } from '../../../shared/ui/Field'
 import { FormModal } from '../../../shared/ui/FormModal'
 import {
+  LARGO_MAXIMO,
   leerNumero,
   useErroresEnLinea,
   validarLatitud,
@@ -11,6 +12,7 @@ import {
   validarNombre,
   validarTexto,
 } from '../../../shared/validacion'
+import { CamposCoordenadas } from '../CamposCoordenadas'
 import { MapaPuntos } from '../puntos-de-entrega/MapaPuntos'
 import { CLAVE_CENTROS, crearCentro, editarCentro, type Centro } from './centrosApi'
 
@@ -37,7 +39,10 @@ export function CentroPanel({ centro, onCerrar, onGuardado }: Props) {
   const v = useErroresEnLinea(
     {
       name: validarNombre(nombre, 'El nombre'),
-      address: direccion.trim() === '' ? null : validarTexto(direccion, 'La dirección', 200),
+      address:
+        direccion.trim() === ''
+          ? null
+          : validarTexto(direccion, 'La dirección', LARGO_MAXIMO.direccion),
       lat: validarLatitud(lat),
       lon: validarLongitud(lon),
     },
@@ -81,20 +86,31 @@ export function CentroPanel({ centro, onCerrar, onGuardado }: Props) {
         guardar.mutate()
       }}
     >
-      <Field etiqueta="Nombre" requerido error={v.error('name')}>
+      <Field
+        etiqueta="Nombre"
+        requerido
+        error={v.error('name')}
+        contador={{ valor: nombre, maximo: LARGO_MAXIMO.nombre }}
+      >
         {(p) => (
           <Input
             {...p}
+            maxLength={LARGO_MAXIMO.nombre}
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             onBlur={() => v.tocar('name')}
           />
         )}
       </Field>
-      <Field etiqueta="Dirección" error={v.error('address')}>
+      <Field
+        etiqueta="Dirección"
+        error={v.error('address')}
+        contador={{ valor: direccion, maximo: LARGO_MAXIMO.direccion }}
+      >
         {(p) => (
           <Input
             {...p}
+            maxLength={LARGO_MAXIMO.direccion}
             value={direccion}
             onChange={(e) => setDireccion(e.target.value)}
             onBlur={() => v.tocar('address')}
@@ -111,26 +127,7 @@ export function CentroPanel({ centro, onCerrar, onGuardado }: Props) {
         }}
         alto={240}
       />
-      <Field etiqueta="Latitud" requerido error={v.error('lat')}>
-        {(p) => (
-          <Input
-            {...p}
-            value={lat}
-            onChange={(e) => setLat(e.target.value)}
-            onBlur={() => v.tocar('lat')}
-          />
-        )}
-      </Field>
-      <Field etiqueta="Longitud" requerido error={v.error('lon')}>
-        {(p) => (
-          <Input
-            {...p}
-            value={lon}
-            onChange={(e) => setLon(e.target.value)}
-            onBlur={() => v.tocar('lon')}
-          />
-        )}
-      </Field>
+      <CamposCoordenadas lat={lat} lon={lon} onLat={setLat} onLon={setLon} errores={v} />
     </FormModal>
   )
 }

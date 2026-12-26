@@ -118,4 +118,18 @@ describe('ReglasAlertaPage', () => {
 
     expect(await within(card).findByText('Fuera de rango')).toBeInTheDocument()
   })
+
+  it('los parámetros ignoran lo que no es un entero', async () => {
+    fetchMock.mockResolvedValue(respuestaJson(REGLAS))
+    pantalla()
+    const card = await screen.findByRole('region', { name: 'Sin señal' })
+    const campo = within(card).getByLabelText(/Tiempo sin señal/)
+
+    fireEvent.change(campo, { target: { value: '90' } })
+    fireEvent.change(campo, { target: { value: '90.5' } })
+    fireEvent.change(campo, { target: { value: '90s' } })
+    fireEvent.change(campo, { target: { value: '90000' } })
+
+    expect(campo).toHaveValue('90')
+  })
 })

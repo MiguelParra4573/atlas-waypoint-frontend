@@ -14,6 +14,7 @@ import {
   validarLicencia,
   validarLongitud,
   validarNombre,
+  validarNombrePersona,
   validarPlaca,
   validarRadio,
   validarRangoHorario,
@@ -134,6 +135,25 @@ describe('texto', () => {
     expect(validarNombre('   ')).not.toBeNull()
     expect(validarNombre('a'.repeat(121))).not.toBeNull()
   })
+  it('nombre con alguna letra o número y máximo propio', () => {
+    expect(validarNombre('Zona 1')).toBeNull()
+    expect(validarNombre('!!! ---')).toBe('El nombre debe incluir alguna letra o número')
+    expect(validarNombre('a'.repeat(101), 'El nombre', 100)).toBe(
+      'El nombre admite hasta 100 caracteres',
+    )
+  })
+  it.each(['José Ñúñez', "O'Connor", 'D’Angelo', 'Ana-María', 'Juan P. Pérez', 'Jose\u0301'])(
+    'nombre de persona válido: %s',
+    (nombre) => {
+      expect(validarNombrePersona(nombre)).toBeNull()
+    },
+  )
+  it.each(['', '   ', '1234!!', 'Juan2', '...', "'-", 'Ana@', 'a'.repeat(121)])(
+    'nombre de persona inválido: "%s"',
+    (nombre) => {
+      expect(validarNombrePersona(nombre)).not.toBeNull()
+    },
+  )
   it('texto con máximo', () => {
     expect(validarTexto('Camión', 'El tipo', 10)).toBeNull()
     expect(validarTexto('', 'El tipo', 10)).toBe('El tipo es obligatorio')
@@ -176,8 +196,12 @@ describe('rangos numéricos', () => {
     expect(validarCapacidad('-5')).not.toBeNull()
     expect(validarCapacidad('100001')).not.toBeNull()
   })
-  it('carga > 0', () => {
-    expect(validarCarga('0.5')).toBeNull()
+  it('carga entera 1..100000', () => {
+    expect(validarCarga('1')).toBeNull()
+    expect(validarCarga('100000')).toBeNull()
+    expect(validarCarga('100001')).not.toBeNull()
+    expect(validarCarga('0.5')).not.toBeNull()
+    expect(validarCarga('12,5')).not.toBeNull()
     expect(validarCarga('0')).not.toBeNull()
     expect(validarCarga('')).not.toBeNull()
     expect(validarCarga('mucha')).not.toBeNull()

@@ -2,10 +2,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Field, Input } from '../../../shared/ui/Field'
+import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import {
+  filtrarKmh,
+  LARGO_MAXIMO,
   leerNumero,
   useErroresEnLinea,
-  validarTexto,
+  validarNombre,
   validarVelocidad,
   validarVertices,
 } from '../../../shared/validacion'
@@ -73,7 +76,7 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
 
   const v = useErroresEnLinea(
     {
-      name: validarTexto(nombre, 'El nombre', 100),
+      name: validarNombre(nombre, 'El nombre', LARGO_MAXIMO.geocerca),
       speedLimitKmh: limite.trim() === '' ? null : validarVelocidad(limite),
     },
     errores.campos,
@@ -97,12 +100,17 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
       nota={`${vertices.length} vértices`}
       error={errores.general}
     >
-      <Field etiqueta="Nombre" requerido error={v.error('name')}>
+      <Field
+        etiqueta="Nombre"
+        requerido
+        error={v.error('name')}
+        contador={{ valor: nombre, maximo: LARGO_MAXIMO.geocerca }}
+      >
         {(p) => (
           <Input
             {...p}
             value={nombre}
-            maxLength={100}
+            maxLength={LARGO_MAXIMO.geocerca}
             onChange={(e) => setNombre(e.target.value)}
             onBlur={() => v.tocar('name')}
           />
@@ -110,15 +118,18 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
       </Field>
       <Field
         etiqueta="Límite de velocidad (km/h)"
+        ancho="corto"
         error={v.error('speedLimitKmh')}
         ayuda="Opcional. Vacío usa el límite global."
       >
         {(p) => (
-          <Input
+          <InputFiltrado
             {...p}
             inputMode="numeric"
             value={limite}
-            onChange={(e) => setLimite(e.target.value)}
+            filtrar={filtrarKmh}
+            onValor={setLimite}
+            placeholder="60"
             onBlur={() => v.tocar('speedLimitKmh')}
           />
         )}

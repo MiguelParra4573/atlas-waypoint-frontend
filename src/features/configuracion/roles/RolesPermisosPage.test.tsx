@@ -169,8 +169,10 @@ describe('RolesPermisosPage', () => {
     await screen.findByText('Jefe de bodega')
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo rol' }))
     const codigo = await screen.findByLabelText(/Código del rol/)
-    fireEvent.change(codigo, { target: { value: 'a-b' } })
-    expect(codigo).toHaveValue('A-B')
+    fireEvent.change(screen.getByLabelText(/Descripción/), { target: { value: 'Rol nuevo' } })
+    fireEvent.click(await screen.findByLabelText(/Ver mapa/))
+    fireEvent.change(codigo, { target: { value: 'a-' } })
+    expect(codigo).toHaveValue('A')
     fireEvent.blur(codigo)
     expect(screen.getByText(/Código inválido/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardar rol' })).toBeDisabled()
@@ -193,5 +195,26 @@ describe('RolesPermisosPage', () => {
     expect(await screen.findByText('El rol BODEGA tiene usuarios asignados')).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('sin permisos bloquea Guardar rol y dice por qué', async () => {
+    servidor()
+    montar()
+    await screen.findByText('Jefe de bodega')
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo rol' }))
+    const ventana = screen.getByRole('dialog')
+    fireEvent.change(within(ventana).getByLabelText(/Código del rol/), {
+      target: { value: 'nuevo' },
+    })
+    fireEvent.change(within(ventana).getByLabelText(/Descripción/), {
+      target: { value: 'Rol nuevo' },
+    })
+    const guardar = within(ventana).getByRole('button', { name: 'Guardar rol' })
+
+    expect(guardar).toBeDisabled()
+    expect(within(ventana).getByText('Elige al menos un permiso para guardar')).toBeVisible()
+    fireEvent.click(await within(ventana).findByLabelText(/Ver mapa/))
+    expect(guardar).toBeEnabled()
+    expect(within(ventana).getByText('1 permisos activos')).toBeInTheDocument()
   })
 })

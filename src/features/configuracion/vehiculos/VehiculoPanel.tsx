@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { esApiError } from '../../../shared/api/problem'
-import { Field, Input, Select } from '../../../shared/ui/Field'
+import { Field, Select } from '../../../shared/ui/Field'
+import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import {
-  normalizarPlaca,
+  filtrarKilos,
+  filtrarPlaca,
   useErroresEnLinea,
   validarCapacidad,
   validarPlaca,
@@ -93,17 +95,35 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
       guardarDeshabilitado={v.invalido}
       error={errores.general}
     >
-      <Field etiqueta="Placa" requerido error={v.error('plate')}>
-        {(p) => (
-          <Input
-            {...p}
-            value={placa}
-            onChange={(e) => setPlaca(normalizarPlaca(e.target.value))}
-            onBlur={() => v.tocar('plate')}
-          />
-        )}
-      </Field>
-      <Field etiqueta="Tipo" requerido error={v.error('type')}>
+      <div className="a-fila">
+        <Field etiqueta="Placa" requerido ancho="corto" error={v.error('plate')}>
+          {(p) => (
+            <InputFiltrado
+              {...p}
+              value={placa}
+              filtrar={filtrarPlaca}
+              onValor={setPlaca}
+              placeholder="ABC-1234"
+              autoComplete="off"
+              onBlur={() => v.tocar('plate')}
+            />
+          )}
+        </Field>
+        <Field etiqueta="Capacidad (kg)" ancho="corto" error={v.error('capacityKg')}>
+          {(p) => (
+            <InputFiltrado
+              {...p}
+              inputMode="numeric"
+              value={capacidad}
+              filtrar={filtrarKilos}
+              onValor={setCapacidad}
+              placeholder="1500"
+              onBlur={() => v.tocar('capacityKg')}
+            />
+          )}
+        </Field>
+      </div>
+      <Field etiqueta="Tipo" requerido ancho="medio" error={v.error('type')}>
         {(p) => (
           <Select
             {...p}
@@ -121,21 +141,10 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
           </Select>
         )}
       </Field>
-      <Field etiqueta="Capacidad (kg)" error={v.error('capacityKg')}>
-        {(p) => (
-          <Input
-            {...p}
-            type="number"
-            min={1}
-            value={capacidad}
-            onChange={(e) => setCapacidad(e.target.value)}
-            onBlur={() => v.tocar('capacityKg')}
-          />
-        )}
-      </Field>
       {vehiculo && (
         <Field
           etiqueta="Estado"
+          ancho="medio"
           error={errores.campos.status}
           ayuda="Solo las transiciones que el backend permite. Para retirarlo use Dar de baja."
         >

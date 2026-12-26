@@ -2,16 +2,20 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { fechaHora } from '../../../shared/tiempo'
-import { Field, Input, Select } from '../../../shared/ui/Field'
+import { Field, Select } from '../../../shared/ui/Field'
+import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import { etiquetaSeveridad, etiquetaTipoAlerta } from '../../../shared/ui/etiquetas'
 import { useToast } from '../../../shared/ui/useToast'
 import '../geocercas/geocercas.css'
 import {
+  filtrarEntero,
+  filtrarKmh,
   useErroresEnLinea,
   validarLecturasDeExceso,
   validarLimiteGlobal,
   validarParadaMinima,
   validarSinSenal,
+  type Filtro,
 } from '../../../shared/validacion'
 import {
   CLAVE_REGLAS,
@@ -29,6 +33,7 @@ interface Parametro {
   clave: ClaveParametro
   etiqueta: string
   ayuda: string
+  filtrar: Filtro
   validar: (valor: string) => string | null
 }
 
@@ -39,12 +44,14 @@ const PARAMETROS: Record<ReglaAlerta['type'], Parametro[]> = {
       clave: 'lecturasDeExceso',
       etiqueta: 'Lecturas de exceso',
       ayuda: 'Lecturas seguidas sobre el límite antes de alertar (1 a 20).',
+      filtrar: filtrarEntero(2),
       validar: validarLecturasDeExceso,
     },
     {
       clave: 'limiteGlobalKmh',
       etiqueta: 'Límite global (km/h)',
       ayuda: 'Rige donde la geocerca no fija su propio límite (5 a 200).',
+      filtrar: filtrarKmh,
       validar: validarLimiteGlobal,
     },
   ],
@@ -54,6 +61,7 @@ const PARAMETROS: Record<ReglaAlerta['type'], Parametro[]> = {
       clave: 'paradaMinimaS',
       etiqueta: 'Parada mínima (s)',
       ayuda: 'Segundos detenido para considerar la parada prolongada (30 a 7200).',
+      filtrar: filtrarEntero(4),
       validar: validarParadaMinima,
     },
   ],
@@ -62,6 +70,7 @@ const PARAMETROS: Record<ReglaAlerta['type'], Parametro[]> = {
       clave: 'sinSenalS',
       etiqueta: 'Tiempo sin señal (s)',
       ayuda: 'Segundos sin posición antes de alertar (15 a 3600).',
+      filtrar: filtrarEntero(4),
       validar: validarSinSenal,
     },
   ],
@@ -125,7 +134,7 @@ export function ReglaAlertaCard({ regla }: Props) {
         />
         Regla activa
       </label>
-      <Field etiqueta="Severidad">
+      <Field etiqueta="Severidad" ancho="medio">
         {(p) => (
           <Select
             {...p}
@@ -147,13 +156,15 @@ export function ReglaAlertaCard({ regla }: Props) {
           error={v.error(p.clave)}
           ayuda={p.ayuda}
           requerido
+          ancho="corto"
         >
           {(c) => (
-            <Input
+            <InputFiltrado
               {...c}
               inputMode="numeric"
               value={valores[p.clave] ?? ''}
-              onChange={(e) => setValores((x) => ({ ...x, [p.clave]: e.target.value }))}
+              filtrar={p.filtrar}
+              onValor={(valor) => setValores((x) => ({ ...x, [p.clave]: valor }))}
               onBlur={() => v.tocar(p.clave)}
             />
           )}

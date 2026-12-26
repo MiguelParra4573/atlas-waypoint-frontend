@@ -213,4 +213,20 @@ describe('UsuariosPage', () => {
 
     expect(await screen.findByText('Otra-9')).toBeInTheDocument()
   })
+
+  it('el nombre solo admite letras y el correo no admite espacios', async () => {
+    servidor()
+    montar()
+    await screen.findByLabelText('Rol de luis@atlas.demo')
+    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
+    const nombre = screen.getByLabelText(/Nombre completo/)
+    const correo = screen.getByLabelText(/Correo/)
+    fireEvent.change(nombre, { target: { value: "Juan2 O'Connor" } })
+    fireEvent.change(correo, { target: { value: ' juan @atlas.demo ' } })
+
+    expect(nombre).toHaveValue("Juan O'Connor")
+    expect(nombre).toHaveAttribute('maxlength', '120')
+    expect(correo).toHaveValue('juan@atlas.demo')
+    expect(correo).toHaveAttribute('maxlength', '254')
+  })
 })

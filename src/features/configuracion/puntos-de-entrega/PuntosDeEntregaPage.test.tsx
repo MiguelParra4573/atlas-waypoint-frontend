@@ -201,4 +201,40 @@ describe('PuntosDeEntregaPage', () => {
     await waitFor(() => expect(llamadas('DELETE')).toHaveLength(1))
     expect(String(llamadas('DELETE')[0]![0])).toMatch(/\/locations\/p2$/)
   })
+
+  it('radio y coordenadas solo admiten números y se envían recortados', async () => {
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(
+        init?.method === 'POST'
+          ? respuestaJson(PUNTOS[0], 201)
+          : respuestaJson({ items: PUNTOS, page: 0, size: 200, total: 2 }),
+      ),
+    )
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo punto' }))
+    const radio = screen.getByLabelText(/Radio/)
+    const lat = screen.getByLabelText(/Latitud/)
+    const lon = screen.getByLabelText(/Longitud/)
+    fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: 'Bodega' } })
+    fireEvent.change(radio, { target: { value: '120' } })
+    fireEvent.change(radio, { target: { value: '12a' } })
+    fireEvent.change(radio, { target: { value: '12000' } })
+    fireEvent.change(lat, { target: { value: '-' } })
+    expect(lat).toHaveValue('-')
+    fireEvent.change(lat, { target: { value: '-0,180653999' } })
+    fireEvent.change(lon, { target: { value: '-78.47' } })
+    fireEvent.change(lon, { target: { value: '-78.47 oeste' } })
+    expect(radio).toHaveValue('120')
+    expect(lat).toHaveValue('-0,180653')
+    expect(lon).toHaveValue('-78.47')
+    fireEvent.click(screen.getByRole('button', { name: 'Crear punto' }))
+
+    await waitFor(() => expect(llamadas('POST')).toHaveLength(1))
+    expect(JSON.parse(String(llamadas('POST')[0]![1]!.body))).toEqual({
+      name: 'Bodega',
+      radiusM: 120,
+      lat: -0.180653,
+      lon: -78.47,
+    })
+  })
 })

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { Marca } from '../../shared/ui/Marca'
 import { esApiError } from '../../shared/api/problem'
+import { LARGO_MAXIMO } from '../../shared/validacion'
 import { login, mensajeDeEspera, mensajeDeLogin } from './authService'
 import './login.css'
 import { useSessionStore } from './sessionStore'
@@ -67,6 +68,7 @@ export function LoginPage() {
               className="a-input"
               type="email"
               autoComplete="username"
+              maxLength={LARGO_MAXIMO.correo}
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -81,6 +83,7 @@ export function LoginPage() {
               className="a-input"
               type="password"
               autoComplete="current-password"
+              maxLength={LARGO_MAXIMO.clave}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}

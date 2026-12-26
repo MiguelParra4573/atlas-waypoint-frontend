@@ -138,4 +138,11 @@ describe('restoreSession', () => {
       vi.useRealTimers()
     }
   })
+
+  it('limita el correo y la contraseña al máximo de la API', () => {
+    pantalla()
+
+    expect(screen.getByLabelText('Correo')).toHaveAttribute('maxlength', '254')
+    expect(screen.getByLabelText('Contraseña')).toHaveAttribute('maxlength', '72')
+  })
 })

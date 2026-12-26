@@ -143,4 +143,16 @@ describe('TiposVehiculoPage', () => {
     expect(String(llamadas('PATCH')[0]![0])).toMatch(/\/vehicle-types\/TRICICLO$/)
     expect(JSON.parse(String(llamadas('PATCH')[0]![1]!.body))).toEqual({ active: true })
   })
+
+  it('el código descarta lo que no admite y respeta el máximo', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(lista()))
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo tipo' }))
+    const codigo = screen.getByLabelText(/Código/)
+    fireEvent.change(codigo, { target: { value: 'bus-eléctrico 1' } })
+    expect(codigo).toHaveValue('BUSELCTRICO1')
+    fireEvent.change(codigo, { target: { value: 'x'.repeat(30) } })
+    expect(codigo).toHaveValue('X'.repeat(20))
+    expect(screen.getByLabelText(/Nombre/)).toHaveAttribute('maxlength', '120')
+  })
 })

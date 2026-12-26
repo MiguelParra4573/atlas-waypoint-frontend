@@ -5,8 +5,11 @@ import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input } from '../../../shared/ui/Field'
+import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import {
+  filtrarMetros,
+  LARGO_MAXIMO,
   useErroresEnLinea,
   validarLatitud,
   validarLongitud,
@@ -15,6 +18,7 @@ import {
 } from '../../../shared/validacion'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { useToast } from '../../../shared/ui/useToast'
+import { CamposCoordenadas } from '../CamposCoordenadas'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { MapaPuntos } from './MapaPuntos'
 import {
@@ -253,10 +257,16 @@ export function PuntosDeEntregaPage() {
           crear.mutate()
         }}
       >
-        <Field etiqueta="Nombre" requerido error={v.error('name')}>
+        <Field
+          etiqueta="Nombre"
+          requerido
+          error={v.error('name')}
+          contador={{ valor: form.name, maximo: LARGO_MAXIMO.nombre }}
+        >
           {(p) => (
             <Input
               {...p}
+              maxLength={LARGO_MAXIMO.nombre}
               value={form.name}
               onChange={(e) => cambiar('name', e.target.value)}
               onBlur={() => v.tocar('name')}
@@ -265,41 +275,31 @@ export function PuntosDeEntregaPage() {
         </Field>
         <Field
           etiqueta="Radio de llegada (m)"
+          ancho="corto"
           error={v.error('radiusM')}
           ayuda="Vacío usa el radio por defecto del sistema."
         >
           {(p) => (
-            <Input
+            <InputFiltrado
               {...p}
               inputMode="numeric"
               value={form.radiusM}
-              onChange={(e) => cambiar('radiusM', e.target.value)}
+              filtrar={filtrarMetros}
+              onValor={(valor) => cambiar('radiusM', valor)}
+              placeholder="100"
               onBlur={() => v.tocar('radiusM')}
             />
           )}
         </Field>
         <p className="a-field__ayuda">Haz clic en el mapa para elegir la ubicación.</p>
         <MapaPuntos puntos={puntos} elegido={elegido} onElegir={elegirEnMapa} alto={240} />
-        <Field etiqueta="Latitud" requerido error={v.error('lat')}>
-          {(p) => (
-            <Input
-              {...p}
-              value={form.lat}
-              onChange={(e) => cambiar('lat', e.target.value)}
-              onBlur={() => v.tocar('lat')}
-            />
-          )}
-        </Field>
-        <Field etiqueta="Longitud" requerido error={v.error('lon')}>
-          {(p) => (
-            <Input
-              {...p}
-              value={form.lon}
-              onChange={(e) => cambiar('lon', e.target.value)}
-              onBlur={() => v.tocar('lon')}
-            />
-          )}
-        </Field>
+        <CamposCoordenadas
+          lat={form.lat}
+          lon={form.lon}
+          onLat={(valor) => cambiar('lat', valor)}
+          onLon={(valor) => cambiar('lon', valor)}
+          errores={v}
+        />
       </FormModal>
 
       <ConfirmDialog

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
@@ -206,5 +206,29 @@ describe('ConductoresPage', () => {
     )
     expect(await screen.findByText('Vehículo liberado de Ana Pérez')).toBeInTheDocument()
     expect(llamadas().some((l) => l.endsWith('/drivers/1/release'))).toBe(true)
+  })
+
+  it('el nombre solo admite letras y el documento solo 10 dígitos', async () => {
+    enrutar((metodo) => (metodo === 'POST' ? respuestaJson(cond('9', 'José Ñúñez')) : undefined))
+    pantalla()
+    await screen.findByText('Ana Pérez')
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo conductor' }))
+    const nombre = screen.getByLabelText(/Nombre completo/)
+    const documento = screen.getByLabelText('Documento')
+    fireEvent.change(nombre, { target: { value: 'José2 Ñúñez!!' } })
+    fireEvent.change(documento, { target: { value: '171003406-5 999' } })
+    expect(nombre).toHaveValue('José Ñúñez')
+    expect(nombre).toHaveAttribute('maxlength', '120')
+    expect(documento).toHaveValue('1710034065')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true),
+    )
+    const post = fetchMock.mock.calls.find(([, i]) => i?.method === 'POST')
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+      fullName: 'José Ñúñez',
+      document: '1710034065',
+    })
   })
 })

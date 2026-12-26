@@ -557,4 +557,18 @@ describe('GeocercasPage', () => {
 
     expect(await screen.findByText('Sin permiso')).toBeInTheDocument()
   })
+
+  it('el límite solo admite hasta tres dígitos', async () => {
+    abrir()
+    await screen.findByRole('row', { name: /Zona Oriente/ })
+    dibujarTriangulo()
+    clic('Guardar geocerca')
+    const limite = screen.getByLabelText(/Límite/)
+    fireEvent.change(limite, { target: { value: '60' } })
+    fireEvent.change(limite, { target: { value: '60.5' } })
+    fireEvent.change(limite, { target: { value: '6000' } })
+
+    expect(limite).toHaveValue('60')
+    expect(screen.getByLabelText(/Nombre/)).toHaveAttribute('maxlength', '100')
+  })
 })

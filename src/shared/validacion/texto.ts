@@ -1,8 +1,27 @@
-/** Nombre de 1 a 120 caracteres que no sea solo espacios. */
-export function validarNombre(valor: string, etiqueta = 'El nombre'): string | null {
+import { LARGO_MAXIMO } from './entrada'
+
+/** Nombre con al menos una letra o número y un máximo de caracteres (120 si no se indica). */
+export function validarNombre(
+  valor: string,
+  etiqueta = 'El nombre',
+  maximo: number = LARGO_MAXIMO.nombre,
+): string | null {
+  const error = validarTexto(valor, etiqueta, maximo)
+  if (error) return error
+  return /[\p{L}\p{N}]/u.test(valor) ? null : `${etiqueta} debe incluir alguna letra o número`
+}
+
+/**
+ * Nombre de una persona: letras, espacio, punto, guion y apóstrofo, con al menos una letra. La API
+ * aplica la misma regla (ficha T02).
+ */
+export function validarNombrePersona(valor: string, etiqueta = 'El nombre'): string | null {
+  const error = validarTexto(valor, etiqueta, LARGO_MAXIMO.nombre)
+  if (error) return error
   const nombre = valor.trim()
-  if (nombre === '') return `${etiqueta} es obligatorio`
-  return nombre.length > 120 ? `${etiqueta} admite hasta 120 caracteres` : null
+  return /^[\p{L}\p{M} .'’-]+$/u.test(nombre) && /\p{L}/u.test(nombre)
+    ? null
+    : `${etiqueta} admite solo letras, espacios, punto, guion y apóstrofo`
 }
 
 /** Texto obligatorio con un máximo de caracteres. */
