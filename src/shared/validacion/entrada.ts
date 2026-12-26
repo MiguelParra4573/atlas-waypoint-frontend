@@ -85,3 +85,12 @@ export const filtrarCoordenada: Filtro = (texto, anterior) => {
   const [, entera = '', decimal = ''] = partes
   return entera + decimal.slice(0, DECIMALES_COORDENADA + 1)
 }
+
+/** Capacidad y carga en kg: hasta 100000. */
+export const filtrarKilos = filtrarEntero(6)
+
+/** Velocidad en km/h: hasta 200. */
+export const filtrarKmh = filtrarEntero(3)
+
+/** Radio en metros: hasta 5000. */
+export const filtrarMetros = filtrarEntero(4)

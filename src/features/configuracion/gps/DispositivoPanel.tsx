@@ -3,9 +3,12 @@ import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { esApiError } from '../../../shared/api/problem'
 import { Field, Input, Select } from '../../../shared/ui/Field'
+import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import { FormModal } from '../../../shared/ui/FormModal'
 import {
+  filtrarImei,
   generarImei,
+  LARGO_MAXIMO,
   normalizarImei,
   useErroresEnLinea,
   validarImei,
@@ -33,7 +36,7 @@ export function DispositivoPanel({ dispositivo, onCerrar, onGuardado }: Props) {
   }>({ campos: {}, general: null })
 
   const v = useErroresEnLinea(
-    { imei: validarImei(imei), model: validarTexto(modelo, 'El modelo', 80) },
+    { imei: validarImei(imei), model: validarTexto(modelo, 'El modelo', LARGO_MAXIMO.modelo) },
     errores.campos,
   )
 
@@ -73,7 +76,7 @@ export function DispositivoPanel({ dispositivo, onCerrar, onGuardado }: Props) {
       }}
     >
       {!dispositivo && (
-        <Field etiqueta="Tipo de dispositivo">
+        <Field etiqueta="Tipo de dispositivo" ancho="medio">
           {(p) => (
             <Select
               {...p}
@@ -93,15 +96,19 @@ export function DispositivoPanel({ dispositivo, onCerrar, onGuardado }: Props) {
       <Field
         etiqueta="IMEI"
         requerido
+        ancho="medio"
         error={v.error('imei')}
-        ayuda="15 dígitos; se aceptan espacios y guiones."
+        ayuda="15 dígitos. Al pegar se quitan espacios y guiones."
       >
         {(p) => (
-          <Input
+          <InputFiltrado
             {...p}
             inputMode="numeric"
             value={imei}
-            onChange={(e) => setImei(e.target.value)}
+            filtrar={filtrarImei}
+            onValor={setImei}
+            placeholder="490154203237518"
+            autoComplete="off"
             onBlur={() => v.tocar('imei')}
           />
         )}
@@ -118,10 +125,16 @@ export function DispositivoPanel({ dispositivo, onCerrar, onGuardado }: Props) {
           Generar identificador
         </button>
       )}
-      <Field etiqueta="Modelo" requerido error={v.error('model')}>
+      <Field
+        etiqueta="Modelo"
+        requerido
+        error={v.error('model')}
+        contador={{ valor: modelo, maximo: LARGO_MAXIMO.modelo }}
+      >
         {(p) => (
           <Input
             {...p}
+            maxLength={LARGO_MAXIMO.modelo}
             value={modelo}
             onChange={(e) => setModelo(e.target.value)}
             onBlur={() => v.tocar('model')}

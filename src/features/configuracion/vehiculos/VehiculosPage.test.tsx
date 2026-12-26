@@ -278,4 +278,37 @@ describe('VehiculosPage', () => {
     )
     await waitFor(() => expect(screen.getByText('Tiene entregas en tránsito')).toBeInTheDocument())
   })
+
+  it('placa y capacidad solo admiten su formato y se envían limpias', async () => {
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(
+        init?.method === 'POST'
+          ? respuestaJson(veh('9', 'PBA-1234'), 201)
+          : respuestaJson(pagina(LISTA)),
+      ),
+    )
+    pantalla()
+    await screen.findByText('PBA-1234')
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo vehículo' }))
+    const placa = screen.getByLabelText(/Placa/)
+    const capacidad = screen.getByLabelText(/Capacidad/)
+    fireEvent.change(placa, { target: { value: 'pba 1234 xx' } })
+    expect(placa).toHaveValue('PBA-1234')
+    fireEvent.change(capacidad, { target: { value: '1500' } })
+    fireEvent.change(capacidad, { target: { value: '1500.5' } })
+    fireEvent.change(capacidad, { target: { value: '1500e' } })
+    fireEvent.change(capacidad, { target: { value: '1500000' } })
+    expect(capacidad).toHaveValue('1500')
+    await screen.findByRole('option', { name: 'Camión' })
+    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'CAMION' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(metodos().some((m) => m.startsWith('POST'))).toBe(true))
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+      plate: 'PBA-1234',
+      type: 'CAMION',
+      capacityKg: 1500,
+    })
+  })
 })

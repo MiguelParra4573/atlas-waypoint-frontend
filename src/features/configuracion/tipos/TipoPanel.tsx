@@ -3,8 +3,15 @@ import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { esApiError } from '../../../shared/api/problem'
 import { Field, Input } from '../../../shared/ui/Field'
+import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import { FormModal } from '../../../shared/ui/FormModal'
-import { useErroresEnLinea, validarCodigoRol, validarNombre } from '../../../shared/validacion'
+import {
+  filtrarCodigo,
+  LARGO_MAXIMO,
+  useErroresEnLinea,
+  validarCodigoRol,
+  validarNombre,
+} from '../../../shared/validacion'
 import { CLAVE_TIPOS, crearTipo, editarTipo, type TipoVehiculo } from './tiposApi'
 
 interface Props {
@@ -69,23 +76,33 @@ export function TipoPanel({ tipo, onCerrar, onGuardado }: Props) {
       <Field
         etiqueta="Código"
         requerido
+        ancho="medio"
         error={v.error('code')}
         ayuda="Mayúsculas, números y _ (2 a 20). No se puede cambiar después."
       >
         {(p) => (
-          <Input
+          <InputFiltrado
             {...p}
             value={codigo}
+            filtrar={filtrarCodigo}
+            onValor={setCodigo}
             disabled={tipo !== null}
-            onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+            placeholder="CAMION_LIGERO"
+            autoComplete="off"
             onBlur={() => v.tocar('code')}
           />
         )}
       </Field>
-      <Field etiqueta="Nombre" requerido error={v.error('name')}>
+      <Field
+        etiqueta="Nombre"
+        requerido
+        error={v.error('name')}
+        contador={{ valor: nombre, maximo: LARGO_MAXIMO.nombre }}
+      >
         {(p) => (
           <Input
             {...p}
+            maxLength={LARGO_MAXIMO.nombre}
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             onBlur={() => v.tocar('name')}

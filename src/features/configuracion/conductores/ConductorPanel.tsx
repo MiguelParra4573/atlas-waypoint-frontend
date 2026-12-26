@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
-import { Field, Input } from '../../../shared/ui/Field'
+import { Field } from '../../../shared/ui/Field'
+import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import {
+  filtrarCedula,
+  filtrarNombrePersona,
+  LARGO_MAXIMO,
   normalizarCedula,
   useErroresEnLinea,
   validarCedula,
@@ -65,23 +69,35 @@ export function ConductorPanel({ conductor, onCerrar, onGuardado }: Props) {
       guardarDeshabilitado={v.invalido}
       error={errores.general}
     >
-      <Field etiqueta="Nombre completo" requerido error={v.error('fullName')}>
+      <Field
+        etiqueta="Nombre completo"
+        requerido
+        error={v.error('fullName')}
+        contador={{ valor: nombre, maximo: LARGO_MAXIMO.nombre }}
+      >
         {(p) => (
-          <Input
+          <InputFiltrado
             {...p}
             value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
+            filtrar={filtrarNombrePersona}
+            onValor={setNombre}
+            respetarComposicion
+            maxLength={LARGO_MAXIMO.nombre}
+            autoComplete="off"
             onBlur={() => v.tocar('fullName')}
           />
         )}
       </Field>
-      <Field etiqueta="Documento" error={v.error('document')}>
+      <Field etiqueta="Documento" ancho="corto" error={v.error('document')}>
         {(p) => (
-          <Input
+          <InputFiltrado
             {...p}
             value={documento}
             inputMode="numeric"
-            onChange={(e) => setDocumento(e.target.value)}
+            filtrar={filtrarCedula}
+            onValor={setDocumento}
+            placeholder="1710034065"
+            autoComplete="off"
             onBlur={() => v.tocar('document')}
           />
         )}
