@@ -3,14 +3,29 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
+import { validarImei } from '../../../shared/validacion'
 import { SeccionContext } from '../seccionActual'
 import { DispositivosPage } from './DispositivosPage'
 
 const IMEI_OK = '490154203237518'
 const DISPOSITIVOS = [
-  { id: 'g1', imei: IMEI_OK, model: 'Teltonika', vehicleId: 'v1', active: true },
-  { id: 'g2', imei: '356938035643809', model: 'Queclink', vehicleId: null, active: true },
-  { id: 'g3', imei: '352099001761481', model: 'Viejo', vehicleId: null, active: false },
+  { id: 'g1', imei: IMEI_OK, model: 'Teltonika', vehicleId: 'v1', active: true, tieneToken: true },
+  {
+    id: 'g2',
+    imei: '356938035643809',
+    model: 'Queclink',
+    vehicleId: null,
+    active: true,
+    tieneToken: false,
+  },
+  {
+    id: 'g3',
+    imei: '352099001761481',
+    model: 'Viejo',
+    vehicleId: null,
+    active: false,
+    tieneToken: false,
+  },
 ]
 const VEHICULOS = [
   { id: 'v1', plate: 'PBA-1234', type: 'CAMION', capacityKg: 1000, status: 'IDLE' },
@@ -89,6 +104,25 @@ describe('DispositivosPage', () => {
     })
   })
 
+  it('el tipo Celular genera un IMEI válido y precarga el modelo', async () => {
+    servidor()
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo dispositivo' }))
+    expect(screen.queryByRole('button', { name: 'Generar identificador' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/Tipo de dispositivo/), { target: { value: 'celular' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Generar identificador' }))
+
+    const imei = (screen.getByLabelText(/IMEI/) as HTMLInputElement).value
+    expect(validarImei(imei)).toBeNull()
+    expect(screen.getByLabelText(/Modelo/)).toHaveValue('Celular (Traccar Client)')
+    fireEvent.click(screen.getByRole('button', { name: 'Crear dispositivo' }))
+    await waitFor(() => expect(llamadas('POST')).toHaveLength(1))
+    expect(JSON.parse(String(llamadas('POST')[0]![1]!.body))).toEqual({
+      imei,
+      model: 'Celular (Traccar Client)',
+    })
+  })
+
   it('un 409 por IMEI repetido se muestra en el campo', async () => {
     servidor((metodo) =>
       metodo === 'POST'
@@ -159,5 +193,38 @@ describe('DispositivosPage', () => {
     )
     await waitFor(() => expect(llamadas('PATCH')).toHaveLength(2))
     expect(JSON.parse(String(llamadas('PATCH')[1]![1]!.body))).toEqual({ active: true })
+  })
+
+  it('muestra la columna Conexión según tieneToken', async () => {
+    servidor()
+    pantalla()
+    const con = within(await screen.findByRole('row', { name: new RegExp(IMEI_OK) }))
+    expect(con.getByText('Token generado')).toBeInTheDocument()
+    const sin = within(screen.getByRole('row', { name: /356938035643809/ }))
+    expect(sin.getByText('Sin token')).toBeInTheDocument()
+  })
+
+  it('Conectar dispositivo muestra una vez la URL con el token y permite copiarla', async () => {
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+    servidor((metodo, url) =>
+      metodo === 'POST' && url.endsWith('/gps-devices/g2/token')
+        ? respuestaJson({ token: 'tok-123' })
+        : undefined,
+    )
+    pantalla()
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Conectar dispositivo 356938035643809' }),
+    )
+
+    const aviso = await screen.findByRole('status', { name: 'Conectar dispositivo' })
+    const url = 'http://localhost:8080/ingesta/osmand?token=tok-123'
+    expect(within(aviso).getByText(url)).toBeInTheDocument()
+    expect(within(aviso).getByText('356938035643809')).toBeInTheDocument()
+    expect(within(aviso).getByText(/no se vuelve a mostrar/)).toBeInTheDocument()
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Copiar url del servidor' }))
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(url))
+
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.queryByText(url)).not.toBeInTheDocument()
   })
 })

@@ -2,9 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { esApiError } from '../../../shared/api/problem'
-import { Field, Input } from '../../../shared/ui/Field'
+import { Field, Input, Select } from '../../../shared/ui/Field'
 import { SidePanel } from '../../../shared/ui/SidePanel'
 import {
+  generarImei,
   normalizarImei,
   useErroresEnLinea,
   validarImei,
@@ -19,10 +20,13 @@ interface Props {
   onGuardado: (mensaje: string) => void
 }
 
+const MODELO_CELULAR = 'Celular (Traccar Client)'
+
 export function DispositivoPanel({ dispositivo, onCerrar, onGuardado }: Props) {
   const cliente = useQueryClient()
   const [imei, setImei] = useState(dispositivo?.imei ?? '')
   const [modelo, setModelo] = useState(dispositivo?.model ?? '')
+  const [tipo, setTipo] = useState<'hardware' | 'celular'>('hardware')
   const [errores, setErrores] = useState<{
     campos: Record<string, string>
     general: string | null
@@ -68,6 +72,24 @@ export function DispositivoPanel({ dispositivo, onCerrar, onGuardado }: Props) {
         guardar.mutate()
       }}
     >
+      {!dispositivo && (
+        <Field etiqueta="Tipo de dispositivo">
+          {(p) => (
+            <Select
+              {...p}
+              value={tipo}
+              onChange={(e) => {
+                const nuevo = e.target.value === 'celular' ? 'celular' : 'hardware'
+                setTipo(nuevo)
+                if (nuevo === 'celular' && modelo.trim() === '') setModelo(MODELO_CELULAR)
+              }}
+            >
+              <option value="hardware">GPS de hardware</option>
+              <option value="celular">Celular</option>
+            </Select>
+          )}
+        </Field>
+      )}
       <Field
         etiqueta="IMEI"
         requerido
@@ -84,6 +106,18 @@ export function DispositivoPanel({ dispositivo, onCerrar, onGuardado }: Props) {
           />
         )}
       </Field>
+      {!dispositivo && tipo === 'celular' && (
+        <button
+          type="button"
+          className="a-btn a-btn--secondary a-btn--sm"
+          onClick={() => {
+            setImei(generarImei())
+            if (modelo.trim() === '') setModelo(MODELO_CELULAR)
+          }}
+        >
+          Generar identificador
+        </button>
+      )}
       <Field etiqueta="Modelo" requerido error={v.error('model')}>
         {(p) => (
           <Input
