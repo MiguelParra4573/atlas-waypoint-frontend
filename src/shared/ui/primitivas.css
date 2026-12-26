@@ -100,13 +100,13 @@
 }
 
 /* ── Panel lateral ────────────────────────────────────────────── */
-.panel__velo {
+.modal__velo {
   position: fixed;
   inset: 0;
   z-index: 20;
   background: var(--overlay);
 }
-.panel {
+.modal {
   position: fixed;
   top: 0;
   right: 0;
@@ -119,10 +119,10 @@
   border-left: 1px solid var(--border);
   box-shadow: var(--sh-3);
 }
-.panel:focus {
+.modal:focus {
   outline: none;
 }
-.panel__cab {
+.modal__cab {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -130,14 +130,14 @@
   padding: 20px 24px 16px;
   border-bottom: 1px solid var(--border);
 }
-.panel__seccion {
+.modal__seccion {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--brand-text);
 }
-.panel__cuerpo {
+.modal__cuerpo {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -146,18 +146,18 @@
   gap: 16px;
   padding: 24px;
 }
-.panel__error {
+.modal__error {
   padding: 0 24px 12px;
   font-size: 14px;
 }
-.panel__pie {
+.modal__pie {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 16px 24px;
   border-top: 1px solid var(--border);
 }
-.panel__nota {
+.modal__nota {
   flex: 1;
   font-size: 13px;
   color: var(--text-2);

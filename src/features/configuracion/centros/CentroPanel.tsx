@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Field, Input } from '../../../shared/ui/Field'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { FormModal } from '../../../shared/ui/FormModal'
 import {
   leerNumero,
   useErroresEnLinea,
@@ -67,7 +67,7 @@ export function CentroPanel({ centro, onCerrar, onGuardado }: Props) {
     latN !== null && lonN !== null ? { lat: latN, lon: lonN, radiusM: RADIO_MARCA } : null
 
   return (
-    <SidePanel
+    <FormModal
       abierto
       seccion="Zonas · Centros de distribución"
       titulo={centro ? 'Editar centro' : 'Nuevo centro de distribución'}
@@ -131,6 +131,6 @@ export function CentroPanel({ centro, onCerrar, onGuardado }: Props) {
           />
         )}
       </Field>
-    </SidePanel>
+    </FormModal>
   )
 }

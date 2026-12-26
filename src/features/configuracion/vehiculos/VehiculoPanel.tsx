@@ -10,7 +10,7 @@ import {
   validarPlaca,
 } from '../../../shared/validacion'
 import { etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { FormModal } from '../../../shared/ui/FormModal'
 import { CLAVE_TIPOS_ACTIVOS, listarTiposActivos } from '../tipos/tiposApi'
 import { useCrearVehiculo, useEditarVehiculo } from './vehiculosQueries'
 import { transicionesDe, type EstadoVehiculo, type Vehiculo } from './vehiculosApi'
@@ -83,7 +83,7 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
   const estados = vehiculo ? [vehiculo.status, ...transicionesDe(vehiculo.status)] : []
 
   return (
-    <SidePanel
+    <FormModal
       abierto
       seccion="Flota · Vehículos"
       titulo={vehiculo ? `Editar ${vehiculo.plate}` : 'Nuevo vehículo'}
@@ -154,6 +154,6 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
           )}
         </Field>
       )}
-    </SidePanel>
+    </FormModal>
   )
 }

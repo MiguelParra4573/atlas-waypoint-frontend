@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Field, Select } from '../../../shared/ui/Field'
 import { etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { FormModal } from '../../../shared/ui/FormModal'
 import { useVehiculos } from '../vehiculos/vehiculosQueries'
 import type { Conductor } from './conductoresApi'
 import { useAsignarVehiculo } from './conductoresQueries'
@@ -36,7 +36,7 @@ export function AsignarVehiculoPanel({ conductor, onCerrar, onGuardado }: Props)
   }
 
   return (
-    <SidePanel
+    <FormModal
       abierto
       seccion="Flota · Conductores"
       titulo={`Asignar vehículo a ${conductor.fullName}`}
@@ -58,6 +58,6 @@ export function AsignarVehiculoPanel({ conductor, onCerrar, onGuardado }: Props)
           </Select>
         )}
       </Field>
-    </SidePanel>
+    </FormModal>
   )
 }

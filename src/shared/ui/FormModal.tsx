@@ -21,7 +21,7 @@ interface Props {
 }
 
 /** Panel lateral derecho con un formulario: título, cuerpo con scroll y pie Cancelar/Guardar. */
-export function SidePanel({
+export function FormModal({
   abierto,
   titulo,
   seccion,
@@ -35,10 +35,10 @@ export function SidePanel({
   children,
 }: Props) {
   const idTitulo = useId()
-  const panel = useRef<HTMLFormElement>(null)
+  const ventana = useRef<HTMLFormElement>(null)
 
   useEffect(() => {
-    if (abierto) panel.current?.focus()
+    if (abierto) ventana.current?.focus()
   }, [abierto])
 
   if (!abierto) return null
@@ -57,21 +57,21 @@ export function SidePanel({
 
   return (
     <>
-      <div className="panel__velo" onClick={onCerrar} aria-hidden="true" />
+      <div className="modal__velo" onClick={onCerrar} aria-hidden="true" />
       <form
-        ref={panel}
+        ref={ventana}
         role="dialog"
         aria-labelledby={idTitulo}
         tabIndex={-1}
-        className="panel"
+        className="modal"
         noValidate
         onKeyDown={alTeclear}
         onSubmit={alEnviar}
       >
-        <header className="panel__cab">
+        <header className="modal__cab">
           <div>
-            {seccion && <p className="panel__seccion">{seccion}</p>}
-            <h2 id={idTitulo} className="a-h2 panel__titulo">
+            {seccion && <p className="modal__seccion">{seccion}</p>}
+            <h2 id={idTitulo} className="a-h2 modal__titulo">
               {titulo}
             </h2>
           </div>
@@ -79,14 +79,14 @@ export function SidePanel({
             <span className="i i-20 i-x" aria-hidden="true" />
           </button>
         </header>
-        <div className="panel__cuerpo">{children}</div>
+        <div className="modal__cuerpo">{children}</div>
         {error && (
-          <p role="alert" className="panel__error">
+          <p role="alert" className="modal__error">
             {error}
           </p>
         )}
-        <footer className="panel__pie">
-          <span className="panel__nota">{nota}</span>
+        <footer className="modal__pie">
+          <span className="modal__nota">{nota}</span>
           <button type="button" className="a-btn a-btn--secondary" onClick={onCerrar}>
             Cancelar
           </button>

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { esApiError } from '../../../shared/api/problem'
 import { Field, Input } from '../../../shared/ui/Field'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { FormModal } from '../../../shared/ui/FormModal'
 import { useErroresEnLinea, validarCodigoRol, validarNombre } from '../../../shared/validacion'
 import { CLAVE_TIPOS, crearTipo, editarTipo, type TipoVehiculo } from './tiposApi'
 
@@ -52,7 +52,7 @@ export function TipoPanel({ tipo, onCerrar, onGuardado }: Props) {
   })
 
   return (
-    <SidePanel
+    <FormModal
       abierto
       seccion="Flota · Tipos de vehículo"
       titulo={tipo ? `Editar ${tipo.code}` : 'Nuevo tipo de vehículo'}
@@ -92,6 +92,6 @@ export function TipoPanel({ tipo, onCerrar, onGuardado }: Props) {
           />
         )}
       </Field>
-    </SidePanel>
+    </FormModal>
   )
 }

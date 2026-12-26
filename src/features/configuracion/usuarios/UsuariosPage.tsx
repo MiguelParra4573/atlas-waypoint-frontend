@@ -7,7 +7,7 @@ import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Input, Select } from '../../../shared/ui/Field'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { useErroresEnLinea, validarCorreo, validarNombre } from '../../../shared/validacion'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { FormModal } from '../../../shared/ui/FormModal'
 import { Paginador } from '../../../shared/ui/Paginador'
 import { useToast } from '../../../shared/ui/useToast'
 import { useValorDiferido } from '../../../shared/ui/useValorDiferido'
@@ -263,7 +263,7 @@ export function UsuariosPage() {
         onCambio={setPagina}
       />
 
-      <SidePanel
+      <FormModal
         abierto={panel}
         seccion="Acceso · Usuarios"
         titulo="Crear usuario"
@@ -303,7 +303,7 @@ export function UsuariosPage() {
             </option>
           ))}
         </CampoSelect>
-      </SidePanel>
+      </FormModal>
 
       <ConfirmDialog
         abierto={confirmacion !== null}

@@ -318,7 +318,7 @@ describe('GeocercasPage', () => {
     expect(await screen.findByText('Ya existe esa geocerca')).toBeInTheDocument()
     expect(screen.getByLabelText(/Nombre/)).toBeInvalid()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByText('3 vértices', { selector: '.panel__nota' })).toBeInTheDocument()
+    expect(screen.getByText('3 vértices', { selector: '.modal__nota' })).toBeInTheDocument()
   })
 
   it('el nombre admite hasta 100 caracteres', async () => {

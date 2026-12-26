@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Field, Select } from '../../../shared/ui/Field'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { FormModal } from '../../../shared/ui/FormModal'
 import type { Vehiculo } from '../vehiculos/vehiculosApi'
 import { CLAVE_GPS, asignarDispositivo, type Dispositivo } from './gpsApi'
 
@@ -31,7 +31,7 @@ export function AsignarDispositivoPanel({ dispositivo, vehiculos, onCerrar, onGu
   })
 
   return (
-    <SidePanel
+    <FormModal
       abierto
       seccion="Flota · Dispositivos GPS"
       titulo={`Asignar ${dispositivo.imei}`}
@@ -62,6 +62,6 @@ export function AsignarDispositivoPanel({ dispositivo, vehiculos, onCerrar, onGu
           </Select>
         )}
       </Field>
-    </SidePanel>
+    </FormModal>
   )
 }

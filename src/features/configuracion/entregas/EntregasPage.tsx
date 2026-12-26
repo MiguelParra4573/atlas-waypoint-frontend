@@ -12,7 +12,7 @@ import {
   validarFechaIso,
   validarVentana,
 } from '../../../shared/validacion'
-import { SidePanel } from '../../../shared/ui/SidePanel'
+import { FormModal } from '../../../shared/ui/FormModal'
 import { etiquetaEstadoEntrega, etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
 import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
@@ -291,7 +291,7 @@ export function EntregasPage() {
         onCambio={setPagina}
       />
 
-      <SidePanel
+      <FormModal
         abierto={nueva}
         seccion="Operación · Entregas"
         titulo="Nueva entrega"
@@ -433,9 +433,9 @@ export function EntregasPage() {
             />
           )}
         </Field>
-      </SidePanel>
+      </FormModal>
 
-      <SidePanel
+      <FormModal
         abierto={aAsignar !== null}
         seccion="Operación · Entregas"
         titulo="Asignar vehículo"
@@ -469,7 +469,7 @@ export function EntregasPage() {
             </Select>
           )}
         </Field>
-      </SidePanel>
+      </FormModal>
     </PaginaConfiguracion>
   )
 }
