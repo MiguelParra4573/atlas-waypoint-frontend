@@ -208,6 +208,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  /* Si los botones no caben en una fila, los que bajan siguen a la derecha. */
+  justify-content: flex-end;
   gap: 8px;
   padding: 16px 24px;
   border-top: 1px solid var(--border);
@@ -216,6 +218,9 @@
   flex: 1;
   font-size: 13px;
   color: var(--text-2);
+}
+.modal__nota:not(:empty) {
+  min-width: min(100%, 18ch);
 }
 
 @media (max-width: 600px) {
