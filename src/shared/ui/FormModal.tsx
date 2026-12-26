@@ -39,6 +39,8 @@ interface Props {
   textoGuardar?: string
   /** Nota a la izquierda del pie, p. ej. "Se registra en Auditoría". */
   nota?: ReactNode
+  /** Botones extra del pie, antes de Cancelar (p. ej. "Eliminar rol"). */
+  acciones?: ReactNode
   /** Mensaje general de error (el que no pertenece a ningún campo), sobre el pie. */
   error?: string | null
   children: ReactNode
@@ -58,6 +60,7 @@ export function FormModal({
   guardarDeshabilitado = false,
   textoGuardar = 'Guardar',
   nota,
+  acciones,
   error,
   children,
 }: Props) {
@@ -123,6 +126,7 @@ export function FormModal({
         )}
         <footer className="modal__pie">
           <span className="modal__nota">{nota}</span>
+          {acciones}
           <button type="button" className="a-btn a-btn--secondary" onClick={onCerrar}>
             Cancelar
           </button>
