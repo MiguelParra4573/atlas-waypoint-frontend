@@ -14,6 +14,8 @@
 }
 .geo__lienzo {
   height: 560px;
+  /* Leaflet usa capas de hasta 1000: sin aislarlas, el mapa taparía las ventanas. */
+  isolation: isolate;
 }
 .geo__barra {
   display: flex;
