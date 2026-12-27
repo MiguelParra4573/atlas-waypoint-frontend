@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
+import { PicoYPlacaBloque } from './PicoYPlacaBloque'
 import { ReglaAlertaCard } from './ReglaAlertaCard'
 import { CLAVE_REGLAS, listarReglas, type ReglaAlerta } from './reglasApi'
 import { ReglaPropiaPanel } from './ReglaPropiaPanel'
@@ -48,6 +49,7 @@ export function ReglasAlertaPage() {
           <ReglasPorTipo reglas={propias} onEditar={setEditando} />
         </>
       )}
+      <PicoYPlacaBloque />
       {editando !== undefined && (
         <ReglaPropiaPanel
           key={editando?.id ?? 'nueva'}

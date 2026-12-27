@@ -6,6 +6,7 @@ import { useSessionStore } from '../../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
 import { SeccionContext } from '../seccionActual'
 import { ReglasAlertaPage } from './ReglasAlertaPage'
+import { PICO_INICIAL } from './testing'
 
 const base = {
   enabled: true,
@@ -47,6 +48,7 @@ function servidor(reglas: unknown[], escritura?: () => Response) {
       return Promise.resolve(
         respuestaJson({ items: TIPOS, page: 0, size: 200, total: TIPOS.length }),
       )
+    if (String(url).includes('/pico-y-placa')) return Promise.resolve(respuestaJson(PICO_INICIAL))
     if (init?.method && escritura) return Promise.resolve(escritura())
     return Promise.resolve(respuestaJson(reglas))
   })
@@ -262,7 +264,7 @@ describe('Reglas por tipo de vehículo', () => {
       Promise.resolve(
         String(url).includes('/vehicle-types')
           ? respuestaJson({ status: 500, detail: 'x' }, 500)
-          : respuestaJson([PROPIA]),
+          : respuestaJson(String(url).includes('/pico-y-placa') ? PICO_INICIAL : [PROPIA]),
       ),
     )
     pantalla()

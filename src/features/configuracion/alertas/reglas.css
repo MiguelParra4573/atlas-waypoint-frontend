@@ -39,3 +39,73 @@
   flex-wrap: wrap;
   column-gap: 20px;
 }
+
+/* Pico y placa */
+.pico-resumen {
+  max-width: 640px;
+}
+.pico-resumen__dias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pico-aviso {
+  padding: 8px 12px;
+  border-radius: var(--r-2);
+  background: var(--x-bg);
+  color: var(--x-fg);
+}
+.pico-franjas {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pico-franja {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.pico-franja .a-field {
+  flex: 1;
+  min-width: 0;
+}
+.pico-dia {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.pico-dia__digitos {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 2px;
+}
+.pico-digito {
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border-input);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--text);
+  font: 500 14px/1 var(--f-body);
+}
+.pico-digito:hover {
+  background: var(--surface-2);
+}
+.pico-digito[aria-pressed='true'] {
+  background: var(--in-solid);
+  border-color: var(--in-solid);
+  color: #fff;
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .pico-dia {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pico-dia__digitos {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
