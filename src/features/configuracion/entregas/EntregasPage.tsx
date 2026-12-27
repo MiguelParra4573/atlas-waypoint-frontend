@@ -2,6 +2,7 @@ import { fechaHora } from '../../../shared/tiempo'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
+import { Combobox, type Opcion } from '../../../shared/ui/Combobox'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input, Select } from '../../../shared/ui/Field'
 import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
@@ -17,7 +18,7 @@ import {
   validarVentana,
 } from '../../../shared/validacion'
 import { FormModal } from '../../../shared/ui/FormModal'
-import { etiquetaEstadoEntrega, etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
+import { etiquetaEstadoEntrega } from '../../../shared/ui/etiquetas'
 import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { CLAVE_CENTROS, listarCentros } from '../centros/centrosApi'
@@ -25,17 +26,15 @@ import { CLAVE_PLANTILLAS, listarPlantillas } from '../plantillas/plantillasApi'
 import { CLAVE_PUNTOS, listarPuntos, type PuntoDeEntrega } from '../puntos-de-entrega/puntosApi'
 import {
   CLAVE_ENTREGAS,
-  CLAVE_VEHICULOS_ELEGIBLES,
   asignarVehiculo,
   crearEntrega,
   listarPendientes,
   listarPorEstado,
-  listarVehiculosElegibles,
   type Entrega,
   type EstadoEntrega,
   type PaginaEntregas,
-  type VehiculoElegible,
 } from './entregasApi'
+import { useVehiculosParaEntrega } from './useVehiculosParaEntrega'
 import { Boton } from '../../../shared/ui/Boton'
 
 type TipoOrigen = 'punto' | 'centro'
@@ -133,10 +132,6 @@ function columnasEntregas(
   ]
 }
 
-function textoVehiculo(v: VehiculoElegible): string {
-  return `${v.plate ?? 'Vehículo sin placa'} · ${etiquetaEstadoVehiculo(v.status)}`
-}
-
 export function EntregasPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
@@ -158,21 +153,32 @@ export function EntregasPage() {
   })
   const total = entregas.data?.total ?? 0
   const pagina = paginacion.limitar(entregas.isFetching ? undefined : entregas.data?.total)
+  // También los inactivos: las entregas antiguas los siguen nombrando.
   const puntosConsulta = useQuery({
-    queryKey: CLAVE_PUNTOS,
-    queryFn: ({ signal }) => listarPuntos('true', { signal }),
-  })
-  const vehiculosConsulta = useQuery({
-    queryKey: CLAVE_VEHICULOS_ELEGIBLES,
-    queryFn: listarVehiculosElegibles,
+    queryKey: [...CLAVE_PUNTOS, 'all'],
+    queryFn: ({ signal }) => listarPuntos('all', { signal }),
   })
   const centrosConsulta = useQuery({ queryKey: CLAVE_CENTROS, queryFn: listarCentros })
   const plantillasConsulta = useQuery({ queryKey: CLAVE_PLANTILLAS, queryFn: listarPlantillas })
   const puntos: PuntoDeEntrega[] = puntosConsulta.data ?? []
   const centros = centrosConsulta.data ?? []
-  const centrosActivos = centros.filter((c) => c.active)
-  const plantillasActivas = (plantillasConsulta.data ?? []).filter((p) => p.active)
-  const vehiculos = (vehiculosConsulta.data ?? []).filter((v) => v.status !== 'DECOMMISSIONED')
+  const opcionesPunto: Opcion[] = puntos
+    .filter((p) => p.active)
+    .map((p) => ({
+      valor: p.id,
+      etiqueta: p.name,
+      detalle: `Radio ${p.radiusM} m · ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`,
+    }))
+  const opcionesCentro: Opcion[] = centros
+    .filter((c) => c.active)
+    .map((c) => ({ valor: c.id, etiqueta: c.name, detalle: c.address ?? undefined }))
+  const opcionesPlantilla: Opcion[] = (plantillasConsulta.data ?? [])
+    .filter((p) => p.active)
+    .map((p) => ({
+      valor: p.id,
+      etiqueta: p.name,
+      detalle: `${p.startTime.slice(0, 5)} – ${p.endTime.slice(0, 5)}`,
+    }))
 
   const [nueva, setNueva] = useState(false)
   const [form, setForm] = useState<Formulario>(VACIO)
@@ -180,6 +186,9 @@ export function EntregasPage() {
   const [aAsignar, setAAsignar] = useState<Entrega | null>(null)
   const [vehiculoElegido, setVehiculoElegido] = useState('')
   const [erroresAsignar, setErroresAsignar] = useState<Errores>(SIN_ERRORES)
+
+  const vehiculos = useVehiculosParaEntrega(aAsignar)
+  const consultaOrigen = form.tipoOrigen === 'punto' ? puntosConsulta : centrosConsulta
 
   const claveOrigen = form.tipoOrigen === 'punto' ? 'originLocationId' : 'originCenterId'
   const val = useErroresEnLinea(
@@ -246,9 +255,7 @@ export function EntregasPage() {
         ? nombrePunto(e.originLocationId)
         : '—'
   const placa = (id: string | null) =>
-    id === null
-      ? 'Sin asignar'
-      : (vehiculosConsulta.data?.find((v) => v.vehicleId === id)?.plate ?? 'Vehículo asignado')
+    id === null ? 'Sin asignar' : (vehiculos.placa(id) ?? 'Vehículo asignado')
 
   function abrirNueva() {
     setForm(VACIO)
@@ -266,11 +273,6 @@ export function EntregasPage() {
 
   const desde = enPantalla ? pagina * paginacion.tamano : 0
   const filas = (entregas.data?.items ?? []).slice(desde, desde + paginacion.tamano)
-  const opcionesPunto = puntos.map((p) => (
-    <option key={p.id} value={p.id}>
-      {p.name}
-    </option>
-  ))
 
   return (
     <PaginaConfiguracion
@@ -331,36 +333,34 @@ export function EntregasPage() {
         </Field>
         <Field etiqueta="Origen" requerido error={val.error(claveOrigen)}>
           {(p) => (
-            <Select
+            <Combobox
               {...p}
-              value={form.origen}
-              onChange={(e) => cambiar('origen', e.target.value)}
+              requerido
+              opciones={form.tipoOrigen === 'punto' ? opcionesPunto : opcionesCentro}
+              valor={form.origen || null}
+              alCambiar={(o) => cambiar('origen', o?.valor ?? '')}
               onBlur={() => val.tocar(claveOrigen)}
-            >
-              <option value="">
-                {form.tipoOrigen === 'punto' ? 'Elige un punto' : 'Elige un centro'}
-              </option>
-              {form.tipoOrigen === 'punto'
-                ? opcionesPunto
-                : centrosActivos.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-            </Select>
+              placeholder={form.tipoOrigen === 'punto' ? 'Elige un punto' : 'Elige un centro'}
+              cargando={consultaOrigen.isPending}
+              error={consultaOrigen.isError ? 'No se pudo cargar la lista de orígenes.' : null}
+              alReintentar={() => void consultaOrigen.refetch()}
+            />
           )}
         </Field>
         <Field etiqueta="Destino" requerido error={val.error('destinationLocationId')}>
           {(p) => (
-            <Select
+            <Combobox
               {...p}
-              value={form.destino}
-              onChange={(e) => cambiar('destino', e.target.value)}
+              requerido
+              opciones={opcionesPunto}
+              valor={form.destino || null}
+              alCambiar={(o) => cambiar('destino', o?.valor ?? '')}
               onBlur={() => val.tocar('destinationLocationId')}
-            >
-              <option value="">Elige un punto</option>
-              {opcionesPunto}
-            </Select>
+              placeholder="Elige un punto"
+              cargando={puntosConsulta.isPending}
+              error={puntosConsulta.isError ? 'No se pudieron cargar los puntos.' : null}
+              alReintentar={() => void puntosConsulta.refetch()}
+            />
           )}
         </Field>
         <Field etiqueta="Ventana" ancho="medio">
@@ -419,19 +419,20 @@ export function EntregasPage() {
               error={val.error('windowTemplateId')}
             >
               {(p) => (
-                <Select
+                <Combobox
                   {...p}
-                  value={form.plantilla}
-                  onChange={(e) => cambiar('plantilla', e.target.value)}
+                  requerido
+                  opciones={opcionesPlantilla}
+                  valor={form.plantilla || null}
+                  alCambiar={(o) => cambiar('plantilla', o?.valor ?? '')}
                   onBlur={() => val.tocar('windowTemplateId')}
-                >
-                  <option value="">Elige una plantilla</option>
-                  {plantillasActivas.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({t.startTime.slice(0, 5)} – {t.endTime.slice(0, 5)})
-                    </option>
-                  ))}
-                </Select>
+                  placeholder="Elige una plantilla"
+                  cargando={plantillasConsulta.isPending}
+                  error={
+                    plantillasConsulta.isError ? 'No se pudieron cargar las plantillas.' : null
+                  }
+                  alReintentar={() => void plantillasConsulta.refetch()}
+                />
               )}
             </Field>
             <Field etiqueta="Fecha" requerido ancho="medio" error={val.error('date')}>
@@ -481,21 +482,25 @@ export function EntregasPage() {
           etiqueta="Vehículo"
           requerido
           error={erroresAsignar.campos.vehicleId ?? erroresAsignar.campos.cargoKg}
-          ayuda="Se valida la disponibilidad y la capacidad de carga."
+          ayuda={
+            vehiculos.conListado
+              ? 'Se valida la disponibilidad y la capacidad de carga.'
+              : 'Solo aparecen los vehículos que ya han reportado su posición. Se valida la disponibilidad y la capacidad de carga.'
+          }
         >
           {(p) => (
-            <Select
+            <Combobox
               {...p}
-              value={vehiculoElegido}
-              onChange={(e) => setVehiculoElegido(e.target.value)}
-            >
-              <option value="">Elige un vehículo</option>
-              {vehiculos.map((v) => (
-                <option key={v.vehicleId} value={v.vehicleId}>
-                  {textoVehiculo(v)}
-                </option>
-              ))}
-            </Select>
+              requerido
+              opciones={vehiculos.opciones}
+              valor={vehiculoElegido || null}
+              alCambiar={(o) => setVehiculoElegido(o?.valor ?? '')}
+              placeholder="Elige un vehículo"
+              textoVacio="Ningún vehículo coincide"
+              cargando={vehiculos.cargando}
+              error={vehiculos.error}
+              alReintentar={vehiculos.reintentar}
+            />
           )}
         </Field>
       </FormModal>

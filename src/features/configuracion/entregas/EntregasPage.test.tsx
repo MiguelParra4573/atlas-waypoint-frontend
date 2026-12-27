@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSessionStore } from '../../auth/sessionStore'
 import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { SeccionContext } from '../seccionActual'
@@ -53,6 +54,34 @@ function servidor(extra: (url: string, metodo: string) => Response | undefined) 
   })
 }
 
+const campo = (nombre: RegExp) => screen.getByRole('combobox', { name: nombre })
+/** Abre la lista de un campo y elige la opción cuyo nombre empieza así. */
+async function elegir(nombre: RegExp, opcion: RegExp) {
+  fireEvent.click(campo(nombre))
+  fireEvent.click(await screen.findByRole('option', { name: opcion }))
+}
+/** Abre la lista de vehículos y espera a que esté el primero. */
+async function abrirVehiculos() {
+  fireEvent.click(await screen.findByRole('button', { name: /Asignar vehículo/ }))
+  fireEvent.click(campo(/^Vehículo/))
+  return screen.findByRole('option', { name: /^PBA-1234/ })
+}
+
+const vehiculo = (id: string, plate: string, status: string, capacityKg: number) => ({
+  id,
+  plate,
+  type: 'CAMION',
+  status,
+  capacityKg,
+  picoPlacaExemption: null,
+})
+
+function conPermisoDeFlota() {
+  useSessionStore.setState({
+    user: { email: 'a@b.c', role: 'ADMIN', permissions: ['GESTIONAR_FLOTA'] },
+  } as never)
+}
+
 function pantalla() {
   render(
     <QueryClientProvider
@@ -73,6 +102,7 @@ describe('EntregasPage', () => {
   beforeEach(() => vi.stubGlobal('fetch', fetchMock))
   afterEach(() => {
     fetchMock.mockReset()
+    useSessionStore.setState({ user: null } as never)
     vi.unstubAllGlobals()
   })
 
@@ -100,9 +130,8 @@ describe('EntregasPage', () => {
     await screen.findByText('Bodega Norte')
 
     fireEvent.click(screen.getByRole('button', { name: 'Nueva entrega' }))
-    await screen.findAllByRole('option', { name: 'Cliente Sur' })
-    fireEvent.change(screen.getByLabelText(/Origen/), { target: { value: 'p1' } })
-    fireEvent.change(screen.getByLabelText(/Destino/), { target: { value: 'p2' } })
+    await elegir(/^Origen/, /^Bodega Norte/)
+    await elegir(/^Destino/, /^Cliente Sur/)
     fireEvent.change(screen.getByLabelText(/Inicio/), { target: { value: '2026-12-22T14:00' } })
     fireEvent.change(screen.getByLabelText(/Fin/), { target: { value: '2026-12-22T16:00' } })
     fireEvent.change(screen.getByLabelText(/Carga/), { target: { value: '300' } })
@@ -124,9 +153,8 @@ describe('EntregasPage', () => {
     pantalla()
     await screen.findByText('Bodega Norte')
     fireEvent.click(screen.getByRole('button', { name: 'Nueva entrega' }))
-    await screen.findAllByRole('option', { name: 'Cliente Sur' })
-    fireEvent.change(screen.getByLabelText(/Origen/), { target: { value: 'p1' } })
-    fireEvent.change(screen.getByLabelText(/Destino/), { target: { value: 'p1' } })
+    await elegir(/^Origen/, /^Bodega Norte/)
+    await elegir(/^Destino/, /^Bodega Norte/)
     fireEvent.change(screen.getByLabelText(/Inicio/), { target: { value: '2026-12-22T16:00' } })
     const fin = screen.getByLabelText(/Fin/)
     fireEvent.change(fin, { target: { value: '2026-12-22T14:00' } })
@@ -146,16 +174,18 @@ describe('EntregasPage', () => {
     pantalla()
     await screen.findByText('Bodega Norte')
     fireEvent.click(screen.getByRole('button', { name: 'Nueva entrega' }))
-    await screen.findAllByRole('option', { name: 'Cliente Sur' })
     fireEvent.change(screen.getByLabelText('Tipo de origen'), { target: { value: 'centro' } })
-    await screen.findByRole('option', { name: 'CD Norte' })
-    expect(screen.queryByRole('option', { name: 'CD Viejo' })).not.toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText(/^Origen/), { target: { value: 'c1' } })
-    fireEvent.change(screen.getByLabelText(/Destino/), { target: { value: 'p2' } })
+    fireEvent.click(campo(/^Origen/))
+    await screen.findByRole('option', { name: /^CD Norte/ })
+    expect(screen.queryByRole('option', { name: /CD Viejo/ })).not.toBeInTheDocument()
+    await elegir(/^Origen/, /^CD Norte/)
+    await elegir(/^Destino/, /^Cliente Sur/)
     fireEvent.change(screen.getByLabelText('Ventana'), { target: { value: 'plantilla' } })
     expect(screen.queryByLabelText(/Inicio/)).not.toBeInTheDocument()
+    fireEvent.click(campo(/^Plantilla/))
+    await screen.findByRole('option', { name: /^Mañana/ })
     expect(screen.queryByRole('option', { name: /Vieja/ })).not.toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText(/Plantilla/), { target: { value: 't1' } })
+    await elegir(/^Plantilla/, /^Mañana/)
     fireEvent.change(screen.getByLabelText(/Fecha/), { target: { value: '2026-12-30' } })
     fireEvent.change(screen.getByLabelText(/Carga/), { target: { value: '300' } })
     fireEvent.click(screen.getByRole('button', { name: 'Crear entrega' }))
@@ -182,11 +212,9 @@ describe('EntregasPage', () => {
     pantalla()
     await screen.findByText('Bodega Norte')
     fireEvent.click(screen.getByRole('button', { name: 'Nueva entrega' }))
-    await screen.findAllByRole('option', { name: 'Cliente Sur' })
     fireEvent.change(screen.getByLabelText('Tipo de origen'), { target: { value: 'centro' } })
-    await screen.findByRole('option', { name: 'CD Norte' })
-    fireEvent.change(screen.getByLabelText(/^Origen/), { target: { value: 'c1' } })
-    fireEvent.change(screen.getByLabelText(/Destino/), { target: { value: 'p2' } })
+    await elegir(/^Origen/, /^CD Norte/)
+    await elegir(/^Destino/, /^Cliente Sur/)
     fireEvent.change(screen.getByLabelText(/Inicio/), { target: { value: '2026-12-22T14:00' } })
     fireEvent.change(screen.getByLabelText(/Fin/), { target: { value: '2026-12-22T16:00' } })
     fireEvent.change(screen.getByLabelText(/Carga/), { target: { value: '300' } })
@@ -200,10 +228,9 @@ describe('EntregasPage', () => {
       metodo === 'PUT' ? respuestaJson({ ...ENTREGA, vehicleId: 'v1' }) : undefined,
     )
     pantalla()
-    fireEvent.click(await screen.findByRole('button', { name: /Asignar vehículo/ }))
-    await screen.findByRole('option', { name: 'PBA-1234 · Disponible' })
+    await abrirVehiculos()
     expect(screen.queryByRole('option', { name: /PCD-5678/ })).not.toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText(/^Vehículo/), { target: { value: 'v1' } })
+    fireEvent.click(screen.getByRole('option', { name: /^PBA-1234/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Asignar' }))
 
     await waitFor(() => expect(llamadas('PUT')).toHaveLength(1))
@@ -245,15 +272,14 @@ describe('EntregasPage', () => {
         : undefined,
     )
     pantalla()
-    fireEvent.click(await screen.findByRole('button', { name: /Asignar vehículo/ }))
-    await screen.findByRole('option', { name: 'PBA-1234 · Disponible' })
-    fireEvent.change(screen.getByLabelText(/^Vehículo/), { target: { value: 'v1' } })
+    await abrirVehiculos()
+    fireEvent.click(screen.getByRole('option', { name: /^PBA-1234/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Asignar' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'La carga supera la capacidad del vehículo',
     )
-    expect(screen.getByLabelText(/^Vehículo/)).toHaveAttribute('aria-invalid', 'true')
+    expect(campo(/^Vehículo/)).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('muestra el conflicto al asignar un vehículo no disponible', async () => {
@@ -263,9 +289,8 @@ describe('EntregasPage', () => {
         : undefined,
     )
     pantalla()
-    fireEvent.click(await screen.findByRole('button', { name: /Asignar vehículo/ }))
-    await screen.findByRole('option', { name: 'PBA-1234 · Disponible' })
-    fireEvent.change(screen.getByLabelText(/^Vehículo/), { target: { value: 'v1' } })
+    await abrirVehiculos()
+    fireEvent.click(screen.getByRole('option', { name: /^PBA-1234/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Asignar' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('El vehículo no está disponible')
@@ -276,7 +301,6 @@ describe('EntregasPage', () => {
     pantalla()
     await screen.findByText('Bodega Norte')
     fireEvent.click(screen.getByRole('button', { name: 'Nueva entrega' }))
-    await screen.findAllByRole('option', { name: 'Cliente Sur' })
     const carga = screen.getByLabelText(/Carga/)
     fireEvent.change(carga, { target: { value: '12' } })
     fireEvent.change(carga, { target: { value: '12,' } })
@@ -284,8 +308,8 @@ describe('EntregasPage', () => {
     fireEvent.change(carga, { target: { value: '1.5' } })
     fireEvent.change(carga, { target: { value: '1234567' } })
     expect(carga).toHaveValue('12')
-    fireEvent.change(screen.getByLabelText(/Origen/), { target: { value: 'p1' } })
-    fireEvent.change(screen.getByLabelText(/Destino/), { target: { value: 'p2' } })
+    await elegir(/^Origen/, /^Bodega Norte/)
+    await elegir(/^Destino/, /^Cliente Sur/)
     fireEvent.change(screen.getByLabelText(/Inicio/), { target: { value: '2026-12-22T14:00' } })
     fireEvent.change(screen.getByLabelText(/Fin/), { target: { value: '2026-12-22T16:00' } })
     fireEvent.change(carga, { target: { value: '100001' } })
@@ -301,11 +325,55 @@ describe('EntregasPage', () => {
   it('no deja asignar sin elegir vehículo', async () => {
     servidor(() => undefined)
     pantalla()
-    fireEvent.click(await screen.findByRole('button', { name: /Asignar vehículo/ }))
-    await screen.findByRole('option', { name: 'PBA-1234 · Disponible' })
+    await abrirVehiculos()
 
     expect(screen.getByRole('button', { name: 'Asignar' })).toBeDisabled()
-    fireEvent.change(screen.getByLabelText(/^Vehículo/), { target: { value: 'v1' } })
+    fireEvent.click(screen.getByRole('option', { name: /^PBA-1234/ }))
     expect(screen.getByRole('button', { name: 'Asignar' })).toBeEnabled()
+  })
+
+  it('con permiso de flota ofrece también los vehículos sin posición y explica los que no', async () => {
+    conPermisoDeFlota()
+    servidor((u) => {
+      if (u.includes('/vehicle-types')) {
+        return pagina([{ code: 'CAMION', name: 'Camión', active: true }])
+      }
+      if (u.includes('/vehicles?')) {
+        return pagina([
+          vehiculo('v1', 'PBA-1234', 'IDLE', 1000),
+          vehiculo('v3', 'PCA-0003', 'IDLE', 100),
+          vehiculo('v4', 'PCA-0004', 'MAINTENANCE', 1000),
+        ])
+      }
+      return undefined
+    })
+    pantalla()
+    await abrirVehiculos()
+
+    expect(
+      await screen.findByRole('option', { name: /PBA-1234.*Camión · Disponible · 1000 kg/ }),
+    ).not.toHaveAttribute('aria-disabled')
+    expect(screen.getByRole('option', { name: /PCA-0003.*No admite 300 kg/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(screen.getByRole('option', { name: /PCA-0004.*No recibe entregas/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+  })
+
+  it('el vehículo actual que ya no está en la lista se ve por su placa', async () => {
+    servidor((u) => {
+      if (u.includes('/deliveries/pending')) return pagina([{ ...ENTREGA, vehicleId: 'v9' }])
+      if (u.includes('/vehicles/v9/detail')) {
+        return respuestaJson({ id: 'v9', plate: 'PBB-0009', status: 'DECOMMISSIONED' })
+      }
+      return undefined
+    })
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: /Cambiar vehículo/ }))
+
+    await waitFor(() => expect(campo(/^Vehículo/)).toHaveValue('PBB-0009'))
   })
 })

@@ -15,8 +15,8 @@ import {
 
 export const CLAVE_VEHICULOS = ['configuracion', 'vehiculos'] as const
 
-export function useVehiculos() {
-  return useQuery({ queryKey: CLAVE_VEHICULOS, queryFn: listarVehiculos })
+export function useVehiculos(enabled = true) {
+  return useQuery({ queryKey: CLAVE_VEHICULOS, queryFn: listarVehiculos, enabled })
 }
 
 /** Una página de vehículos filtrada por estado y búsqueda en el servidor. */
