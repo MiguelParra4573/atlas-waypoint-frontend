@@ -1,9 +1,19 @@
-/** Etiquetas en español de los valores del backend. Un valor desconocido se muestra tal cual. */
+/**
+ * Etiquetas en español de los valores del backend. Un valor interno desconocido se muestra como
+ * texto corriente («ALGO_NUEVO» se ve «Algo nuevo»).
+ */
 
 export type Tono = 'ok' | 'in' | 'wa' | 'er' | 'ne'
 
 function mapa(etiquetas: Record<string, string>) {
-  return (valor: string | null | undefined): string => (valor ? (etiquetas[valor] ?? valor) : '—')
+  return (valor: string | null | undefined): string =>
+    valor ? (etiquetas[valor] ?? legible(valor)) : '—'
+}
+
+function legible(valor: string): string {
+  if (!/^[A-Z]+(_[A-Z]+)*$/.test(valor)) return valor
+  const texto = valor.toLowerCase().replaceAll('_', ' ')
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
 export const etiquetaTipoAlerta = mapa({
@@ -73,6 +83,8 @@ export const etiquetaAccionAuditoria = mapa({
   DESASIGNAR: 'Desasignar',
   CONFIRMAR: 'Confirmar',
   RESOLVER: 'Resolver',
+  RECONOCER: 'Reconocer',
+  GENERAR_TOKEN: 'Generar token',
   CAMBIAR_ESTADO: 'Cambiar estado',
   CAMBIAR_ROL: 'Cambiar rol',
   CAMBIAR_PERMISOS: 'Cambiar permisos',

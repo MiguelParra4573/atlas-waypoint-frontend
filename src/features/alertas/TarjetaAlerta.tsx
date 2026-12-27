@@ -11,7 +11,7 @@ import { hora } from '../../shared/tiempo'
 
 interface Props {
   alerta: Alert
-  /** Placa del vehículo si se conoce; si no, se muestra su identificador. */
+  /** Placa del vehículo si se conoce; si no, el enlace dice «Ver vehículo». */
   placa?: string | undefined
   /** `null` oculta el botón (sin permiso o alerta ya reconocida). */
   onReconocer: (() => void) | null
@@ -39,7 +39,7 @@ export function TarjetaAlerta({ alerta, placa, onReconocer, reconociendo }: Prop
         </div>
         <p className="alerta__detalle">
           <Link to={`/vehiculos/${alerta.vehicleId}`} className="mono">
-            {placa ?? alerta.vehicleId}
+            {placa ?? 'Ver vehículo'}
           </Link>
           {' · '}
           {etiquetaEstadoAlerta(alerta.status)}

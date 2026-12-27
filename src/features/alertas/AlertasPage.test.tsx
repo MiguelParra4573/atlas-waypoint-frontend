@@ -6,6 +6,11 @@ import { useSessionStore } from '../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
 import { AlertasPage } from './AlertasPage'
 
+// Las placas salen de otra consulta: se sustituye para no mezclarla con las respuestas de alertas.
+vi.mock('../flota/flotaApi', () => ({
+  pedirSnapshot: () => Promise.resolve([{ vehicleId: 'veh-a2', plate: 'PBA-1234' }]),
+}))
+
 const alerta = (id: string, status = 'ACTIVE') => ({
   id,
   vehicleId: `veh-${id}`,
@@ -50,9 +55,17 @@ describe('AlertasPage', () => {
     conPermisos(['VER_OPERACION'])
     fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1')])))
     pantalla()
-    const enlace = await screen.findByRole('link', { name: 'veh-a1' })
+    const enlace = await screen.findByRole('link', { name: 'Ver vehículo' })
     expect(enlace).toHaveAttribute('href', '/vehiculos/veh-a1')
     expect(screen.getByText('Exceso de velocidad')).toBeInTheDocument()
+  })
+
+  it('nombra el vehículo por su placa cuando se conoce', async () => {
+    conPermisos(['VER_OPERACION'])
+    fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a2')])))
+    pantalla()
+    const enlace = await screen.findByRole('link', { name: 'PBA-1234' })
+    expect(enlace).toHaveAttribute('href', '/vehiculos/veh-a2')
   })
 
   it('muestra tipo, severidad y estado en español y cuenta las sin reconocer', async () => {
@@ -108,7 +121,7 @@ describe('AlertasPage', () => {
     conPermisos(['VER_OPERACION', 'RECONOCER_ALERTAS'])
     fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1'), alerta('a2', 'ACKNOWLEDGED')])))
     pantalla()
-    await screen.findByText('veh-a2')
+    await screen.findByText('PBA-1234')
     expect(screen.getAllByRole('button', { name: 'Reconocer' })).toHaveLength(1)
   })
 

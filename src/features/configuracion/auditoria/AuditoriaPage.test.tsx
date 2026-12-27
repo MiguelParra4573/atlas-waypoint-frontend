@@ -77,10 +77,11 @@ describe('AuditoriaPage', () => {
     const fila = within(await screen.findByRole('row', { name: /ana@x.com/ }))
     expect(fila.getByText('Crear')).toBeInTheDocument()
     expect(fila.getByText('Vehículos')).toBeInTheDocument()
-    expect(fila.getByText('{"plate":"PBA-1234"}')).toBeInTheDocument()
-    expect(screen.getByText('EXTRA_RARA')).toBeInTheDocument()
+    expect(fila.getByText('PBA-1234')).toBeInTheDocument()
+    expect(screen.queryByText(/\{"plate"/)).toBeNull()
+    expect(screen.getByText('Extra rara')).toBeInTheDocument()
     expect(
-      within(screen.getByRole('row', { name: /EXTRA_RARA/ })).getByText('Dispositivos GPS'),
+      within(screen.getByRole('row', { name: /Extra rara/ })).getByText('Dispositivos GPS'),
     ).toBeInTheDocument()
     expect(screen.getByText('Sistema')).toBeInTheDocument()
   })
