@@ -1,3 +1,5 @@
+import { Boton } from '../../../shared/ui/Boton'
+
 interface Props {
   etiqueta: string
   valor: string
@@ -12,13 +14,9 @@ export function Dato({ etiqueta, valor, onCopiar, nombre = etiqueta.toLowerCase(
     <div className="gps__dato">
       <span>{etiqueta}</span>
       <code className="gps__valor">{valor}</code>
-      <button
-        type="button"
-        className="a-btn a-btn--secondary a-btn--sm"
-        onClick={() => onCopiar(etiqueta, valor)}
-      >
+      <Boton icono="copiar" tamano="sm" onClick={() => onCopiar(etiqueta, valor)}>
         Copiar {nombre}
-      </button>
+      </Boton>
     </div>
   )
 }

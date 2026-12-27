@@ -64,6 +64,7 @@ export function TipoPanel({ tipo, onCerrar, onGuardado }: Props) {
       seccion="Flota · Tipos de vehículo"
       titulo={tipo ? `Editar ${tipo.code}` : 'Nuevo tipo de vehículo'}
       textoGuardar={tipo ? 'Guardar cambios' : 'Crear tipo'}
+      iconoGuardar={tipo ? 'guardar' : 'crear'}
       guardando={guardar.isPending}
       guardarDeshabilitado={v.invalido}
       error={errores.general}

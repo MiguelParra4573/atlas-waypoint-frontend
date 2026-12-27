@@ -9,6 +9,7 @@ import {
   listarVehiculosAsignables,
   type Geocerca,
 } from './geocercasApi'
+import { Boton } from '../../../shared/ui/Boton'
 
 interface Props {
   geocerca: Geocerca
@@ -97,15 +98,15 @@ export function AsignarVehiculos({ geocerca }: Props) {
             <li key={v.id} className="geo__vehiculo">
               <span className="mono">{v.plate}</span>
               <span className="muted">{v.type}</span>
-              <button
-                type="button"
-                className="a-btn a-btn--secondary a-btn--sm"
+              <Boton
+                icono="liberar"
+                tamano="sm"
                 aria-label={`Desasignar ${v.plate}`}
                 disabled={desasignar.isPending}
                 onClick={() => desasignar.mutate(v.id)}
               >
                 Desasignar
-              </button>
+              </Boton>
             </li>
           ))}
         </ul>
@@ -143,14 +144,14 @@ export function AsignarVehiculos({ geocerca }: Props) {
           ))}
         </ul>
       )}
-      <button
-        type="button"
-        className="a-btn a-btn--primary"
+      <Boton
+        icono="asignar"
+        variante="primaria"
         disabled={elegidos.size === 0 || asignar.isPending}
         onClick={() => asignar.mutate([...elegidos])}
       >
         {asignar.isPending ? 'Asignando…' : `Asignar a ${elegidos.size} vehículo(s)`}
-      </button>
+      </Boton>
     </div>
   )
 }

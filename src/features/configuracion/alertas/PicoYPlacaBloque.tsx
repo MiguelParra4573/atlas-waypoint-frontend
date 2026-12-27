@@ -14,6 +14,7 @@ import {
 import { PicoYPlacaPanel } from './PicoYPlacaPanel'
 import { useTiposDeVehiculo } from './useTiposDeVehiculo'
 import { useZonas, zonaElegida } from './useZonas'
+import { Boton } from '../../../shared/ui/Boton'
 
 function Resumen({ config }: { config: ConfiguracionPicoYPlaca }) {
   const { nombreDe } = useTiposDeVehiculo()
@@ -96,14 +97,15 @@ export function PicoYPlacaBloque() {
           </header>
           <Resumen config={config} />
           <div>
-            <button
-              type="button"
-              className="a-btn a-btn--primary a-btn--alto"
+            <Boton
+              icono="ajustes"
+              variante="primaria"
+              tamano="alto"
               aria-label="Configurar pico y placa"
               onClick={() => setEditando(true)}
             >
               Configurar
-            </button>
+            </Boton>
           </div>
         </article>
       )}

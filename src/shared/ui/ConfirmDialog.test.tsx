@@ -10,6 +10,7 @@ function dialogo(extra: Partial<Parameters<typeof ConfirmDialog>[0]> = {}) {
       titulo="Dar de baja el vehículo"
       mensaje="PBA-1234 dejará de aparecer en la operación."
       textoConfirmar="Dar de baja"
+      iconoConfirmar="darDeBaja"
       peligro
       {...props}
       {...extra}
@@ -55,6 +56,16 @@ describe('ConfirmDialog', () => {
     )
 
     expect(screen.getByRole('button', { name: 'Confirmar' })).toHaveClass('a-btn--primary')
+  })
+
+  it('cada botón lleva su icono, decorativo', () => {
+    dialogo()
+
+    const icono = (nombre: string) =>
+      screen.getByRole('button', { name: nombre }).querySelector('.i')
+    expect(icono('Cancelar')).toHaveClass('i-x')
+    expect(icono('Dar de baja')).toHaveClass('i-ban')
+    expect(icono('Dar de baja')).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('procesando deshabilita la confirmación', () => {

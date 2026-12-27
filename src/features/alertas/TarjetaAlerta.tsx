@@ -8,6 +8,7 @@ import {
 } from '../../shared/ui/etiquetas'
 import type { Alert } from './alertasApi'
 import { hora } from '../../shared/tiempo'
+import { Boton } from '../../shared/ui/Boton'
 
 interface Props {
   alerta: Alert
@@ -54,15 +55,9 @@ export function TarjetaAlerta({ alerta, placa, onReconocer, reconociendo }: Prop
             {etiquetaSeveridad(alerta.severity)}
           </span>
           {onReconocer && (
-            <button
-              type="button"
-              className="a-btn a-btn--secondary a-btn--sm"
-              disabled={reconociendo}
-              onClick={onReconocer}
-            >
-              <span className="i i-check" aria-hidden="true" />
+            <Boton icono="confirmar" tamano="sm" disabled={reconociendo} onClick={onReconocer}>
               Reconocer
-            </button>
+            </Boton>
           )}
         </div>
       </div>

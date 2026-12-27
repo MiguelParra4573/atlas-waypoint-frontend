@@ -15,6 +15,7 @@ import {
   validarTexto,
 } from '../../../shared/validacion'
 import { CLAVE_GPS, crearDispositivo, editarDispositivo, type Dispositivo } from './gpsApi'
+import { Boton } from '../../../shared/ui/Boton'
 
 interface Props {
   /** `null` crea un dispositivo; con uno, lo edita. */
@@ -66,6 +67,7 @@ export function DispositivoPanel({ dispositivo, onCerrar, onGuardado }: Props) {
       seccion="Flota · Dispositivos GPS"
       titulo={dispositivo ? `Editar ${dispositivo.imei}` : 'Nuevo dispositivo GPS'}
       textoGuardar={dispositivo ? 'Guardar cambios' : 'Crear dispositivo'}
+      iconoGuardar={dispositivo ? 'guardar' : 'crear'}
       guardando={guardar.isPending}
       guardarDeshabilitado={v.invalido}
       error={errores.general}
@@ -114,16 +116,16 @@ export function DispositivoPanel({ dispositivo, onCerrar, onGuardado }: Props) {
         )}
       </Field>
       {!dispositivo && tipo === 'celular' && (
-        <button
-          type="button"
-          className="a-btn a-btn--secondary a-btn--sm"
+        <Boton
+          icono="crear"
+          tamano="sm"
           onClick={() => {
             setImei(generarImei())
             if (modelo.trim() === '') setModelo(MODELO_CELULAR)
           }}
         >
           Generar identificador
-        </button>
+        </Boton>
       )}
       <Field
         etiqueta="Modelo"

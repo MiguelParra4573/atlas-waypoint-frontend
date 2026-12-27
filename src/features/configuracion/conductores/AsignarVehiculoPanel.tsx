@@ -41,6 +41,7 @@ export function AsignarVehiculoPanel({ conductor, onCerrar, onGuardado }: Props)
       seccion="Flota · Conductores"
       titulo={`Asignar vehículo a ${conductor.fullName}`}
       textoGuardar="Asignar"
+      iconoGuardar="asignar"
       onCerrar={onCerrar}
       onGuardar={() => void guardar()}
       guardando={asignar.isPending}

@@ -14,6 +14,7 @@ import {
   useReactivarConductor,
 } from './conductoresQueries'
 import { ConductorPanel } from './ConductorPanel'
+import { Boton } from '../../../shared/ui/Boton'
 
 type Filtro = 'TODOS' | 'ACTIVOS' | 'INACTIVOS'
 
@@ -48,42 +49,42 @@ function columnasConductores({ onEditar, onAsignar, onLiberar, onCambiarActivo }
       alinear: 'derecha',
       celda: (c) => (
         <span className="cfgacciones">
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
+          <Boton
+            icono="editar"
+            tamano="sm"
             aria-label={`Editar ${c.fullName}`}
             onClick={() => onEditar(c)}
           >
             Editar
-          </button>
+          </Boton>
           {c.active && (
             <>
-              <button
-                type="button"
-                className="a-btn a-btn--secondary a-btn--sm"
+              <Boton
+                icono="asignar"
+                tamano="sm"
                 aria-label={`Asignar vehículo a ${c.fullName}`}
                 onClick={() => onAsignar(c)}
               >
                 Asignar vehículo
-              </button>
-              <button
-                type="button"
-                className="a-btn a-btn--secondary a-btn--sm"
+              </Boton>
+              <Boton
+                icono="liberar"
+                tamano="sm"
                 aria-label={`Liberar vehículo de ${c.fullName}`}
                 onClick={() => onLiberar(c)}
               >
                 Liberar
-              </button>
+              </Boton>
             </>
           )}
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
+          <Boton
+            icono={c.active ? 'darDeBaja' : 'reintentar'}
+            tamano="sm"
             aria-label={`${c.active ? 'Desactivar' : 'Reactivar'} ${c.fullName}`}
             onClick={() => onCambiarActivo(c)}
           >
             {c.active ? 'Desactivar' : 'Reactivar'}
-          </button>
+          </Boton>
         </span>
       ),
     },
@@ -159,9 +160,9 @@ export function ConductoresPage() {
     <PaginaConfiguracion
       subtitulo={`${conductores.length} conductores`}
       acciones={
-        <button type="button" className="a-btn a-btn--primary" onClick={() => setEditando(null)}>
+        <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
           Nuevo conductor
-        </button>
+        </Boton>
       }
     >
       <div className="cfgbarra">
@@ -218,6 +219,7 @@ export function ConductoresPage() {
             : `${cambiando?.fullName ?? ''} volverá a estar disponible para asignaciones.`
         }
         textoConfirmar={cambiando?.active ? 'Desactivar' : 'Reactivar'}
+        iconoConfirmar={cambiando?.active ? 'darDeBaja' : 'reintentar'}
         peligro={cambiando?.active ?? false}
         procesando={desactivar.isPending || reactivar.isPending}
         onConfirmar={() => void confirmarCambio()}
@@ -228,6 +230,7 @@ export function ConductoresPage() {
         titulo="Liberar vehículo"
         mensaje={`Se terminará la asignación vigente de ${liberando?.fullName ?? ''}.`}
         textoConfirmar="Liberar"
+        iconoConfirmar="liberar"
         procesando={liberar.isPending}
         onConfirmar={() => void confirmarLiberar()}
         onCancelar={() => setLiberando(null)}

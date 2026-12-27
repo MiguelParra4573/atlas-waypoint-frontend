@@ -1,4 +1,5 @@
 import './primitivas.css'
+import { Boton } from './Boton'
 
 interface Props {
   /** Página actual, desde 0. */
@@ -14,25 +15,25 @@ export function Paginador({ pagina, tamano, total, onCambio }: Props) {
   if (paginas <= 1) return null
   return (
     <nav className="paginador" aria-label="Paginación">
-      <button
-        type="button"
-        className="a-btn a-btn--secondary a-btn--sm"
+      <Boton
+        icono="volver"
+        tamano="sm"
         disabled={pagina === 0}
         onClick={() => onCambio(pagina - 1)}
       >
         Anterior
-      </button>
+      </Boton>
       <span className="paginador__texto">
         Página {pagina + 1} de {paginas}
       </span>
-      <button
-        type="button"
-        className="a-btn a-btn--secondary a-btn--sm"
+      <Boton
+        icono="siguiente"
+        tamano="sm"
         disabled={pagina + 1 >= paginas}
         onClick={() => onCambio(pagina + 1)}
       >
         Siguiente
-      </button>
+      </Boton>
     </nav>
   )
 }

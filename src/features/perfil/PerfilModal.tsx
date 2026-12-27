@@ -5,6 +5,7 @@ import { PERMISSIONS } from '../auth/permissions'
 import { useSessionStore } from '../auth/sessionStore'
 import { Avatar } from './Avatar'
 import { usePerfil } from './usePerfil'
+import { Boton } from '../../shared/ui/Boton'
 
 /**
  * "Mi perfil": los datos propios y lo que la sesión puede hacer, solo para leer. Se pinta en el
@@ -41,9 +42,9 @@ export function PerfilModal({ onCerrar }: { onCerrar: () => void }) {
         ) : (
           <div className="perfil__fallo">
             <p role="alert">No se pudieron cargar tus datos.</p>
-            <button type="button" className="a-btn a-btn--secondary" onClick={reintentar}>
+            <Boton icono="reintentar" onClick={reintentar}>
               Reintentar
-            </button>
+            </Boton>
           </div>
         )}
         <section>
@@ -64,9 +65,9 @@ export function PerfilModal({ onCerrar }: { onCerrar: () => void }) {
       </div>
       <footer className="modal__pie">
         <span className="modal__nota">El nombre y el cargo los cambia un administrador.</span>
-        <button type="button" className="a-btn a-btn--secondary" onClick={onCerrar}>
+        <Boton icono="confirmar" onClick={onCerrar}>
           Entendido
-        </button>
+        </Boton>
       </footer>
     </Modal>,
     document.body,

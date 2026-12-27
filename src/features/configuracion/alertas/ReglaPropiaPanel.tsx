@@ -124,6 +124,7 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
       seccion="Operación · Reglas de alerta"
       titulo={regla ? `Editar ${regla.name}` : 'Nueva regla'}
       textoGuardar={regla ? 'Guardar cambios' : 'Crear regla'}
+      iconoGuardar={regla ? 'guardar' : 'crear'}
       guardando={guardar.isPending}
       guardarDeshabilitado={v.invalido || zonaBloquea}
       error={errores.general}

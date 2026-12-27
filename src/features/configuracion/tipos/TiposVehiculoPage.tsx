@@ -8,6 +8,7 @@ import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { TipoPanel } from './TipoPanel'
 import { CLAVE_TIPOS, cambiarActivoTipo, listarTipos, type TipoVehiculo } from './tiposApi'
+import { Boton } from '../../../shared/ui/Boton'
 
 type Filtro = 'activos' | 'inactivos' | 'todos'
 
@@ -33,22 +34,22 @@ function columnasTipos(
       alinear: 'derecha',
       celda: (t) => (
         <span className="cfgacciones">
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
+          <Boton
+            icono="editar"
+            tamano="sm"
             aria-label={`Editar ${t.name}`}
             onClick={() => onEditar(t)}
           >
             Editar
-          </button>
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
+          </Boton>
+          <Boton
+            icono={t.active ? 'darDeBaja' : 'reintentar'}
+            tamano="sm"
             aria-label={`${t.active ? 'Dar de baja' : 'Reactivar'} ${t.name}`}
             onClick={() => onCambiar(t)}
           >
             {t.active ? 'Dar de baja' : 'Reactivar'}
-          </button>
+          </Boton>
         </span>
       ),
     },
@@ -94,9 +95,9 @@ export function TiposVehiculoPage() {
     <PaginaConfiguracion
       subtitulo={`${activos} tipos activos. Se eligen al crear o editar un vehículo.`}
       acciones={
-        <button type="button" className="a-btn a-btn--primary" onClick={() => setEditando(null)}>
+        <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
           Nuevo tipo
-        </button>
+        </Boton>
       }
     >
       <div className="cfgbarra">
@@ -144,6 +145,7 @@ export function TiposVehiculoPage() {
             : `"${aCambiar?.name ?? ''}" volverá a ofrecerse en el formulario de vehículo.`)
         }
         textoConfirmar={conflicto ? 'Entendido' : aCambiar?.active ? 'Dar de baja' : 'Reactivar'}
+        iconoConfirmar={conflicto ? 'confirmar' : aCambiar?.active ? 'darDeBaja' : 'reintentar'}
         peligro={!conflicto && (aCambiar?.active ?? false)}
         procesando={cambiar.isPending}
         onConfirmar={() => (conflicto ? cerrarDialogo() : aCambiar && cambiar.mutate(aCambiar))}

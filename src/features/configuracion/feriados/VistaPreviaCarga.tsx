@@ -4,6 +4,7 @@ import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { etiquetaClaseFeriado } from '../../../shared/ui/etiquetas'
 import type { SiExiste } from './feriadosApi'
 import { resumen, type FilaPrevia } from './vistaPrevia'
+import { Boton } from '../../../shared/ui/Boton'
 
 function Estado({ fila }: { fila: FilaPrevia }) {
   if (fila.estado === 'error') {
@@ -90,13 +91,9 @@ export function VistaPreviaCarga({
       {conError && (
         <div className="carga__errores">
           <p className="muted">Para guardar, corrige el texto o quita las filas con error.</p>
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--alto"
-            onClick={onQuitarErrores}
-          >
+          <Boton icono="eliminar" tamano="alto" onClick={onQuitarErrores}>
             Quitar filas con error
-          </button>
+          </Boton>
         </div>
       )}
       {puedenExistir && (

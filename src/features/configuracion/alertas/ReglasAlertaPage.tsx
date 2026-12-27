@@ -8,6 +8,7 @@ import { CLAVE_REGLAS, listarReglas, type ReglaAlerta } from './reglasApi'
 import { ReglaPropiaPanel } from './ReglaPropiaPanel'
 import { ReglasPorTipo } from './ReglasPorTipo'
 import './reglas.css'
+import { Boton } from '../../../shared/ui/Boton'
 
 export function ReglasAlertaPage() {
   const reglas = useQuery({ queryKey: CLAVE_REGLAS, queryFn: listarReglas })
@@ -23,13 +24,9 @@ export function ReglasAlertaPage() {
     <PaginaConfiguracion
       subtitulo="Cuándo se genera cada tipo de alerta y con qué severidad."
       acciones={
-        <button
-          type="button"
-          className="a-btn a-btn--primary a-btn--alto"
-          onClick={() => setEditando(null)}
-        >
+        <Boton icono="crear" variante="primaria" tamano="alto" onClick={() => setEditando(null)}>
           Nueva regla
-        </button>
+        </Boton>
       }
     >
       {reglas.isError && <p role="alert">No se pudieron cargar las reglas de alerta.</p>}

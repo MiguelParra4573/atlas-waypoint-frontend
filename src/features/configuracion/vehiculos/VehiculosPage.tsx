@@ -17,6 +17,7 @@ import {
 } from './vehiculosApi'
 import { useDarDeBajaVehiculo, usePaginaVehiculos } from './vehiculosQueries'
 import { VehiculoPanel } from './VehiculoPanel'
+import { Boton } from '../../../shared/ui/Boton'
 
 /** `OPERATIVOS`: sin estado, el backend omite los retirados. */
 type Filtro = 'OPERATIVOS' | EstadoVehiculo
@@ -66,17 +67,17 @@ function columnasVehiculos(
       celda: (v) =>
         v.status === 'DECOMMISSIONED' ? null : (
           <span className="cfgacciones">
-            <button
-              type="button"
-              className="a-btn a-btn--secondary a-btn--sm"
+            <Boton
+              icono="editar"
+              tamano="sm"
               aria-label={`Editar ${v.plate}`}
               onClick={() => onEditar(v)}
             >
               Editar
-            </button>
-            <button
-              type="button"
-              className="a-btn a-btn--secondary a-btn--sm"
+            </Boton>
+            <Boton
+              icono="darDeBaja"
+              tamano="sm"
               aria-label={`Dar de baja ${v.plate}`}
               disabled={!puedeDarseDeBaja(v.status)}
               title={
@@ -85,7 +86,7 @@ function columnasVehiculos(
               onClick={() => onBaja(v)}
             >
               Dar de baja
-            </button>
+            </Boton>
           </span>
         ),
     },
@@ -130,9 +131,9 @@ export function VehiculosPage() {
     <PaginaConfiguracion
       subtitulo={`${data?.total ?? 0} vehículos`}
       acciones={
-        <button type="button" className="a-btn a-btn--primary" onClick={() => setEditando(null)}>
+        <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
           Nuevo vehículo
-        </button>
+        </Boton>
       }
     >
       <div className="cfgbarra">
@@ -194,6 +195,7 @@ export function VehiculosPage() {
         titulo="Dar de baja el vehículo"
         mensaje={`El vehículo ${aBaja?.plate ?? ''} quedará retirado y no se podrá reactivar. Su historial se conserva.`}
         textoConfirmar="Dar de baja"
+        iconoConfirmar="darDeBaja"
         peligro
         procesando={baja.isPending}
         onConfirmar={() => void confirmarBaja()}

@@ -69,6 +69,7 @@ export function FeriadoPanel({ feriado, onCerrar, onGuardado }: Props) {
       seccion="Operación · Feriados"
       titulo={feriado ? `Editar ${feriado.name}` : 'Nuevo feriado'}
       textoGuardar={feriado ? 'Guardar cambios' : 'Crear'}
+      iconoGuardar={feriado ? 'guardar' : 'crear'}
       guardando={guardar.isPending}
       guardarDeshabilitado={v.invalido}
       error={errores.general}

@@ -2,6 +2,7 @@ import { fechaHoraLarga } from '../../../shared/tiempo'
 import { MapaLectura } from './MapaLectura'
 import { textoRechazo } from './textos'
 import { usePruebaConexion, type Prueba } from './usePruebaConexion'
+import { Boton } from '../../../shared/ui/Boton'
 
 interface Props {
   dispositivoId: string
@@ -85,9 +86,9 @@ export function PruebaConexion({ dispositivoId, tipo }: Props) {
   return (
     <section className="gps__prueba">
       {prueba.estado !== 'esperando' && (
-        <button type="button" className="a-btn a-btn--primary" onClick={probar}>
+        <Boton icono="conectar" variante="primaria" onClick={probar}>
           {terminada ? 'Repetir la prueba' : 'Probar conexión'}
-        </button>
+        </Boton>
       )}
       {/* Siempre montada: así el lector de pantalla anuncia cada cambio. */}
       <div role="status" aria-label="Prueba de conexión">

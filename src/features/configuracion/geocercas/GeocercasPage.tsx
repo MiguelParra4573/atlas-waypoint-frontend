@@ -21,6 +21,7 @@ import {
 } from './geocercasApi'
 import { GeocercasMapa } from './GeocercasMapa'
 import './geocercas.css'
+import { Boton } from '../../../shared/ui/Boton'
 
 /** Qué hace el mapa: solo mirar, dibujar una geocerca nueva o editar los vértices de una. */
 type Modo = { tipo: 'ver' } | { tipo: 'nueva' } | { tipo: 'editar'; id: string }
@@ -129,10 +130,9 @@ export function GeocercasPage() {
     <PaginaConfiguracion
       subtitulo="Zonas por las que se vigila a los vehículos. Dibuja el polígono en el mapa."
       acciones={
-        <button type="button" className="a-btn a-btn--primary" disabled={dibujando} onClick={nueva}>
-          <span className="i i-20 i-plus" aria-hidden="true" />
+        <Boton icono="crear" variante="primaria" disabled={dibujando} onClick={nueva}>
           Nueva geocerca
-        </button>
+        </Boton>
       }
     >
       {geocercas.isError && <p role="alert">No se pudieron cargar las geocercas.</p>}
@@ -152,28 +152,28 @@ export function GeocercasPage() {
                   </>
                 )}
               </p>
-              <button
-                type="button"
-                className="a-btn a-btn--secondary a-btn--sm"
+              <Boton
+                icono="deshacer"
+                tamano="sm"
                 disabled={editor.vertices.length === 0}
                 onClick={() => dispatch({ tipo: 'deshacer' })}
               >
                 Deshacer último
-              </button>
-              <button
-                type="button"
-                className="a-btn a-btn--secondary a-btn--sm"
+              </Boton>
+              <Boton
+                icono="poligono"
+                tamano="sm"
                 disabled={editor.cerrado || editor.vertices.length < 3}
                 onClick={() => dispatch({ tipo: 'cerrar' })}
               >
                 Cerrar polígono
-              </button>
-              <button type="button" className="a-btn a-btn--secondary a-btn--sm" onClick={terminar}>
+              </Boton>
+              <Boton icono="cancelar" tamano="sm" onClick={terminar}>
                 Cancelar
-              </button>
-              <button type="button" className="a-btn a-btn--primary a-btn--sm" onClick={continuar}>
+              </Boton>
+              <Boton icono="guardar" variante="primaria" tamano="sm" onClick={continuar}>
                 {modo.tipo === 'nueva' ? 'Guardar geocerca' : 'Guardar cambios'}
-              </button>
+              </Boton>
             </div>
           )}
           <div className="geo__lienzo">
@@ -231,31 +231,22 @@ export function GeocercasPage() {
                 <dd>{seleccionada.polygon.length}</dd>
               </dl>
               <div className="geo__detalle-acciones">
-                <button
-                  type="button"
-                  className="a-btn a-btn--secondary"
-                  onClick={() => editarVertices(seleccionada)}
-                >
+                <Boton icono="editar" onClick={() => editarVertices(seleccionada)}>
                   Editar
-                </button>
+                </Boton>
                 {!seleccionada.active && (
-                  <button
-                    type="button"
-                    className="a-btn a-btn--secondary"
+                  <Boton
+                    icono="reintentar"
                     disabled={reactivar.isPending}
                     onClick={() => reactivar.mutate(seleccionada.id)}
                   >
                     Reactivar
-                  </button>
+                  </Boton>
                 )}
                 {seleccionada.active && (
-                  <button
-                    type="button"
-                    className="a-btn a-btn--secondary"
-                    onClick={() => setADesactivar(seleccionada)}
-                  >
+                  <Boton icono="darDeBaja" onClick={() => setADesactivar(seleccionada)}>
                     Desactivar
-                  </button>
+                  </Boton>
                 )}
               </div>
               {puedeAsignar && seleccionada.active && !seleccionada.fleetWide && (
@@ -279,6 +270,7 @@ export function GeocercasPage() {
         titulo="Desactivar geocerca"
         mensaje={`${aDesactivar?.name ?? ''} dejará de vigilar a los vehículos. Esta acción no se puede deshacer desde la pantalla.`}
         textoConfirmar="Desactivar"
+        iconoConfirmar="darDeBaja"
         peligro
         procesando={desactivar.isPending}
         onConfirmar={() => aDesactivar && desactivar.mutate(aDesactivar.id)}

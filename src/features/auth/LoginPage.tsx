@@ -6,6 +6,7 @@ import { LARGO_MAXIMO } from '../../shared/validacion'
 import { login, mensajeDeEspera, mensajeDeLogin } from './authService'
 import './login.css'
 import { useSessionStore } from './sessionStore'
+import { Boton } from '../../shared/ui/Boton'
 
 interface LoginLocationState {
   from?: string
@@ -99,13 +100,15 @@ export function LoginPage() {
               {espera > 0 ? mensajeDeEspera(espera) : error}
             </p>
           )}
-          <button
+          <Boton
             type="submit"
-            className="a-btn a-btn--primary a-btn--block"
+            icono="ingresar"
+            variante="primaria"
+            tamano="bloque"
             disabled={enviando || espera > 0}
           >
             {enviando ? 'Ingresando…' : 'Ingresar'}
-          </button>
+          </Boton>
         </form>
       </div>
     </main>
