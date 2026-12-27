@@ -1,6 +1,7 @@
-import { Link } from 'react-router'
+import { CabeceraPagina } from '../../shared/ui/CabeceraPagina'
 import { EnlaceInterno } from '../../shared/ui/EnlaceInterno'
 import { etiquetaEstadoVehiculo, tonoEstadoVehiculo } from '../../shared/ui/etiquetas'
+import { useVolver } from '../../shared/ui/origen'
 import { Tacometro } from '../../shared/ui/Tacometro'
 import { rutaEnMapa } from '../flota/enlaceMapa'
 import { esOperativo, haceCuanto, tieneSenal } from '../flota/listaFlota'
@@ -25,27 +26,32 @@ export function CabeceraFicha({ v }: { v: VehicleDetail }) {
   const conSenal = ts !== null && tieneSenal({ ts }, ahora)
   // Sin posición, o de baja, la torre no lo pinta: no se ofrece ir.
   const enElMapa = v.lat !== null && v.lon !== null && esOperativo(v)
+  // Sin historia a la que volver, la torre, con el vehículo a la vista si está en el mapa.
+  const volver = useVolver({
+    a: enElMapa ? rutaEnMapa(v.id) : '/flota',
+    destino: 'Torre de control',
+  })
   return (
-    <header className="ficha__cab">
-      <nav className="ficha__migas" aria-label="Ruta de navegación">
-        <Link to={enElMapa ? rutaEnMapa(v.id) : '/flota'}>Torre de control</Link> / Vehículos /{' '}
-        {v.plate}
-      </nav>
-      <div className="ficha__franja a-card">
-        <div className="ficha__identidad">
-          <h1 className="a-placa a-placa--grande">{v.plate}</h1>
-          <p className="ficha__estado">
-            <span className={`a-badge is-${tonoEstadoVehiculo(v.status)}`}>
-              {etiquetaEstadoVehiculo(v.status)}
-            </span>
-            <span className="muted">{v.typeName ?? v.type}</span>
-          </p>
-          {enElMapa && (
+    <>
+      <CabeceraPagina
+        volver={volver}
+        titulo={v.plate}
+        claseTitulo="a-placa a-placa--grande"
+        detalle={v.typeName ?? v.type}
+        estado={
+          <span className={`a-badge is-${tonoEstadoVehiculo(v.status)}`}>
+            {etiquetaEstadoVehiculo(v.status)}
+          </span>
+        }
+        acciones={
+          enElMapa && (
             <EnlaceInterno a={rutaEnMapa(v.id)} icono="verEnMapa" variante="primaria" tamano="alto">
               Ver en el mapa
             </EnlaceInterno>
-          )}
-        </div>
+          )
+        }
+      />
+      <div className="ficha__franja a-card">
         <dl className="ficha__datos">
           <Dato titulo="Conductor" valor={conductorDe(v)} />
           <Dato titulo="Entrega actual" valor={entregaDe(v)} />
@@ -65,6 +71,6 @@ export function CabeceraFicha({ v }: { v: VehicleDetail }) {
         </dl>
         <Tacometro velocidad={v.speedKmh} enVivo={conSenal} />
       </div>
-    </header>
+    </>
   )
 }
