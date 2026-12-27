@@ -10,13 +10,9 @@ import { useToast } from '../../../shared/ui/useToast'
 import { CLAVE_AVISO_PICO } from '../../flota/picoYPlacaApi'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { FeriadoPanel } from './FeriadoPanel'
-import { borrarFeriado, CLAVE_FERIADOS, listarFeriados, type Feriado } from './feriadosApi'
+import { CargaMasivaModal } from './CargaMasivaModal'
+import { borrarFeriado, CLAVE_FERIADOS, consultaFeriados, type Feriado } from './feriadosApi'
 import './feriados.css'
-
-const consultaDe = (anio: number) => ({
-  queryKey: [...CLAVE_FERIADOS, anio],
-  queryFn: () => listarFeriados(anio),
-})
 
 function columnasFeriados(
   onEditar: (f: Feriado) => void,
@@ -68,9 +64,9 @@ export function FeriadosPage() {
   const { avisar } = useToast()
   const actual = Number(hoyEnQuito().slice(0, 4))
   const [anio, setAnio] = useState(actual)
-  const consulta = useQuery(consultaDe(anio))
+  const consulta = useQuery(consultaFeriados(anio))
   const vigilados = [actual, actual + 1]
-  const cargas = useQueries({ queries: vigilados.map(consultaDe) })
+  const cargas = useQueries({ queries: vigilados.map(consultaFeriados) })
   // Solo con respuesta: mientras carga o si falla no se sabe si faltan.
   const faltan = vigilados.filter((_, i) => {
     const datos = cargas[i]?.data
@@ -79,6 +75,7 @@ export function FeriadosPage() {
   // `undefined` = ventana cerrada; `null` = alta; con feriado = edición.
   const [editando, setEditando] = useState<Feriado | null | undefined>(undefined)
   const [aBorrar, setABorrar] = useState<Feriado | null>(null)
+  const [cargando, setCargando] = useState(false)
   // Dos años antes y tres después del actual, más el elegido si queda fuera.
   const anios = [...new Set([anio, ...[-2, -1, 0, 1, 2, 3].map((d) => actual + d)])].toSorted()
 
@@ -99,13 +96,22 @@ export function FeriadosPage() {
     <PaginaConfiguracion
       subtitulo="Días sin pico y placa. Feriado: día festivo. Suspensión: el Municipio levanta la restricción ese día."
       acciones={
-        <button
-          type="button"
-          className="a-btn a-btn--primary a-btn--alto"
-          onClick={() => setEditando(null)}
-        >
-          Nuevo feriado
-        </button>
+        <>
+          <button
+            type="button"
+            className="a-btn a-btn--secondary a-btn--alto"
+            onClick={() => setCargando(true)}
+          >
+            Carga masiva
+          </button>
+          <button
+            type="button"
+            className="a-btn a-btn--primary a-btn--alto"
+            onClick={() => setEditando(null)}
+          >
+            Nuevo feriado
+          </button>
+        </>
       }
     >
       {faltan.length > 0 && (
@@ -149,6 +155,17 @@ export function FeriadosPage() {
           onGuardado={(mensaje, fecha) => {
             setEditando(undefined)
             setAnio(Number(fecha.slice(0, 4)))
+            avisar(mensaje)
+          }}
+        />
+      )}
+      {cargando && (
+        <CargaMasivaModal
+          anio={anio}
+          onCerrar={() => setCargando(false)}
+          onGuardado={(mensaje, anioCargado) => {
+            setCargando(false)
+            setAnio(anioCargado)
             avisar(mensaje)
           }}
         />
