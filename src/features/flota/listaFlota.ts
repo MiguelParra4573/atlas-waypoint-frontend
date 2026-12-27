@@ -39,14 +39,16 @@ export function tieneSenal(v: Pick<VehiculoEnVivo, 'ts'>, ahora: number): boolea
   return edad !== null && edad <= SIN_SENAL_MS
 }
 
-/** "hace 2 s", "hace 3 min", "hace 1 h"; "sin posición" si no hay marca de tiempo válida. */
-export function haceCuanto(ts: string, ahora: number): string {
+/** "hace 2 s", "hace 3 min", "hace 1 h", "hace 2 días"; `sinDato` si la marca no es válida. */
+export function haceCuanto(ts: string, ahora: number, sinDato = 'sin posición'): string {
   const edad = antiguedadMs(ts, ahora)
-  if (edad === null) return 'sin posición'
+  if (edad === null) return sinDato
   const s = Math.floor(edad / 1000)
   if (s < 60) return `hace ${s} s`
   if (s < 3600) return `hace ${Math.floor(s / 60)} min`
-  return `hace ${Math.floor(s / 3600)} h`
+  if (s < 86_400) return `hace ${Math.floor(s / 3600)} h`
+  const dias = Math.floor(s / 86_400)
+  return `hace ${dias} ${dias === 1 ? 'día' : 'días'}`
 }
 
 export function contarPorEstado(

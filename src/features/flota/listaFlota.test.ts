@@ -58,7 +58,10 @@ describe('señal y conteos', () => {
     expect(haceCuanto('2026-12-21T09:59:58Z', ahora)).toBe('hace 2 s')
     expect(haceCuanto('2026-12-21T09:57:00Z', ahora)).toBe('hace 3 min')
     expect(haceCuanto('2026-12-21T08:00:00Z', ahora)).toBe('hace 2 h')
+    expect(haceCuanto('2026-12-20T09:00:00Z', ahora)).toBe('hace 1 día')
+    expect(haceCuanto('2026-12-18T10:00:00Z', ahora)).toBe('hace 3 días')
     expect(haceCuanto('', ahora)).toBe('sin posición')
+    expect(haceCuanto('', ahora, 'sin fecha')).toBe('sin fecha')
   })
 
   it('cuenta los vehículos por estado', () => {
