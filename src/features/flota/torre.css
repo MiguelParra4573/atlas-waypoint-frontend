@@ -287,3 +287,32 @@
   border-radius: 50%;
   border-width: 2px;
 }
+
+/* Pantallas estrechas: con las tres columnas el mapa (y lo que va sobre él) quedaba sin ancho.
+   Se apilan y la página se desplaza. */
+@media (max-width: 900px) {
+  .torre {
+    display: block;
+    height: auto;
+  }
+
+  .torre__cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flota {
+    max-height: 60vh;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .torre__mapa {
+    flex: none;
+    height: 60vh;
+  }
+
+  .torre__cuerpo > .alertas {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
