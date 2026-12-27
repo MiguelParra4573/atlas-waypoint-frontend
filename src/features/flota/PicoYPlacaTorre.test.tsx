@@ -116,6 +116,24 @@ describe('Pico y placa en la torre', () => {
     expect(await screen.findByRole('heading', { name: 'Detalle' })).toBeInTheDocument()
   })
 
+  it('marca en la lista solo a quien tiene restricción hoy, con texto', async () => {
+    reloj('2026-12-29T15:00:00Z')
+    servidor((f) =>
+      avisoDe(f, {
+        vehicles: [
+          f === '2026-12-29' ? { id: A, plate: 'ABC-1233' } : { id: B, plate: 'PBA-1001' },
+        ],
+      }),
+    )
+    pantalla()
+
+    const marcado = await screen.findByRole('button', { name: /ABC-1233.*Pico y placa hoy/ })
+    expect(within(marcado).getByText('Pico y placa hoy')).toBeInTheDocument()
+    // El de mañana no se marca.
+    expect(screen.getByRole('button', { name: /PBA-1001/ })).not.toHaveTextContent('Pico y placa')
+    expect(consultadas()).toHaveLength(2)
+  })
+
   it('en fin de semana y suspensión dice el motivo', async () => {
     reloj('2026-12-26T15:00:00Z')
     servidor((f) =>

@@ -52,6 +52,11 @@ export function FlotaPage() {
   const placas = useMemo(() => Object.fromEntries(todos.map((v) => [v.id, v.plate])), [todos])
   const conSenal = todos.filter((v) => tieneSenal(v, ahora)).length
   const verVehiculo = (id: string) => void navigate(`/vehiculos/${id}`)
+  // Una sola consulta para toda la lista: cada fila solo mira si su id está en el conjunto.
+  const restringidosHoy = useMemo(
+    () => new Set(picoHoy.data?.applies ? picoHoy.data.vehicles.map((v) => v.id) : []),
+    [picoHoy.data],
+  )
 
   if (carga.isPending) {
     return (
@@ -89,6 +94,7 @@ export function FlotaPage() {
           busqueda={busqueda}
           estado={estado}
           ahora={ahora}
+          restringidosHoy={restringidosHoy}
           onBusqueda={setBusqueda}
           onEstado={setEstado}
           onSeleccionar={verVehiculo}

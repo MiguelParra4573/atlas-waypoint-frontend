@@ -11,6 +11,8 @@ interface Props {
   busqueda: string
   estado: FiltroEstado
   ahora: number
+  /** Vehículos con pico y placa hoy, por id. */
+  restringidosHoy: ReadonlySet<string>
   onBusqueda: (texto: string) => void
   onEstado: (estado: FiltroEstado) => void
   onSeleccionar: (id: string) => void
@@ -22,6 +24,7 @@ export function PanelVehiculos({
   busqueda,
   estado,
   ahora,
+  restringidosHoy,
   onBusqueda,
   onEstado,
   onSeleccionar,
@@ -64,7 +67,12 @@ export function PanelVehiculos({
             <li key={v.id}>
               <button type="button" className="flota__fila" onClick={() => onSeleccionar(v.id)}>
                 <span className="flota__linea">
-                  <span className="flota__placa mono">{v.plate}</span>
+                  <span className="flota__identidad">
+                    <span className="flota__placa mono">{v.plate}</span>
+                    {restringidosHoy.has(v.id) && (
+                      <span className="a-badge is-wa">Pico y placa hoy</span>
+                    )}
+                  </span>
                   <span className={`a-badge is-${tonoEstadoVehiculo(v.status)}`}>
                     {etiquetaEstadoVehiculo(v.status)}
                   </span>
