@@ -450,5 +450,7 @@ function columnasUsuarios({
 }
 
 function mensaje(e: unknown): string {
-  return esApiError(e) || e instanceof Error ? e.message : 'Error inesperado'
+  return esApiError(e) || e instanceof Error
+    ? e.message
+    : 'No pudimos completar la acción. Inténtalo de nuevo.'
 }

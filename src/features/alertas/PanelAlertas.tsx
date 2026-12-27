@@ -7,7 +7,9 @@ import './alertas.css'
 import { TarjetaAlerta } from './TarjetaAlerta'
 
 function mensaje(error: unknown): string {
-  return error instanceof Error ? error.message : 'Error desconocido'
+  return error instanceof Error
+    ? error.message
+    : 'No pudimos completar la acción. Inténtalo de nuevo.'
 }
 
 interface Props {

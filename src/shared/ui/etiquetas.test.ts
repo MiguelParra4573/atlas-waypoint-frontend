@@ -37,8 +37,9 @@ describe('etiquetas en español', () => {
     expect(etiquetaPermiso(permiso)).not.toBe(permiso)
   })
 
-  it('un valor desconocido se muestra tal cual y uno ausente como raya', () => {
-    expect(etiquetaTipoAlerta('NUEVO_TIPO')).toBe('NUEVO_TIPO')
+  it('un valor desconocido se muestra como texto corriente y uno ausente como raya', () => {
+    expect(etiquetaTipoAlerta('NUEVO_TIPO')).toBe('Nuevo tipo')
+    expect(etiquetaTipoAlerta('PBA-1234')).toBe('PBA-1234')
     expect(etiquetaEstadoEntrega(null)).toBe('—')
   })
 

@@ -131,7 +131,7 @@ function columnasEntregas(
 }
 
 function textoVehiculo(v: VehiculoElegible): string {
-  return `${v.plate ?? v.vehicleId.slice(0, 8)} · ${etiquetaEstadoVehiculo(v.status)}`
+  return `${v.plate ?? 'Vehículo sin placa'} · ${etiquetaEstadoVehiculo(v.status)}`
 }
 
 export function EntregasPage() {
@@ -225,17 +225,17 @@ export function EntregasPage() {
     onError: (e) => setErroresAsignar(erroresDeFormulario(e)),
   })
 
-  const nombrePunto = (id: string) => puntos.find((p) => p.id === id)?.name ?? id.slice(0, 8)
+  const nombrePunto = (id: string) => puntos.find((p) => p.id === id)?.name ?? 'Punto no disponible'
   const nombreOrigen = (e: Entrega) =>
     e.originCenterId
-      ? (centros.find((c) => c.id === e.originCenterId)?.name ?? e.originCenterId.slice(0, 8))
+      ? (centros.find((c) => c.id === e.originCenterId)?.name ?? 'Centro no disponible')
       : e.originLocationId
         ? nombrePunto(e.originLocationId)
         : '—'
   const placa = (id: string | null) =>
     id === null
       ? 'Sin asignar'
-      : (vehiculosConsulta.data?.find((v) => v.vehicleId === id)?.plate ?? id.slice(0, 8))
+      : (vehiculosConsulta.data?.find((v) => v.vehicleId === id)?.plate ?? 'Vehículo asignado')
 
   function abrirNueva() {
     setForm(VACIO)

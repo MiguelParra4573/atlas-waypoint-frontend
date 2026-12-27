@@ -89,7 +89,7 @@ function Resumen({ v }: { v: VehicleDetail }) {
         {v.deliveryId && (
           <>
             <dt>Entrega actual</dt>
-            <dd>{etiquetaEstadoEntrega(v.deliveryStatus ?? v.deliveryId)}</dd>
+            <dd>{v.deliveryStatus ? etiquetaEstadoEntrega(v.deliveryStatus) : 'En curso'}</dd>
           </>
         )}
         {v.driverName && (
