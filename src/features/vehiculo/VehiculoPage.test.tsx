@@ -226,21 +226,21 @@ it('sin posiciones lo dice y no ofrece el mapa', async () => {
   expect(enlaceMapa()).not.toBeInTheDocument()
 })
 
-const miga = () => screen.getByRole('link', { name: 'Torre de control' })
+const volver = () => screen.getByRole('link', { name: 'Torre de control' })
 
-it('la miga devuelve a la torre con la tarjeta del vehículo y lo deja anotado', async () => {
+it('«Volver» devuelve a la torre con la tarjeta del vehículo y lo deja anotado', async () => {
   servidor()
   montar()
   await placa()
-  expect(miga()).toHaveAttribute('href', '/flota?vehiculo=v1')
+  expect(volver()).toHaveAttribute('href', '/flota?vehiculo=v1')
   expect(useSeleccionStore.getState().visto).toBe('v1')
 })
 
-it('sin posición, la miga lleva a la torre sin más', async () => {
+it('sin posición, «Volver» lleva a la torre sin más', async () => {
   servidor({ lat: null, lon: null })
   montar()
   await placa()
-  expect(miga()).toHaveAttribute('href', '/flota')
+  expect(volver()).toHaveAttribute('href', '/flota')
 })
 
 it('un vehículo de baja no ofrece el mapa', async () => {

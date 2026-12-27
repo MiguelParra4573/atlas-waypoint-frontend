@@ -117,6 +117,8 @@ const desplegar = async (placa: string) => {
   fireEvent.click(resumen(placa))
 }
 const casilla = (nombre: string) => screen.getByRole('checkbox', { name: nombre })
+const elegir = (filtro: string, valor: string) =>
+  fireEvent.change(screen.getByLabelText(filtro), { target: { value: valor } })
 
 describe('AlertasPage', () => {
   beforeEach(() => {
@@ -246,8 +248,15 @@ describe('AlertasPage', () => {
     )
     expect(screen.getByLabelText('Buscar por placa')).toHaveValue('PBA')
     expect(screen.getByLabelText('Tipo')).toHaveValue('SPEEDING')
-    expect(screen.getByRole('button', { name: 'Alta', pressed: true })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sin reconocer', pressed: true })).toBeInTheDocument()
+    expect(screen.getByLabelText('Gravedad')).toHaveValue('HIGH')
+    expect(screen.getByLabelText('Estado')).toHaveValue('ACTIVE')
+    const aplicados = screen.getByRole('list', { name: 'Filtros aplicados' })
+    expect(
+      within(aplicados)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Tipo: Exceso de velocidad', 'Gravedad: Alta', 'Estado: Sin reconocer'])
+    expect(screen.getByText('42 vehículos')).toBeInTheDocument()
     expect(screen.getByText('21–30 de 42')).toBeInTheDocument()
   })
 
@@ -261,7 +270,7 @@ describe('AlertasPage', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?pagina=2'))
     await waitFor(() => expect(ultimaConsulta()).toContain('page=1&size=10'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Media' }))
+    elegir('Gravedad', 'MEDIUM')
     await waitFor(() => expect(router.state.location.search).toBe('?gravedad=MEDIUM'))
     await waitFor(() => expect(ultimaConsulta()).toContain('severity=MEDIUM&page=0'))
 
@@ -269,7 +278,7 @@ describe('AlertasPage', () => {
       await router.navigate(-1)
     })
     expect(router.state.location.search).toBe('?pagina=2')
-    expect(screen.queryByRole('button', { name: 'Media', pressed: true })).toBeNull()
+    expect(screen.getByLabelText('Gravedad')).toHaveValue('')
     await waitFor(() => expect(screen.getByText('11–20 de 42')).toBeInTheDocument())
   })
 
@@ -413,10 +422,9 @@ describe('AlertasPage', () => {
     await screen.findByText('PBA-0091')
     fireEvent.click(casilla('Seleccionar PBA-0091'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Media' }))
+    elegir('Gravedad', 'MEDIUM')
     await waitFor(() => expect(casilla('Seleccionar PBA-0091')).not.toBeChecked())
-    const gravedad = screen.getByRole('group', { name: 'Filtrar por gravedad' })
-    fireEvent.click(within(gravedad).getByRole('button', { name: 'Todas' }))
+    elegir('Gravedad', '')
 
     // De vuelta a la vista de antes, la marca no reaparece.
     expect(casilla('Seleccionar PBA-0091')).not.toBeChecked()
@@ -547,7 +555,7 @@ describe('AlertasPage', () => {
     pantalla()
 
     expect(await screen.findByText('Todo en orden')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Quitar filtros' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull()
   })
 
   it('sin resultados con filtros ofrece quitarlos', async () => {
@@ -555,7 +563,7 @@ describe('AlertasPage', () => {
     filas = []
     const { router } = pantalla('/alertas?gravedad=LOW&placa=ZZZ')
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Quitar filtros' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Limpiar filtros' }))
 
     await waitFor(() => expect(router.state.location.search).toBe(''))
     expect(screen.getByLabelText('Buscar por placa')).toHaveValue('')

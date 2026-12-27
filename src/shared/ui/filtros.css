@@ -1,0 +1,126 @@
+/* Barra de filtros común: fila de controles, «Más filtros», y resultados con lo aplicado. */
+.filtros {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.filtros:focus {
+  outline: none;
+}
+.filtros__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.filtros__fila > .a-field {
+  flex: 0 1 200px;
+}
+.filtros__busqueda {
+  flex: 0 1 240px;
+}
+.filtros__busqueda > input {
+  width: 100%;
+}
+.filtros__mas {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-3);
+  background: var(--surface);
+  animation: entrar-desde-arriba var(--dur-media) var(--curva);
+}
+.filtros__rango {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.filtros__rango legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+.filtros__casilla {
+  cursor: pointer;
+}
+.filtros__resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.filtros__cuenta {
+  color: var(--text-2);
+}
+.filtros__cuenta:empty {
+  display: none;
+}
+.filtros__aplicados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.filtros__aplicados li {
+  min-width: 0;
+  max-width: 100%;
+}
+.filtros__chip {
+  max-width: 100%;
+  height: auto;
+  min-height: 32px;
+  border-color: var(--in-solid);
+  background: var(--in-bg);
+  color: var(--in-fg);
+}
+.filtros__chip:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.filtros__chip-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Vacío: se distingue «no hay datos» de «nada coincide». */
+.sinres {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 16px;
+  text-align: center;
+}
+
+/* Con el dedo, 44 px. */
+@media (max-width: 600px) {
+  .filtros__busqueda {
+    flex: 1 1 160px;
+  }
+  .filtros .a-input,
+  .filtros .a-btn,
+  .filtros__chip,
+  .filtros__casilla,
+  .sinres .a-btn {
+    min-height: 44px;
+  }
+  .filtros__busqueda > .i {
+    top: 12px;
+  }
+  .filtros__panel .a-input,
+  .filtros__panel .a-casilla {
+    min-height: 44px;
+    /* Con menos de 16 px, el celular acerca la pantalla al enfocar el campo. */
+    font-size: 16px;
+  }
+  .filtros__panel .filtros__rango > .a-field {
+    flex: 1 1 130px;
+  }
+}

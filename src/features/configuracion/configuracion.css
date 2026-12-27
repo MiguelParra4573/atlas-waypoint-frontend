@@ -226,15 +226,11 @@
   isolation: isolate;
 }
 
-/* Marco de cada pantalla: migas, título, subtítulo y acciones. */
+/* Marco de cada pantalla; la cabecera es la común (shared/ui/cabecera.css). */
 .cfgpag {
   padding: 24px 32px 48px;
 }
 .cfgpag__cab {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
   margin-bottom: 24px;
 }
 .cfgpag__migas {
@@ -246,10 +242,6 @@
   border-left: 3px solid var(--tono, var(--border-input));
   color: var(--tono, inherit);
   font-weight: 600;
-}
-.cfgpag__subtitulo {
-  margin-top: 4px;
-  color: var(--text-2);
 }
 .cfgpag__acciones {
   display: flex;
@@ -399,15 +391,7 @@
     padding: 16px 16px 32px;
   }
   .cfg__contenido .cfgpag__cab {
-    flex-wrap: wrap;
     margin-bottom: 16px;
-  }
-  .cfg__contenido .cfgpag__cab > div {
-    min-width: 0;
-  }
-  /* Solo las acciones de la cabecera: las que van dentro de una celda siguen en una línea. */
-  .cfg__contenido .cfgpag__cab .cfgpag__acciones {
-    flex-wrap: wrap;
   }
 
   /* Filtros: cada control en su fila. */

@@ -29,45 +29,11 @@
   font: 600 28px/1.2 var(--f-head);
 }
 
-.bandeja__filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 16px;
-}
-.bandeja__filtros .a-search {
-  width: 220px;
-}
-.bandeja__filtros .a-search > input {
-  width: 100%;
-}
-.bandeja__filtro {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  max-width: 100%;
-  color: var(--text-2);
-  font-size: 13px;
-}
-.bandeja__filtro .chips {
-  overflow-x: auto;
-}
-.bandeja__filtro .chips .a-chip:focus-visible {
-  outline-offset: -4px;
-}
-
-.bandeja__fallo,
-.bandeja__vacio {
+.bandeja__fallo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-}
-.bandeja__vacio {
-  flex-direction: column;
-  padding: 40px 16px;
-  text-align: center;
 }
 
 .bandeja__lista {
@@ -259,12 +225,8 @@
   .bandeja__totales > div {
     padding: 8px 10px;
   }
-  .bandeja__filtros .a-search,
-  .bandeja__filtro {
-    width: 100%;
-  }
   .bandeja .a-btn {
-    min-height: 40px;
+    min-height: 44px;
   }
   .bandeja__fila {
     align-items: flex-start;

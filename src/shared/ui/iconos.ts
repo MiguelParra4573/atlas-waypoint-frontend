@@ -19,6 +19,7 @@ export const CLASE_ICONO = {
   deshacer: 'i-undo-2',
   editar: 'i-pencil',
   eliminar: 'i-trash',
+  filtros: 'i-sliders',
   gps: 'i-pin',
   guardar: 'i-save',
   ingresar: 'i-log-in',

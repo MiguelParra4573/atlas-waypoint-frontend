@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CabeceraPagina } from '../../shared/ui/CabeceraPagina'
 import { useSeccionActual } from './seccionActual'
 
 interface Props {
@@ -14,8 +15,9 @@ export function PaginaConfiguracion({ subtitulo, acciones, children }: Props) {
   const { grupo, tono, etiqueta } = useSeccionActual()
   return (
     <section className="cfgpag">
-      <header className="cfgpag__cab">
-        <div>
+      <CabeceraPagina
+        className="cfgpag__cab"
+        sobretitulo={
           <nav aria-label="Migas de pan" className="cfgpag__migas">
             Configuración /{' '}
             <span className="cfgpag__grupo" data-tono={tono}>
@@ -23,11 +25,12 @@ export function PaginaConfiguracion({ subtitulo, acciones, children }: Props) {
             </span>{' '}
             / {etiqueta}
           </nav>
-          <h1 className="a-h1 cfgpag__titulo">{etiqueta}</h1>
-          {subtitulo && <p className="cfgpag__subtitulo">{subtitulo}</p>}
-        </div>
-        {acciones && <div className="cfgpag__acciones">{acciones}</div>}
-      </header>
+        }
+        titulo={etiqueta}
+        claseTitulo="a-h1 cfgpag__titulo"
+        detalle={subtitulo}
+        acciones={acciones}
+      />
       {children}
     </section>
   )
