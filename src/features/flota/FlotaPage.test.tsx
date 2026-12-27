@@ -128,6 +128,47 @@ describe('FlotaPage', () => {
     expect(leyenda.getByText('Sin señal').nextElementSibling).toHaveTextContent('1')
   })
 
+  it('los de baja quedan fuera del mapa, la lista y las cifras salvo con su filtro', async () => {
+    const atender = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url, init) =>
+      String(url).includes('/fleet/snapshot')
+        ? Promise.resolve(
+            respuestaJson(
+              [
+                [A, 'ABC123', 'ACTIVE'],
+                [B, 'BAJ001', 'DECOMMISSIONED'],
+              ].map(([vehicleId, plate, status]) => ({
+                vehicleId,
+                ts: new Date().toISOString(),
+                lat: -0.18,
+                lon: -78.47,
+                speedKmh: 5,
+                headingDeg: null,
+                plate,
+                status,
+              })),
+            ),
+          )
+        : atender(url, init),
+    )
+    pantalla()
+    await screen.findByRole('button', { name: /^ABC123/ })
+
+    expect(screen.queryByRole('button', { name: /BAJ001/ })).not.toBeInTheDocument()
+    expect(screen.getByTestId('mapa')).toHaveTextContent('1 marcadores')
+    expect(screen.getByRole('button', { name: 'Todos 1' })).toBeInTheDocument()
+    const kpis = within(screen.getByRole('region', { name: 'Indicadores' }))
+    expect(kpis.getByText('Vehículos con señal').nextElementSibling).toHaveTextContent('1 de 1')
+    const leyenda = within(screen.getByRole('group', { name: 'Leyenda del mapa' }))
+    expect(leyenda.queryByText('De baja')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'De baja 1' }))
+
+    expect(screen.getByRole('button', { name: /^BAJ001/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
+    expect(leyenda.getByText('De baja')).toBeInTheDocument()
+  })
+
   it('muestra el panel de alertas operativas con las alertas abiertas', async () => {
     pantalla()
     expect(await screen.findByRole('heading', { name: 'Alertas operativas' })).toBeInTheDocument()

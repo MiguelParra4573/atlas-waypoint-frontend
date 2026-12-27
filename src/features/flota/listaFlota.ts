@@ -2,7 +2,14 @@ import type { VehiculoEnVivo, VehicleStatus } from './types'
 
 export type FiltroEstado = VehicleStatus | 'TODOS'
 
-/** Filtra por estado y por placa (sin distinguir mayúsculas), ordenado por placa. */
+/** Un vehículo de baja no está en la operación: solo se ve pidiéndolo con su filtro. */
+export const esOperativo = (v: Pick<VehiculoEnVivo, 'status'>): boolean =>
+  v.status !== 'DECOMMISSIONED'
+
+/**
+ * Filtra por estado y por placa (sin distinguir mayúsculas), ordenado por placa. `TODOS` son los
+ * operativos.
+ */
 export function filtrarVehiculos(
   vehiculos: VehiculoEnVivo[],
   busqueda: string,
@@ -11,7 +18,9 @@ export function filtrarVehiculos(
   const texto = busqueda.trim().toLowerCase()
   return vehiculos
     .filter(
-      (v) => (estado === 'TODOS' || v.status === estado) && v.plate.toLowerCase().includes(texto),
+      (v) =>
+        (estado === 'TODOS' ? esOperativo(v) : v.status === estado) &&
+        v.plate.toLowerCase().includes(texto),
     )
     .sort((a, b) => a.plate.localeCompare(b.plate))
 }
@@ -44,13 +53,16 @@ export function contarPorEstado(
   vehiculos: readonly VehiculoEnVivo[],
 ): Record<FiltroEstado, number> {
   const conteos: Record<FiltroEstado, number> = {
-    TODOS: vehiculos.length,
+    TODOS: 0,
     ACTIVE: 0,
     IDLE: 0,
     MAINTENANCE: 0,
     DECOMMISSIONED: 0,
   }
-  for (const v of vehiculos) conteos[v.status] += 1
+  for (const v of vehiculos) {
+    conteos[v.status] += 1
+    if (esOperativo(v)) conteos.TODOS += 1
+  }
   return conteos
 }
 

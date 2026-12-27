@@ -2,7 +2,7 @@ import { etiquetaEstadoVehiculo } from '../../shared/ui/etiquetas'
 import { estiloMarcador, type FiltroEstado } from './listaFlota'
 import type { VehicleStatus } from './types'
 
-const ESTADOS: VehicleStatus[] = ['ACTIVE', 'IDLE', 'MAINTENANCE', 'DECOMMISSIONED']
+const OPERATIVOS: VehicleStatus[] = ['ACTIVE', 'IDLE', 'MAINTENANCE']
 
 function Muestra({ status, conSenal }: { status: VehicleStatus; conSenal: boolean }) {
   const e = estiloMarcador(status, conSenal)
@@ -22,14 +22,17 @@ function Muestra({ status, conSenal }: { status: VehicleStatus; conSenal: boolea
 interface Props {
   conteos: Record<FiltroEstado, number>
   sinSenal: number
+  /** Los de baja solo están en el mapa con su filtro. */
+  conBajas: boolean
 }
 
-export function LeyendaMapa({ conteos, sinSenal }: Props) {
+export function LeyendaMapa({ conteos, sinSenal, conBajas }: Props) {
+  const estados: VehicleStatus[] = conBajas ? [...OPERATIVOS, 'DECOMMISSIONED'] : OPERATIVOS
   return (
     <div className="leyenda" role="group" aria-label="Leyenda del mapa">
       <p className="a-cap">Estado del vehículo</p>
       <ul>
-        {ESTADOS.map((s) => (
+        {estados.map((s) => (
           <li key={s}>
             <Muestra status={s} conSenal />
             <span>{etiquetaEstadoVehiculo(s)}</span>

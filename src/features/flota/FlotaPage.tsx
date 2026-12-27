@@ -9,7 +9,13 @@ import { pedirSnapshot } from './flotaApi'
 import { useFlotaStore } from './flotaStore'
 import { KpisTorre } from './KpisTorre'
 import { LeyendaMapa } from './LeyendaMapa'
-import { contarPorEstado, filtrarVehiculos, tieneSenal, type FiltroEstado } from './listaFlota'
+import {
+  contarPorEstado,
+  esOperativo,
+  filtrarVehiculos,
+  tieneSenal,
+  type FiltroEstado,
+} from './listaFlota'
 import { PanelVehiculos } from './PanelVehiculos'
 import { useAvisoPicoYPlaca } from './picoYPlacaApi'
 import { ResumenPicoYPlaca } from './ResumenPicoYPlaca'
@@ -50,7 +56,8 @@ export function FlotaPage() {
   const lista = useMemo(() => filtrarVehiculos(todos, busqueda, estado), [todos, busqueda, estado])
   const conteos = useMemo(() => contarPorEstado(todos), [todos])
   const placas = useMemo(() => Object.fromEntries(todos.map((v) => [v.id, v.plate])), [todos])
-  const conSenal = todos.filter((v) => tieneSenal(v, ahora)).length
+  const operativos = conteos.TODOS
+  const conSenal = todos.filter((v) => esOperativo(v) && tieneSenal(v, ahora)).length
   const verVehiculo = (id: string) => void navigate(`/vehiculos/${id}`)
   // Una sola consulta para toda la lista: cada fila solo mira si su id está en el conjunto.
   const restringidosHoy = useMemo(
@@ -81,7 +88,7 @@ export function FlotaPage() {
       <h1 className="sr">Torre de control</h1>
       <KpisTorre
         conSenal={conSenal}
-        total={todos.length}
+        total={operativos}
         activos={conteos.ACTIVE}
         disponibles={conteos.IDLE}
         alertasSinReconocer={abiertas ? contarSinReconocer(abiertas.items) : null}
@@ -104,9 +111,13 @@ export function FlotaPage() {
           <div className="torre__mapa">
             <FlotaMapa vehiculos={lista} ahora={ahora} onSeleccionar={verVehiculo} />
             <p className="torre__lugar">
-              <strong>Quito</strong> {todos.length} vehículos con posición
+              <strong>Quito</strong> {operativos} vehículos con posición
             </p>
-            <LeyendaMapa conteos={conteos} sinSenal={todos.length - conSenal} />
+            <LeyendaMapa
+              conteos={conteos}
+              sinSenal={operativos - conSenal}
+              conBajas={estado === 'DECOMMISSIONED'}
+            />
           </div>
         </div>
         <PanelAlertas placas={placas} />
