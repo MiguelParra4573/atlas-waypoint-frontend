@@ -181,7 +181,9 @@ describe('Pico y placa en Reglas de alerta', () => {
     await abrir()
 
     horas(1, '10:00', '09:00')
-    expect(screen.getByText('El fin debe ser posterior al inicio')).toBeInTheDocument()
+    expect(franja(1).getByLabelText('Fin')).toHaveAccessibleDescription(
+      'El fin debe ser posterior al inicio',
+    )
     expect(guardar()).toBeDisabled()
     horas(1, '06:00', '17:00')
     expect(screen.getByText('Se solapa con la franja 2')).toBeInTheDocument()

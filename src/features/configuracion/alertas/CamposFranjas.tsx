@@ -41,6 +41,7 @@ export function CamposFranjas({ franjas, onCambio, errores, errorServidor }: Pro
       {franjas.map((f, i) => {
         const campo = `franja-${f.clave}`
         const error = errores.error(campo)
+        const idFranja = `${idError}-${f.clave}`
         return (
           <div key={f.clave} role="group" aria-label={`Franja ${i + 1}`}>
             <div className="pico-franja">
@@ -56,6 +57,7 @@ export function CamposFranjas({ franjas, onCambio, errores, errorServidor }: Pro
                       type="time"
                       autoFocus={f.nueva && extremo === 'start'}
                       aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? idFranja : undefined}
                       value={f[extremo]}
                       onChange={(e) => cambiar(f.clave, { [extremo]: e.target.value })}
                       onBlur={() => errores.tocar(campo)}
@@ -78,7 +80,7 @@ export function CamposFranjas({ franjas, onCambio, errores, errorServidor }: Pro
               </button>
             </div>
             {error && (
-              <p role="alert" className="a-field__error">
+              <p id={idFranja} role="alert" className="a-field__error">
                 {error}
               </p>
             )}
