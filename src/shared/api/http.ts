@@ -1,5 +1,5 @@
 import { API_URL } from './config'
-import { ApiError, leerProblema, leerRetryAfter } from './problem'
+import { ApiError, esFalloTransitorio, leerProblema, leerRetryAfter } from './problem'
 
 /** Respuesta de `POST /auth/login` y `POST /auth/refresh`. */
 export interface AccessTokenResponse {
@@ -87,13 +87,17 @@ async function leerCuerpo<T>(respuesta: Response): Promise<T> {
 
 /**
  * `fetch` contra el backend: Bearer con el token en memoria, cookies incluidas y, ante un 401,
- * un único intento de refresh seguido de la repetición de la petición. Si el refresh falla se
- * cierra la sesión. Los errores salen como {@link ApiError}.
+ * un único intento de refresh seguido de la repetición de la petición. Si el backend rechaza el
+ * refresh se cierra la sesión; si el fallo es pasajero la sesión se conserva y sale ese error. Las
+ * respuestas de error salen como {@link ApiError}.
  */
 export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
   let respuesta = await enviar(path, init, hooks.getAccessToken())
   if (respuesta.status === 401 && init.auth !== false) {
-    const nuevo = await refreshAccessToken().catch(() => null)
+    const nuevo = await refreshAccessToken().catch((error: unknown) => {
+      if (esFalloTransitorio(error)) throw error
+      return null
+    })
     if (nuevo) {
       hooks.onTokenRefreshed(nuevo)
       respuesta = await enviar(path, init, nuevo.accessToken)

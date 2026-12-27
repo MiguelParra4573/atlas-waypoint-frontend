@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { fetchEventSource } from '@microsoft/fetch-event-source'
 import { useSessionStore } from '../auth/sessionStore'
 import { API_URL } from '../../shared/api/config'
-import { leerRetryAfter } from '../../shared/api/problem'
+import { esFalloTransitorio, leerRetryAfter } from '../../shared/api/problem'
 import { refreshAccessToken } from '../../shared/api/http'
 import { aplicarEventoNombrado } from './eventosCache'
 import { useFlotaStore } from './flotaStore'
@@ -33,7 +33,8 @@ function esperar(ms: number, senal: AbortSignal): Promise<void> {
 /**
  * Mantiene abierto `GET /fleet/stream` hasta que se aborte la señal. Si el stream cierra (el
  * backend lo hace al vencer el token) o responde 401, renueva el token y reconecta enviando el
- * último `Last-Event-ID` recibido. Si el refresh falla, cierra la sesión y termina.
+ * último `Last-Event-ID` recibido. Si el backend rechaza el refresh, cierra la sesión y termina; si
+ * el fallo es pasajero, espera y vuelve a intentarlo.
  */
 export async function mantenerStream(
   senal: AbortSignal,
@@ -90,9 +91,13 @@ export async function mantenerStream(
           // oxlint-disable-next-line no-await-in-loop
           const r = await refreshAccessToken()
           useSessionStore.getState().setAccessToken(r.accessToken, r.mustChangePassword)
-        } catch {
-          useSessionStore.getState().clear()
-          return
+        } catch (fallo) {
+          if (!esFalloTransitorio(fallo)) {
+            useSessionStore.getState().clear()
+            return
+          }
+          // oxlint-disable-next-line no-await-in-loop
+          await esperar(espera, senal)
         }
       } else {
         // oxlint-disable-next-line no-await-in-loop

@@ -49,3 +49,13 @@ export async function leerProblema(respuesta: Response): Promise<ProblemDetail |
     return null
   }
 }
+
+/**
+ * Red caída, tiempo agotado o servidor con problemas: el fallo no dice nada sobre si la sesión
+ * sigue viva, así que no es motivo para cerrarla.
+ */
+export function esFalloTransitorio(error: unknown): boolean {
+  if (esApiError(error)) return error.status >= 500 || error.status === 429
+  if (error instanceof DOMException) return ['TimeoutError', 'AbortError'].includes(error.name)
+  return error instanceof TypeError
+}

@@ -55,6 +55,20 @@ describe('mantenerStream', () => {
     expect(useSessionStore.getState().status).toBe('anonymous')
   })
 
+  it('un refresh sin red no cierra la sesión: espera y reintenta', async () => {
+    const control = new AbortController()
+    refrescar.mockRejectedValue(new TypeError('Failed to fetch'))
+    mock.mockImplementationOnce(async (_url, o: Opciones) => {
+      await o.onopen?.(new Response(null, { status: 401 }))
+    })
+    mock.mockImplementationOnce(async () => {
+      control.abort()
+    })
+    await mantenerStream(control.signal, new QueryClient(), 0)
+    expect(mock).toHaveBeenCalledTimes(2)
+    expect(useSessionStore.getState().status).toBe('authenticated')
+  })
+
   it('un error de red espera y reintenta sin refrescar', async () => {
     const control = new AbortController()
     mock.mockImplementationOnce(async (_url, o: Opciones) => {
