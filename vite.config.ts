@@ -10,15 +10,22 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './src/setupTests.ts',
-    // Las hojas con iconos se leen de verdad: una prueba comprueba que cada uno tenga su dibujo.
-    css: { include: [/\/(atlas|iconos\w*)\.css/] },
+    // Las hojas con iconos se leen de verdad (una prueba comprueba que cada uno tenga su dibujo), y
+    // todas como texto, para vigilar las duraciones. Importadas en pantalla, las demás van vacías.
+    css: { include: [/\/(atlas|iconos\w*)\.css/, /\.css\?raw/] },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
       include: ['src/**/*.{ts,tsx}'],
       // El scaffold de Vite y el arranque no son codigo a cubrir: main.tsx
       // solo monta el arbol, y App.tsx se borra con la primera pantalla real.
-      exclude: ['src/main.tsx', 'src/setupTests.ts', 'src/**/testing.ts', 'src/**/*.d.ts'],
+      exclude: [
+        'src/main.tsx',
+        'src/setupTests.ts',
+        'src/**/testing.ts',
+        'src/**/testingMovimiento.ts',
+        'src/**/*.d.ts',
+      ],
       // Sin thresholds todavia: hoy src/ es scaffold y un umbral aca pinearia
       // un numero que mide codigo condenado. Entra con la primera pantalla.
     },

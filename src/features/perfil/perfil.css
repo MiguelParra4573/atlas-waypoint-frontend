@@ -179,18 +179,9 @@
   color: var(--ok-solid);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .menuusr__flecha {
-    transition: transform 0.12s ease-out;
-  }
-  .menuusr__panel {
-    animation: menuusr-entrar 0.12s ease-out;
-  }
+.menuusr__flecha {
+  transition: transform var(--dur-media) var(--curva);
 }
-
-@keyframes menuusr-entrar {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
+.menuusr__panel {
+  animation: entrar-desde-abajo var(--dur-media) var(--curva);
 }

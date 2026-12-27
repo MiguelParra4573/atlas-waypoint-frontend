@@ -60,8 +60,6 @@
   fill: var(--text-2);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .tacometro__aguja {
-    transition: transform 500ms ease-out;
-  }
+.tacometro__aguja {
+  transition: transform var(--dur-panel) var(--curva);
 }

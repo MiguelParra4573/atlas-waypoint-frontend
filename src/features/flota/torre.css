@@ -30,7 +30,7 @@
   display: block;
   border-radius: 4px;
   background: var(--border);
-  animation: kpi-pulso 1.2s ease-in-out infinite;
+  animation: kpi-pulso var(--dur-pulso) ease-in-out infinite;
 }
 
 .kpi__sk--titulo {
