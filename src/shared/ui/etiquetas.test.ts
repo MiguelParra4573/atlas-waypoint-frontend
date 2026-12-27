@@ -19,6 +19,7 @@ describe('etiquetas en español', () => {
     ['LONG_STOP', 'Parada prolongada'],
     ['NO_SIGNAL', 'Sin señal'],
     ['DELIVERY_DELAYED', 'Entrega retrasada'],
+    ['PICO_Y_PLACA', 'Pico y placa'],
   ])('traduce el tipo de alerta %s', (tipo, esperado) => {
     expect(etiquetaTipoAlerta(tipo)).toBe(esperado)
   })

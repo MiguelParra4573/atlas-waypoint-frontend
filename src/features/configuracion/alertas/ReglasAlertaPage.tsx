@@ -13,7 +13,9 @@ export function ReglasAlertaPage() {
   const { avisar } = useToast()
   // `undefined` = ventana cerrada; `null` = alta; con regla = edición.
   const [editando, setEditando] = useState<ReglaAlerta | null | undefined>(undefined)
-  const generales = reglas.data?.filter((r) => r.deFabrica !== false) ?? []
+  // Pico y placa también es de fábrica, pero tiene su propio bloque y formulario.
+  const generales =
+    reglas.data?.filter((r) => r.deFabrica !== false && r.type !== 'PICO_Y_PLACA') ?? []
   const propias = reglas.data?.filter((r) => r.deFabrica === false) ?? []
 
   return (

@@ -59,6 +59,18 @@ describe('ReglasAlertaPage', () => {
     expect(within(salida).getByLabelText('Severidad')).toHaveValue('HIGH')
   })
 
+  it('la regla de pico y placa no tiene tarjeta genérica', async () => {
+    fetchMock.mockResolvedValue(
+      respuestaJson([...REGLAS, { ...base, ...nulos, type: 'PICO_Y_PLACA', enabled: false }]),
+    )
+    pantalla()
+
+    await screen.findByRole('region', { name: 'Parada prolongada' })
+    expect(screen.getAllByRole('region')).toHaveLength(5)
+    expect(screen.queryByRole('region', { name: 'Pico y placa' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Guardar regla Pico y placa' })).toBeNull()
+  })
+
   it('guarda una regla con PUT solo con los parámetros de su tipo', async () => {
     fetchMock.mockImplementation((_u, init) =>
       Promise.resolve(

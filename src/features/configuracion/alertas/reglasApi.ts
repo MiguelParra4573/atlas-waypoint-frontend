@@ -1,7 +1,8 @@
 import { apiFetch } from '../../../shared/api/http'
 
+/** `PICO_Y_PLACA` llega en la lista pero se configura aparte: su `PUT` genérico da 422. */
 export type TipoRegla =
-  'SPEEDING' | 'GEOFENCE_EXIT' | 'LONG_STOP' | 'NO_SIGNAL' | 'DELIVERY_DELAYED'
+  'SPEEDING' | 'GEOFENCE_EXIT' | 'LONG_STOP' | 'NO_SIGNAL' | 'DELIVERY_DELAYED' | 'PICO_Y_PLACA'
 export type SeveridadRegla = 'LOW' | 'MEDIUM' | 'HIGH'
 
 /** Condiciones que admiten una regla propia por tipo de vehículo. */
