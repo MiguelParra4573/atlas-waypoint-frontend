@@ -20,19 +20,27 @@ const SIN_FILTROS = { entityType: '', actorId: '', desde: '', hasta: '' }
 
 const COLUMNAS: Columna<EntradaAuditoria>[] = [
   { id: 'fecha', encabezado: 'Fecha (Quito)', celda: (e) => fechaHoraLarga(e.at) },
-  { id: 'actor', encabezado: 'Actor', celda: (e) => e.actorEmail ?? 'Sistema' },
+  {
+    id: 'actor',
+    encabezado: 'Actor',
+    celda: (e) => <span className="aud__actor">{e.actorEmail ?? 'Sistema'}</span>,
+  },
   { id: 'accion', encabezado: 'Acción', celda: (e) => etiquetaAccionAuditoria(e.action) },
   { id: 'entidad', encabezado: 'Entidad', celda: (e) => etiquetaEntidadAuditoria(e.entityType) },
   {
     id: 'solicitud',
     encabezado: 'Solicitud',
     celda: (e) => (
-      <code>
+      <code className="aud__codigo">
         {e.httpMethod} {rutaLegible(e.path)} · {e.status}
       </code>
     ),
   },
-  { id: 'detalle', encabezado: 'Detalle', celda: (e) => <code>{textoDetalle(e.detail)}</code> },
+  {
+    id: 'detalle',
+    encabezado: 'Detalle',
+    celda: (e) => <code className="aud__codigo">{textoDetalle(e.detail)}</code>,
+  },
 ]
 
 export function AuditoriaPage() {

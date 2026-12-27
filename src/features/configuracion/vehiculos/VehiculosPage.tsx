@@ -38,7 +38,7 @@ function columnasVehiculos(
   onBaja: (v: Vehiculo) => void,
 ): Columna<Vehiculo>[] {
   return [
-    { id: 'placa', encabezado: 'Placa', celda: (v) => <strong>{v.plate}</strong> },
+    { id: 'placa', encabezado: 'Placa', sinCorte: true, celda: (v) => <strong>{v.plate}</strong> },
     { id: 'tipo', encabezado: 'Tipo', celda: (v) => v.type },
     {
       id: 'capacidad',

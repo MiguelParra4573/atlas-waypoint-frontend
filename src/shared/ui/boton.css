@@ -8,7 +8,7 @@
 @media (min-width: 901px) and (max-width: 1279px) {
   .tabla .cfgacciones .a-btn {
     position: relative;
-    width: 36px;
+    width: 32px;
     padding: 0;
   }
   .tabla .cfgacciones .a-btn__texto {

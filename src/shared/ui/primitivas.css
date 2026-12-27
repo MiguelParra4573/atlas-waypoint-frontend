@@ -179,6 +179,9 @@
 .tabla__der {
   text-align: right;
 }
+.tabla__sin-corte {
+  white-space: nowrap;
+}
 .tabla__fila--selecc {
   cursor: pointer;
 }
@@ -186,6 +189,20 @@
   padding: 32px 12px;
   text-align: center;
   color: var(--text-2);
+}
+
+/* Ventanas medianas (menú lateral y tabla a la vez): menos relleno para que no desborde. */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .tabla th,
+  .tabla td {
+    padding-inline: 8px;
+  }
+  .tabla th {
+    letter-spacing: 0.02em;
+  }
+  .tabla .cfgacciones {
+    gap: 4px;
+  }
 }
 
 /* ── Ventana modal de formulario ──────────────────────────────── */

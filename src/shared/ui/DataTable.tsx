@@ -8,6 +8,8 @@ export interface Columna<T> {
   /** Ancho CSS de la columna (`120px`, `2fr`...); sin él reparte el espacio sobrante. */
   ancho?: string
   alinear?: 'izquierda' | 'derecha'
+  /** El dato no se parte en dos líneas (placas y otros códigos cortos). */
+  sinCorte?: boolean
 }
 
 interface Props<T> {
@@ -50,7 +52,7 @@ export function DataTable<T>({
         <thead>
           <tr>
             {columnas.map((c) => (
-              <th key={c.id} scope="col" className={claseAlineacion(c)} style={estiloAncho(c)}>
+              <th key={c.id} scope="col" className={claseCelda(c)} style={estiloAncho(c)}>
                 {c.encabezado}
               </th>
             ))}
@@ -82,7 +84,7 @@ export function DataTable<T>({
                   onKeyDown={onSeleccionar && ((e) => alTeclear(e, fila))}
                 >
                   {columnas.map((c) => (
-                    <td key={c.id} className={claseAlineacion(c)}>
+                    <td key={c.id} className={claseCelda(c)}>
                       {c.celda(fila)}
                     </td>
                   ))}
@@ -96,8 +98,9 @@ export function DataTable<T>({
   )
 }
 
-function claseAlineacion<T>(c: Columna<T>): string | undefined {
-  return c.alinear === 'derecha' ? 'tabla__der' : undefined
+function claseCelda<T>(c: Columna<T>): string | undefined {
+  const clases = [c.alinear === 'derecha' && 'tabla__der', c.sinCorte && 'tabla__sin-corte']
+  return clases.filter(Boolean).join(' ') || undefined
 }
 
 function estiloAncho<T>(c: Columna<T>) {

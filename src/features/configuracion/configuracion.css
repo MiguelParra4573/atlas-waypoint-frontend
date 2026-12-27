@@ -282,6 +282,24 @@
   justify-content: flex-end;
 }
 
+/* Auditoría: el correo y las rutas, sin espacios donde partir, ceden ancho en vez de desbordar. */
+.aud__actor,
+.aud__codigo {
+  display: inline-block;
+  overflow-wrap: anywhere;
+}
+.aud__actor {
+  min-width: 8rem;
+}
+.aud__codigo {
+  min-width: 6rem;
+}
+@media (min-width: 901px) and (max-width: 1279px) {
+  .aud__codigo {
+    font-size: 12px;
+  }
+}
+
 /* El botón «Secciones» y el de cierre solo existen en pantallas estrechas. */
 .cfg__barra,
 .cfg__cerrar {

@@ -76,6 +76,7 @@ function columnasGps({
     {
       id: 'vehiculo',
       encabezado: 'Vehículo',
+      sinCorte: true,
       celda: (d) => (d.vehicleId ? placa(d.vehicleId) : 'Sin asignar'),
     },
     {

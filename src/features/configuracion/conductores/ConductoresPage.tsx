@@ -34,6 +34,7 @@ function columnasConductores({ onEditar, onAsignar, onLiberar, onCambiarActivo }
     {
       id: 'vehiculo',
       encabezado: 'Vehículo',
+      sinCorte: true,
       celda: (c) => c.plate ?? '—',
     },
     {
