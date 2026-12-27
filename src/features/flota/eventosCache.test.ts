@@ -105,6 +105,29 @@ describe('evento alert', () => {
   })
 })
 
+describe('alertas de reglas propias', () => {
+  it('dos del mismo tipo en un vehículo conviven y conservan el nombre de la regla', () => {
+    const c = cliente()
+    const zona = (id: string, ruleName: string) =>
+      alerta({ id, type: 'ZONE_ENTRY', ruleId: `r-${id}`, ruleName })
+    aplicarEventoNombrado(c, 'alert', zona('z1', 'Puerto'))
+    aplicarEventoNombrado(c, 'alert', zona('z2', 'Bodega'))
+    expect(pagina0(c).total).toBe(2)
+    const delVehiculo = () => c.getQueryData<VehicleAlert[]>(['vehiculo', V, 'alertas'])!
+    expect(delVehiculo().map((a) => a.ruleName)).toEqual(['Bodega', 'Puerto'])
+
+    aplicarEventoNombrado(c, 'alert', { ...zona('z1', 'Puerto'), status: 'RESOLVED' })
+    expect(pagina0(c).items.map((a) => a.id)).toEqual(['z2'])
+  })
+
+  it('sin ruleId ni ruleName quedan vacíos', () => {
+    const c = cliente()
+    aplicarEventoNombrado(c, 'alert', alerta())
+    const [una] = c.getQueryData<VehicleAlert[]>(['vehiculo', V, 'alertas'])!
+    expect(una).toMatchObject({ ruleId: null, ruleName: null })
+  })
+})
+
 describe('evento delivery', () => {
   it('mantiene la lista de pendientes y el detalle del vehículo', () => {
     const c = new QueryClient()

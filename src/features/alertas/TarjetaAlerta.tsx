@@ -29,7 +29,10 @@ export function TarjetaAlerta({ alerta, placa, onReconocer, reconociendo }: Prop
       />
       <div>
         <div className="alerta__linea">
-          <span className="alerta__tipo">{etiquetaTipoAlerta(alerta.type)}</span>
+          <span className="alerta__tipo">
+            {etiquetaTipoAlerta(alerta.type)}
+            {alerta.ruleName && ` · ${alerta.ruleName}`}
+          </span>
           <time className="alerta__hora num" dateTime={alerta.triggeredAt ?? undefined}>
             {hora(alerta.triggeredAt)}
           </time>

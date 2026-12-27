@@ -13,6 +13,8 @@ export const etiquetaTipoAlerta = mapa({
   NO_SIGNAL: 'Sin señal',
   DELIVERY_DELAYED: 'Entrega retrasada',
   PICO_Y_PLACA: 'Pico y placa',
+  ZONE_ENTRY: 'Entrada a una zona',
+  OFF_HOURS: 'Fuera de horario',
 })
 
 export const etiquetaSeveridad = mapa({ HIGH: 'Alta', MEDIUM: 'Media', LOW: 'Baja' })

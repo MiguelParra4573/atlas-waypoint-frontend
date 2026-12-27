@@ -37,6 +37,8 @@ function aVehicleAlert(a: Alert): VehicleAlert {
     status: a.status,
     triggeredAt: a.triggeredAt ?? '',
     resolvedAt: a.resolvedAt,
+    ruleId: a.ruleId ?? null,
+    ruleName: a.ruleName ?? null,
   }
 }
 

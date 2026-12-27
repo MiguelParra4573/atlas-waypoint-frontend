@@ -96,6 +96,26 @@ it('muestra cabecera, recorrido y alertas', async () => {
   expect(screen.getByText('E')).toBeInTheDocument()
 })
 
+it('muestra el nombre de la regla en cada alerta, y las antiguas sin él', async () => {
+  const zona = (id: string, ruleName: string) => ({
+    ...alertas[0],
+    id,
+    type: 'ZONE_ENTRY',
+    ruleId: `r-${id}`,
+    ruleName,
+  })
+  fetchMock.mockImplementation((u) => {
+    const url = String(u)
+    if (url.includes('/detail')) return Promise.resolve(respuestaJson(detalle))
+    if (url.includes('/track')) return Promise.resolve(respuestaJson(track))
+    return Promise.resolve(respuestaJson([zona('z1', 'Puerto'), zona('z2', 'Bodega'), ...alertas]))
+  })
+  montar()
+  expect(await screen.findByText('Entrada a una zona · Puerto')).toBeInTheDocument()
+  expect(screen.getByText('Entrada a una zona · Bodega')).toBeInTheDocument()
+  expect(screen.getByText('Exceso de velocidad')).toBeInTheDocument()
+})
+
 it('404 muestra vehículo no encontrado', async () => {
   fetchMock.mockImplementation(() => Promise.resolve(respuestaJson({ detail: 'no existe' }, 404)))
   montar()

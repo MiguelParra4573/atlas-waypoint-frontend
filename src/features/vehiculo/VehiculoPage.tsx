@@ -157,7 +157,10 @@ function Alertas({ id }: { id: string }) {
         <ul className="ficha__alertas">
           {alertas.data.map((a: VehicleAlert) => (
             <li key={a.id} className={`is-${tonoSeveridad(a.severity)}`}>
-              <span className="tipo">{etiquetaTipoAlerta(a.type)}</span>
+              <span className="tipo">
+                {etiquetaTipoAlerta(a.type)}
+                {a.ruleName && ` · ${a.ruleName}`}
+              </span>
               <span className={`a-sev lv${nivelSeveridad(a.severity)}`}>
                 <span className="bars" aria-hidden="true">
                   <i />
