@@ -25,18 +25,15 @@ interface Props {
   zona: ZonaDibujada
   resaltada?: boolean | undefined
   onClic?: (() => void) | undefined
-  /** Capa de Leaflet donde va, para que no tape otras cosas. */
-  pane?: string | undefined
 }
 
 /** El contorno de una geocerca con el color de su propósito, su icono en el centro y sus datos. */
-export function ZonaEnMapa({ zona, resaltada = false, onClic, pane }: Props) {
+export function ZonaEnMapa({ zona, resaltada = false, onClic }: Props) {
   const puntos = zona.polygon.map((v): [number, number] => [v.lat, v.lon])
   const centro: [number, number] = [
     puntos.reduce((suma, p) => suma + p[0], 0) / puntos.length,
     puntos.reduce((suma, p) => suma + p[1], 0) / puntos.length,
   ]
-  const capa = pane ? { pane } : {}
   return (
     <>
       <Polygon
@@ -50,7 +47,6 @@ export function ZonaEnMapa({ zona, resaltada = false, onClic, pane }: Props) {
           ...(!zona.active && { dashArray: '6 6' }),
         }}
         {...(onClic && { eventHandlers: { click: onClic } })}
-        {...capa}
       >
         <Tooltip sticky>
           <strong>{zona.name}</strong>
@@ -63,7 +59,6 @@ export function ZonaEnMapa({ zona, resaltada = false, onClic, pane }: Props) {
         icon={iconoDe(zona.purpose, zona.active)}
         interactive={false}
         keyboard={false}
-        {...capa}
       />
     </>
   )
