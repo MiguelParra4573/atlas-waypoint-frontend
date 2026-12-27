@@ -13,6 +13,8 @@ import {
   validarTexto,
 } from '../../../shared/validacion'
 import { CamposCoordenadas } from '../CamposCoordenadas'
+import { BuscadorDeLugares } from '../lugares/BuscadorDeLugares'
+import { useLugarElegido } from '../lugares/useLugarElegido'
 import { MapaPuntos } from '../puntos-de-entrega/MapaPuntos'
 import { CLAVE_CENTROS, crearCentro, editarCentro, type Centro } from './centrosApi'
 
@@ -31,6 +33,7 @@ export function CentroPanel({ centro, onCerrar, onGuardado }: Props) {
   const [direccion, setDireccion] = useState(centro?.address ?? '')
   const [lat, setLat] = useState(centro ? String(centro.lat) : '')
   const [lon, setLon] = useState(centro ? String(centro.lon) : '')
+  const [buscado, setBuscado] = useLugarElegido()
   const [errores, setErrores] = useState<{
     campos: Record<string, string>
     general: string | null
@@ -65,6 +68,11 @@ export function CentroPanel({ centro, onCerrar, onGuardado }: Props) {
     },
     onError: (e) => setErrores(erroresDeFormulario(e)),
   })
+
+  function ponerPunto(la: number, lo: number) {
+    setLat(la.toFixed(6))
+    setLon(lo.toFixed(6))
+  }
 
   const latN = leerNumero(lat)
   const lonN = leerNumero(lon)
@@ -119,13 +127,13 @@ export function CentroPanel({ centro, onCerrar, onGuardado }: Props) {
         )}
       </Field>
       <p className="a-field__ayuda">Haz clic en el mapa para elegir la ubicación.</p>
+      <BuscadorDeLugares elegido={buscado} alElegir={setBuscado} alUsarPunto={ponerPunto} />
       <MapaPuntos
         puntos={[]}
         elegido={elegido}
-        onElegir={(la, lo) => {
-          setLat(la.toFixed(6))
-          setLon(lo.toFixed(6))
-        }}
+        onElegir={ponerPunto}
+        centro={centro ? [centro.lat, centro.lon] : undefined}
+        buscado={buscado}
         alto={240}
       />
       <CamposCoordenadas lat={lat} lon={lon} onLat={setLat} onLon={setLon} errores={v} />

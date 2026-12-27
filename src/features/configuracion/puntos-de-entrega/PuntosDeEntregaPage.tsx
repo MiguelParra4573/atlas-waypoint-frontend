@@ -19,6 +19,8 @@ import {
 import { FormModal } from '../../../shared/ui/FormModal'
 import { useToast } from '../../../shared/ui/useToast'
 import { CamposCoordenadas } from '../CamposCoordenadas'
+import { BuscadorDeLugares } from '../lugares/BuscadorDeLugares'
+import { useLugarElegido } from '../lugares/useLugarElegido'
 import { Paginador } from '../../../shared/ui/Paginador'
 import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
@@ -118,6 +120,7 @@ export function PuntosDeEntregaPage() {
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null)
   const [panel, setPanel] = useState(false)
   const [form, setForm] = useState<Formulario>(VACIO)
+  const [buscado, setBuscado] = useLugarElegido()
   const [errores, setErrores] = useState<{
     campos: Record<string, string>
     general: string | null
@@ -192,6 +195,7 @@ export function PuntosDeEntregaPage() {
   }
   function abrirPanel() {
     setForm(VACIO)
+    setBuscado(null)
     setErrores({ campos: {}, general: null })
     setPanel(true)
   }
@@ -309,7 +313,14 @@ export function PuntosDeEntregaPage() {
           )}
         </Field>
         <p className="a-field__ayuda">Haz clic en el mapa para elegir la ubicación.</p>
-        <MapaPuntos puntos={puntos} elegido={elegido} onElegir={elegirEnMapa} alto={240} />
+        <BuscadorDeLugares elegido={buscado} alElegir={setBuscado} alUsarPunto={elegirEnMapa} />
+        <MapaPuntos
+          puntos={puntos}
+          elegido={elegido}
+          onElegir={elegirEnMapa}
+          buscado={buscado}
+          alto={240}
+        />
         <CamposCoordenadas
           lat={form.lat}
           lon={form.lon}

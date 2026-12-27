@@ -2,6 +2,8 @@ import 'leaflet/dist/leaflet.css'
 import { Circle, MapContainer, Tooltip, useMapEvents } from 'react-leaflet'
 import { CapaBase } from '../../../shared/mapa/CapaBase'
 import { QUITO } from '../../../shared/geo'
+import { SenalDeLugar } from '../lugares/SenalDeLugar'
+import type { LugarElegido } from '../lugares/useLugarElegido'
 import type { PuntoDeEntrega } from './puntosApi'
 
 interface Props {
@@ -14,12 +16,20 @@ interface Props {
   onSeleccionar?: (id: string) => void
   seleccionadoId?: string | null
   alto?: number
+  /** Dónde abre el mapa; solo cuenta al montarlo, después lo mueve quien lo usa. */
+  centro?: [number, number] | undefined
+  /** El lugar buscado: el mapa se acerca y lo señala, sin marcar nada. */
+  buscado?: LugarElegido | null | undefined
 }
 
 function Selector({ onElegir }: { onElegir: (lat: number, lon: number) => void }) {
   useMapEvents({ click: (e) => onElegir(e.latlng.lat, e.latlng.lng) })
   return null
 }
+
+/** Con algo ya guardado se abre de cerca; sin nada, la ciudad entera. */
+const ZOOM_CIUDAD = 12
+const ZOOM_GUARDADO = 16
 
 /** Mapa de Quito con un círculo por punto, con su radio real en metros. */
 export function MapaPuntos({
@@ -29,12 +39,14 @@ export function MapaPuntos({
   onSeleccionar,
   seleccionadoId,
   alto = 420,
+  centro,
+  buscado,
 }: Props) {
   return (
     // Leaflet usa capas de hasta 1000: sin aislarlas, el mapa taparía las ventanas.
     <MapContainer
-      center={QUITO}
-      zoom={12}
+      center={centro ?? QUITO}
+      zoom={centro ? ZOOM_GUARDADO : ZOOM_CIUDAD}
       style={{ height: alto, width: '100%', isolation: 'isolate' }}
     >
       <CapaBase />
@@ -57,6 +69,7 @@ export function MapaPuntos({
         />
       )}
       {onElegir && <Selector onElegir={onElegir} />}
+      {buscado && <SenalDeLugar elegido={buscado} />}
     </MapContainer>
   )
 }
