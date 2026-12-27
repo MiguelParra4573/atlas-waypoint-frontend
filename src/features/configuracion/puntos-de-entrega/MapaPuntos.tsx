@@ -10,6 +10,9 @@ interface Props {
   elegido?: { lat: number; lon: number; radiusM: number } | null
   /** Si se pasa, el mapa pasa a ser un selector: cada clic entrega la coordenada. */
   onElegir?: (lat: number, lon: number) => void
+  /** Si se pasa, cada círculo se puede elegir con un clic; el elegido se pinta más grueso. */
+  onSeleccionar?: (id: string) => void
+  seleccionadoId?: string | null
   alto?: number
 }
 
@@ -19,7 +22,14 @@ function Selector({ onElegir }: { onElegir: (lat: number, lon: number) => void }
 }
 
 /** Mapa de Quito con un círculo por punto, con su radio real en metros. */
-export function MapaPuntos({ puntos, elegido, onElegir, alto = 420 }: Props) {
+export function MapaPuntos({
+  puntos,
+  elegido,
+  onElegir,
+  onSeleccionar,
+  seleccionadoId,
+  alto = 420,
+}: Props) {
   return (
     // Leaflet usa capas de hasta 1000: sin aislarlas, el mapa taparía las ventanas.
     <MapContainer
@@ -29,7 +39,13 @@ export function MapaPuntos({ puntos, elegido, onElegir, alto = 420 }: Props) {
     >
       <CapaBase />
       {puntos.map((p) => (
-        <Circle key={p.id} center={[p.lat, p.lon]} radius={p.radiusM}>
+        <Circle
+          key={p.id}
+          center={[p.lat, p.lon]}
+          radius={p.radiusM}
+          pathOptions={{ weight: p.id === seleccionadoId ? 6 : 3 }}
+          {...(onSeleccionar && { eventHandlers: { click: () => onSeleccionar(p.id) } })}
+        >
           <Tooltip>{p.name}</Tooltip>
         </Circle>
       ))}

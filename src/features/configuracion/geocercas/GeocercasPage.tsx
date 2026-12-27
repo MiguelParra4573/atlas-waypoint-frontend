@@ -93,6 +93,12 @@ export function GeocercasPage() {
     onError: (e) => avisar(e.message, 'error'),
   })
 
+  /** Elegida en el mapa: la tabla salta a la página donde está. */
+  function elegirEnMapa(id: string) {
+    setSeleccionadaId(id)
+    pag.irAFila(lista.findIndex((g) => g.id === id))
+  }
+
   function nueva() {
     setSeleccionadaId(null)
     dispatch({ tipo: 'vaciar' })
@@ -187,7 +193,7 @@ export function GeocercasPage() {
               dibujando={dibujando}
               vertices={editor.vertices}
               cerrado={editor.cerrado}
-              onSeleccionar={setSeleccionadaId}
+              onSeleccionar={elegirEnMapa}
               onClicMapa={alAgregar}
               onMoverVertice={(indice, vertice) => dispatch({ tipo: 'mover', indice, vertice })}
               onEliminarVertice={(indice) => dispatch({ tipo: 'eliminar', indice })}
