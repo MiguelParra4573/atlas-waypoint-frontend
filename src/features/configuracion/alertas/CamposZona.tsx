@@ -1,19 +1,24 @@
 import { Link } from 'react-router'
 import { Field, Select } from '../../../shared/ui/Field'
 import type { ErroresEnLinea } from '../../../shared/validacion'
-import { useZonas, zonaElegida } from './useZonas'
+import { avisoZonaDeRegla, useZonas, zonaElegida } from './useZonas'
 
 interface Props {
   zonaId: string
   onCambio: (zonaId: string) => void
   errores: ErroresEnLinea
+  /** La zona no sirve, pero se puede guardar si la regla queda apagada. */
+  admiteApagada: boolean
 }
 
 /** La geocerca de una regla de entrada a una zona: solo se puede elegir una activa. */
-export function CamposZona({ zonaId, onCambio, errores }: Props) {
+export function CamposZona({ zonaId, onCambio, errores, admiteApagada }: Props) {
   const { zonas, cargando, aviso } = useZonas()
   const { zona, problema } = zonaElegida(zonaId || null, zonas)
-  const error = problema ?? errores.error('geofenceId')
+  const avisoDeZona = problema
+    ? `${avisoZonaDeRegla(zona)}${admiteApagada ? ' Para guardar sin cambiar de zona, desactiva la regla.' : ''}`
+    : undefined
+  const error = errores.error('geofenceId') ?? avisoDeZona
 
   if (aviso) {
     return (

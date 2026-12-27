@@ -223,18 +223,41 @@ describe('Condiciones de zona y fuera de horario', () => {
     })
   })
 
-  it('con la zona desactivada lo avisa y exige elegir otra', async () => {
+  it('con la zona desactivada avisa que no vigila y exige otra zona si queda encendida', async () => {
     servidor([{ ...ZONA, geofenceId: 'vieja' }])
     pantalla()
     const tarjeta = await screen.findByRole('article', { name: 'Vigilar puerto' })
-    expect(await within(tarjeta).findByText(/está inactiva/)).toBeInTheDocument()
+    expect(await within(tarjeta).findByText(/no vigila mientras siga así/)).toBeInTheDocument()
 
     await abrirEdicion('Vigilar puerto')
-    expect(await ventana().findByText(/está inactiva/)).toBeInTheDocument()
+    expect(await ventana().findByText(/no vigila mientras siga así/)).toBeInTheDocument()
     expect(boton('Guardar cambios')).toBeDisabled()
     escribir(/Zona/, 'puerto')
-    expect(ventana().queryByText(/está inactiva/)).not.toBeInTheDocument()
+    expect(ventana().queryByText(/no vigila/)).not.toBeInTheDocument()
     expect(boton('Guardar cambios')).toBeEnabled()
+  })
+
+  it('con la zona desactivada permite apagar la regla sin cambiar de zona', async () => {
+    const regla = { ...ZONA, geofenceId: 'vieja' }
+    servidor([regla], ZONAS, () => respuestaJson(regla))
+    pantalla()
+    await abrirEdicion('Vigilar puerto')
+    await ventana().findByText(/desactiva la regla/)
+
+    marcar('Regla activa')
+    pulsar('Guardar cambios')
+
+    expect(await screen.findByText('Regla «Vigilar puerto» actualizada')).toBeInTheDocument()
+    expect(cuerpoDe('PUT')).toMatchObject({ enabled: false, geofenceId: 'vieja' })
+  })
+
+  it('una regla nueva apagada tampoco puede quedarse sin zona', async () => {
+    servidor([])
+    pantalla()
+    await abrirNueva('ZONE_ENTRY')
+    marcar('Regla activa')
+
+    expect(boton('Crear regla')).toBeDisabled()
   })
 
   it('sin zonas activas enlaza a Geocercas', async () => {

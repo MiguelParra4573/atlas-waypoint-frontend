@@ -7,7 +7,7 @@ import { useToast } from '../../../shared/ui/useToast'
 import { resumenFueraDeHorario, resumenZona } from './horario'
 import { borrarReglaPropia, CLAVE_REGLAS, type ReglaAlerta } from './reglasApi'
 import { useTiposDeVehiculo } from './useTiposDeVehiculo'
-import { useZonas, zonaElegida } from './useZonas'
+import { avisoZonaDeRegla, useZonas, zonaElegida } from './useZonas'
 
 /** Las que reemplazan a la general para sus tipos; las demás se suman. */
 const reemplazaAGeneral = (regla: ReglaAlerta) =>
@@ -96,7 +96,7 @@ export function ReglasPorTipo({ reglas, onEditar }: Props) {
                     </span>
                   </dd>
                 </dl>
-                {problema && <p className="pico-aviso is-wa">{problema}</p>}
+                {problema && <p className="pico-aviso is-wa">{avisoZonaDeRegla(zona)}</p>}
                 <div className="cfgacciones">
                   <button
                     type="button"

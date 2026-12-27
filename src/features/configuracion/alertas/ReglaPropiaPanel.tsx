@@ -56,8 +56,11 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
   const esZona = condicion === 'ZONE_ENTRY'
   const esFueraDeHorario = condicion === 'OFF_HOURS'
   const usaHorario = esFueraDeHorario || (esZona && conHorario)
-  // La zona desactivada o borrada se ve desde el principio: el backend no deja guardar con ella.
+  // La zona desactivada o borrada se ve desde el principio. Con ella solo se puede guardar sin
+  // cambiar de zona y dejando la regla apagada.
   const problemaZona = esZona ? zonaElegida(zonaId || null, zonas).problema : null
+  const zonaSinCambio = zonaId !== '' && zonaId === regla?.geofenceId
+  const zonaBloquea = problemaZona !== null && (enabled || !zonaSinCambio)
 
   const v = useErroresEnLinea(
     {
@@ -122,7 +125,7 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
       titulo={regla ? `Editar ${regla.name}` : 'Nueva regla'}
       textoGuardar={regla ? 'Guardar cambios' : 'Crear regla'}
       guardando={guardar.isPending}
-      guardarDeshabilitado={v.invalido || problemaZona !== null}
+      guardarDeshabilitado={v.invalido || zonaBloquea}
       error={errores.general}
       onCerrar={onCerrar}
       onGuardar={() => {
@@ -197,6 +200,7 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
               limpiarErrores()
             }}
             errores={v}
+            admiteApagada={zonaSinCambio && enabled}
           />
           <label className="a-casilla">
             <input
@@ -260,7 +264,14 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
         )}
       </fieldset>
       <label className="a-casilla">
-        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => {
+            setEnabled(e.target.checked)
+            setErrores({ campos: {}, general: null })
+          }}
+        />
         Regla activa
       </label>
     </FormModal>

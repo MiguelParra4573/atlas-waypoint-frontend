@@ -23,6 +23,13 @@ export function useZonas() {
   return { zonas: consulta.data, cargando: permitido && consulta.isPending, aviso }
 }
 
+/** Lo que implica para una regla propia que su zona esté desactivada o ya no exista. */
+export function avisoZonaDeRegla(zona: Geocerca | undefined): string {
+  return zona
+    ? `La zona «${zona.name}» está desactivada: la regla no vigila mientras siga así. Reactívala en Geocercas o elige otra.`
+    : 'La zona de esta regla ya no existe: la regla no vigila. Elige otra.'
+}
+
 /**
  * La geocerca elegida y por qué no sirve, si no sirve. Sin la lista no se sabe nada: ni problema
  * ni nombre.
