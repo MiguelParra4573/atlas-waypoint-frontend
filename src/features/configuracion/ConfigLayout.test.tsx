@@ -329,6 +329,7 @@ describe('Configuración', () => {
     it('el botón muestra la sección actual y controla el panel', async () => {
       iniciarSesion(TODOS)
       await abrir('/configuracion/vehiculos')
+      expect(boton()).toHaveAccessibleName('Secciones Vehículos')
 
       expect(boton()).toHaveTextContent('Vehículos')
       expect(boton()).toHaveAttribute('aria-expanded', 'false')
