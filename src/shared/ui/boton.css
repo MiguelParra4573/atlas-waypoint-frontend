@@ -1,0 +1,22 @@
+/* Acción destructiva en una fila: el icono va en rojo; el texto no cambia de color. */
+.cfgacciones .a-btn--secondary :is(.i-trash, .i-ban) {
+  color: var(--er-text);
+}
+
+/* Ventanas medianas: los botones de fila de una tabla muestran solo el icono para que no desborde.
+   El texto se oculta a la vista, no a los lectores de pantalla. */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .tabla .cfgacciones .a-btn {
+    position: relative;
+    width: 36px;
+    padding: 0;
+  }
+  .tabla .cfgacciones .a-btn__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
