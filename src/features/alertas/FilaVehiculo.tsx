@@ -72,6 +72,8 @@ function Detalle({
 interface Props extends Acciones {
   vehiculo: VehiculoEnBandeja
   ahora: number
+  /** Acaba de aparecer en la lista. */
+  nueva: boolean
   abierta: boolean
   onAlternar: () => void
   seleccionada: boolean
@@ -82,6 +84,7 @@ interface Props extends Acciones {
 export function FilaVehiculo({
   vehiculo,
   ahora,
+  nueva,
   abierta,
   onAlternar,
   seleccionada,
@@ -96,7 +99,9 @@ export function FilaVehiculo({
   const idDetalle = `bandeja-${vehiculo.vehicleId}`
 
   return (
-    <li className={`bandeja__vehiculo is-${tonoSeveridad(vehiculo.maxSeverity)}`}>
+    <li
+      className={`bandeja__vehiculo is-${tonoSeveridad(vehiculo.maxSeverity)}${nueva ? ' fila-nueva' : ''}`}
+    >
       <div className="bandeja__fila">
         {puedeReconocer && (
           <label className="bandeja__casilla">

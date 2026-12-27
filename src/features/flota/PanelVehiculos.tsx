@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import { Boton } from '../../shared/ui/Boton'
+import { useFilasNuevas } from '../../shared/ui/useFilasNuevas'
 import { etiquetaEstadoVehiculo, tonoEstadoVehiculo } from '../../shared/ui/etiquetas'
 import { haceCuanto, tieneSenal, type FiltroEstado } from './listaFlota'
 import { useSeleccionStore } from './seleccionStore'
@@ -12,18 +13,26 @@ interface FilaProps {
   /** Antigüedad de la señal, o «Sin señal». */
   senal: string
   restringido: boolean
+  /** Acaba de aparecer en la lista. */
+  nueva: boolean
   onVerDetalle: (id: string) => void
 }
 
 /** Solo se repinta si cambia su vehículo o si se le señala o fija: no con cada cambio de la flota. */
-const Fila = memo(function Fila({ vehiculo: v, senal, restringido, onVerDetalle }: FilaProps) {
+const Fila = memo(function Fila({
+  vehiculo: v,
+  senal,
+  restringido,
+  nueva,
+  onVerDetalle,
+}: FilaProps) {
   const senalado = useSeleccionStore((s) => s.senalado === v.id)
   const fijado = useSeleccionStore((s) => s.fijado?.id === v.id)
   const senalar = useSeleccionStore((s) => s.senalar)
   const ubicar = useSeleccionStore((s) => s.ubicar)
   return (
     <li
-      className="flota__item"
+      className={nueva ? 'flota__item fila-nueva' : 'flota__item'}
       data-senalado={senalado || undefined}
       data-fijado={fijado || undefined}
       onMouseEnter={() => senalar(v.id)}
@@ -86,6 +95,8 @@ export function PanelVehiculos({
   onEstado,
   onVerDetalle,
 }: Props) {
+  // Sin flota todavía no hay carga inicial con la que comparar.
+  const nuevas = useFilasNuevas(conteos.TODOS === 0 ? null : vehiculos.map((v) => v.id))
   return (
     <aside className="flota">
       <header className="flota__cab">
@@ -124,6 +135,7 @@ export function PanelVehiculos({
             vehiculo={v}
             senal={tieneSenal(v, ahora) ? haceCuanto(v.ts, ahora) : 'Sin señal'}
             restringido={restringidosHoy.has(v.id)}
+            nueva={nuevas.has(v.id)}
             onVerDetalle={onVerDetalle}
           />
         ))}

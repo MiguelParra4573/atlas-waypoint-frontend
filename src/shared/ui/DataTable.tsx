@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import './primitivas.css'
+import { useFilasNuevas } from './useFilasNuevas'
 
 export interface Columna<T> {
   id: string
@@ -38,6 +39,8 @@ export function DataTable<T>({
   cargando = false,
   vacio = 'Sin resultados',
 }: Props<T>) {
+  const nuevas = useFilasNuevas(cargando ? null : filas.map(clave))
+
   function alTeclear(e: KeyboardEvent<HTMLTableRowElement>, fila: T) {
     if (e.target !== e.currentTarget) return
     if (e.key === 'Enter' || e.key === ' ') {
@@ -77,7 +80,13 @@ export function DataTable<T>({
               return (
                 <tr
                   key={k}
-                  className={onSeleccionar ? 'tabla__fila tabla__fila--selecc' : 'tabla__fila'}
+                  className={[
+                    'tabla__fila',
+                    onSeleccionar && 'tabla__fila--selecc',
+                    nuevas.has(k) && 'fila-nueva',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
                   aria-current={k === seleccionada ? 'true' : undefined}
                   tabIndex={onSeleccionar ? 0 : undefined}
                   onClick={onSeleccionar && (() => onSeleccionar(fila))}

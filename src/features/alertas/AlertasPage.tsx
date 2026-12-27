@@ -6,8 +6,10 @@ import {
   etiquetaTipoAlerta,
 } from '../../shared/ui/etiquetas'
 import { FilterChips } from '../../shared/ui/FilterChips'
+import { Cifra } from '../../shared/ui/Cifra'
 import { Paginador } from '../../shared/ui/Paginador'
 import { ToastProvider } from '../../shared/ui/Toast'
+import { useFilasNuevas } from '../../shared/ui/useFilasNuevas'
 import { useToast } from '../../shared/ui/useToast'
 import { useValorDiferido } from '../../shared/ui/useValorDiferido'
 import { useTienePermiso } from '../auth/sessionStore'
@@ -93,6 +95,7 @@ function Bandeja() {
   const vehiculos = data?.items ?? []
   const filtrada = Boolean(tipo || gravedad || estado || placa)
   const bloqueado = reconocer.isPending || anterior
+  const recientes = useFilasNuevas(data && !anterior ? vehiculos.map((v) => v.vehicleId) : null)
 
   const [texto, setTexto] = useBusquedaPorPlaca(placa, (nueva) => filtrar({ placa: nueva }, true))
 
@@ -156,7 +159,9 @@ function Bandeja() {
         {totales.map((t) => (
           <div key={t.nombre} className="a-card">
             <dt>{t.nombre}</dt>
-            <dd className="num">{t.valor ?? '—'}</dd>
+            <dd className="num">
+              <Cifra valor={t.valor ?? '—'} />
+            </dd>
           </div>
         ))}
       </dl>
@@ -276,6 +281,7 @@ function Bandeja() {
             {vehiculos.map((v) => (
               <FilaVehiculo
                 key={v.vehicleId}
+                nueva={recientes.has(v.vehicleId)}
                 vehiculo={v}
                 ahora={ahora}
                 abierta={abiertas.has(v.vehicleId)}

@@ -186,6 +186,9 @@
   border-top: 1px solid var(--border);
   background: var(--surface-2);
 }
+.bandeja__detalle > * {
+  animation: entrar-desde-arriba var(--dur-media) var(--curva);
+}
 .bandeja__detalle > .bandeja__reconocer {
   align-self: flex-end;
   margin: 4px 0;

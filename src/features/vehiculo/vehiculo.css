@@ -189,6 +189,10 @@
   margin-top: 12px;
 }
 
+.ficha__resueltas[open] > ul {
+  animation: entrar-desde-arriba var(--dur-media) var(--curva);
+}
+
 .ficha__resueltas summary {
   display: list-item;
   min-height: 40px;
