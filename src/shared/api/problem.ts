@@ -1,3 +1,5 @@
+import { esTextoTecnico, mensajeSeguro } from './mensajeSeguro'
+
 /** Cuerpo `application/problem+json` (RFC 7807) que devuelve el backend. */
 export interface ProblemDetail {
   type?: string
@@ -10,6 +12,20 @@ export interface ProblemDetail {
   [extension: string]: unknown
 }
 
+/** Aplica la misma defensa a `detail` y a los mensajes por campo, sin tocar lo demás. */
+function sinTextoTecnico(problema: ProblemDetail, estado: number): ProblemDetail {
+  const limpio = { ...problema }
+  if (limpio.detail !== undefined) limpio.detail = mensajeSeguro(limpio.detail, estado)
+  if (Array.isArray(limpio.errors)) {
+    limpio.errors = limpio.errors.map((e: unknown) =>
+      esObjeto(e) && typeof e.message === 'string' && esTextoTecnico(e.message)
+        ? { ...e, message: 'Revisa este valor' }
+        : e,
+    )
+  }
+  return limpio
+}
+
 /** Error de una respuesta HTTP no exitosa, con el ProblemDetail si el cuerpo lo traía. */
 export class ApiError extends Error {
   readonly status: number
@@ -18,10 +34,11 @@ export class ApiError extends Error {
   readonly retryAfterS: number | null
 
   constructor(status: number, problem: ProblemDetail | null, retryAfterS: number | null = null) {
-    super(problem?.detail ?? problem?.title ?? `Error HTTP ${status}`)
+    // `title` no se usa: es el nombre en inglés del código HTTP.
+    super(mensajeSeguro(problem?.detail, status))
     this.name = 'ApiError'
     this.status = status
-    this.problem = problem
+    this.problem = problem && sinTextoTecnico(problem, status)
     this.retryAfterS = retryAfterS
   }
 }
