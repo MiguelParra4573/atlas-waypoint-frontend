@@ -1,6 +1,13 @@
-/* Acción destructiva en una fila: el icono va en rojo; el texto no cambia de color. */
-.cfgacciones .a-btn--secondary :is(.i-trash, .i-ban) {
+/* Acción destructiva en una fila o en el detalle de una geocerca: el icono va en rojo; el texto no cambia de color. */
+:is(.cfgacciones, .geo__detalle-acciones) .a-btn--secondary :is(.i-trash, .i-ban) {
   color: var(--er-text);
+}
+
+/* Con el dedo hace falta más superficie. */
+@media (max-width: 900px) {
+  .a-btn {
+    min-height: 40px;
+  }
 }
 
 /* Ventanas medianas: los botones de fila de una tabla muestran solo el icono para que no desborde.
