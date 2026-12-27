@@ -6,6 +6,8 @@ import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { useToast } from '../../../shared/ui/useToast'
 import { useTienePermiso } from '../../auth/sessionStore'
+import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { CentroPanel } from './CentroPanel'
 import { CLAVE_CENTROS, cambiarActivoCentro, listarCentros, type Centro } from './centrosApi'
@@ -80,6 +82,7 @@ export function CentrosPage() {
   const centros = useMemo(() => consulta.data ?? [], [consulta.data])
   const activos = centros.filter((c) => c.active).length
   const visibles = centros.filter((c) => filtro === 'todos' || (filtro === 'activos') === c.active)
+  const pag = usePaginaEnPantalla(consulta.data && visibles, filtro)
 
   const cambiar = useMutation({
     mutationFn: (c: Centro) => cambiarActivoCentro(c.id, !c.active),
@@ -123,12 +126,13 @@ export function CentrosPage() {
         <DataTable
           etiqueta="Centros de distribución"
           columnas={columnasCentros(puedeEditar, setEditando, setACambiar)}
-          filas={visibles}
+          filas={pag.visibles}
           clave={(c) => c.id}
           cargando={consulta.isPending}
           vacio="Ningún centro coincide."
         />
       )}
+      <Paginador pagina={pag.pagina} total={consulta.isError ? 0 : pag.total} onCambio={pag.irA} />
       {editando !== undefined && (
         <CentroPanel
           key={editando?.id ?? 'nuevo'}

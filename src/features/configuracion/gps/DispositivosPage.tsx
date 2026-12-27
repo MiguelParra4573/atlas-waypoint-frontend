@@ -5,6 +5,8 @@ import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { useToast } from '../../../shared/ui/useToast'
+import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { useAhora } from '../../flota/useAhora'
 import { useVehiculos } from '../vehiculos/vehiculosQueries'
@@ -158,6 +160,7 @@ export function DispositivosPage() {
   const visibles = dispositivos.filter(
     (d) => filtro === 'todos' || (filtro === 'activos') === d.active,
   )
+  const pag = usePaginaEnPantalla(consulta.data && visibles, filtro)
   const conectando = dispositivos.find((d) => d.id === conectandoId)
   const placa = (id: string) => vehiculos.find((v) => v.id === id)?.plate ?? id.slice(0, 8)
 
@@ -222,12 +225,13 @@ export function DispositivosPage() {
             onConectar: (d) => setConectandoId(d.id),
             onConfirmar: setAccion,
           })}
-          filas={visibles}
+          filas={pag.visibles}
           clave={(d) => d.id}
           cargando={consulta.isPending}
           vacio="Ningún dispositivo coincide."
         />
       )}
+      <Paginador pagina={pag.pagina} total={pag.total} onCambio={pag.irA} />
       {conectando && (
         <ConexionDispositivo
           key={conectando.id}

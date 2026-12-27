@@ -19,6 +19,8 @@ import {
 import { FormModal } from '../../../shared/ui/FormModal'
 import { useToast } from '../../../shared/ui/useToast'
 import { CamposCoordenadas } from '../CamposCoordenadas'
+import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { MapaPuntos } from './MapaPuntos'
 import {
@@ -111,6 +113,7 @@ export function PuntosDeEntregaPage() {
     queryFn: () => listarPuntos(filtro),
   })
   const puntos = consulta.data ?? []
+  const pag = usePaginaEnPantalla(consulta.data, filtro)
 
   const [panel, setPanel] = useState(false)
   const [form, setForm] = useState<Formulario>(VACIO)
@@ -235,11 +238,12 @@ export function PuntosDeEntregaPage() {
       <DataTable
         etiqueta="Puntos de entrega"
         columnas={columnas}
-        filas={puntos}
+        filas={pag.visibles}
         clave={(p) => p.id}
         cargando={consulta.isPending}
         vacio="Todavía no hay puntos de entrega."
       />
+      <Paginador pagina={pag.pagina} total={pag.total} onCambio={pag.irA} />
       <div style={{ marginTop: 24 }}>
         <MapaPuntos puntos={puntos.filter((p) => p.active)} />
       </div>

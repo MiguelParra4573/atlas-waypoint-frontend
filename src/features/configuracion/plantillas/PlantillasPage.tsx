@@ -5,6 +5,8 @@ import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { useToast } from '../../../shared/ui/useToast'
+import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { PlantillaPanel } from './PlantillaPanel'
 import {
@@ -78,6 +80,7 @@ export function PlantillasPage() {
   const visibles = plantillas.filter(
     (p) => filtro === 'todos' || (filtro === 'activos') === p.active,
   )
+  const pag = usePaginaEnPantalla(consulta.data && visibles, filtro)
 
   const cambiar = useMutation({
     mutationFn: (p: Plantilla) => cambiarActivoPlantilla(p.id, !p.active),
@@ -119,12 +122,13 @@ export function PlantillasPage() {
         <DataTable
           etiqueta="Plantillas de ventana"
           columnas={columnasPlantillas(setEditando, setACambiar)}
-          filas={visibles}
+          filas={pag.visibles}
           clave={(p) => p.id}
           cargando={consulta.isPending}
           vacio="Ninguna plantilla coincide."
         />
       )}
+      <Paginador pagina={pag.pagina} total={consulta.isError ? 0 : pag.total} onCambio={pag.irA} />
       {editando !== undefined && (
         <PlantillaPanel
           key={editando?.id ?? 'nueva'}

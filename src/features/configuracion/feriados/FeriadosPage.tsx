@@ -8,6 +8,8 @@ import { etiquetaClaseFeriado } from '../../../shared/ui/etiquetas'
 import { Field, Select } from '../../../shared/ui/Field'
 import { useToast } from '../../../shared/ui/useToast'
 import { CLAVE_AVISO_PICO } from '../../flota/picoYPlacaApi'
+import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { FeriadoPanel } from './FeriadoPanel'
 import { CargaMasivaModal } from './CargaMasivaModal'
@@ -66,6 +68,7 @@ export function FeriadosPage() {
   const actual = Number(hoyEnQuito().slice(0, 4))
   const [anio, setAnio] = useState(actual)
   const consulta = useQuery(consultaFeriados(anio))
+  const pag = usePaginaEnPantalla(consulta.data, String(anio))
   const vigilados = [actual, actual + 1]
   const cargas = useQueries({ queries: vigilados.map(consultaFeriados) })
   // Solo con respuesta: mientras carga o si falla no se sabe si faltan.
@@ -133,13 +136,14 @@ export function FeriadosPage() {
           <DataTable
             etiqueta="Feriados"
             columnas={columnasFeriados(setEditando, setABorrar)}
-            filas={consulta.data ?? []}
+            filas={pag.visibles}
             clave={(f) => f.id}
             cargando={consulta.isPending}
             vacio={`No hay feriados ni suspensiones en ${anio}.`}
           />
         </div>
       )}
+      <Paginador pagina={pag.pagina} total={consulta.isError ? 0 : pag.total} onCambio={pag.irA} />
       {editando !== undefined && (
         <FeriadoPanel
           key={editando?.id ?? 'nuevo'}
