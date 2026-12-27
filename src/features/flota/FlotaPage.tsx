@@ -188,6 +188,7 @@ export function FlotaPage() {
           </div>
         </div>
         <AlertasOperativas
+          enVivo={alertas.isFetchedAfterMount && resumen !== null && todos.length > 0}
           resumen={resumen}
           error={alertas.error}
           soloRecientes={soloRecientes}

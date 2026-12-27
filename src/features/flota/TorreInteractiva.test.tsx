@@ -404,6 +404,12 @@ describe('alertas operativas', () => {
     alertasDelVehiculo = [exceso]
   })
 
+  it('lo que ya estaba al abrir la torre no se anima', async () => {
+    await pantalla()
+    await panel().findByRole('button', { name: /^PBA-0091/ })
+    expect(document.querySelector('.op__fila--resaltada, .op__fila--entra')).toBeNull()
+  })
+
   it('pulsar una ubica el vehículo y despliega esa alerta en su tarjeta', async () => {
     await pantalla()
     expect(pedidas(/\/alerts\?page=0&size=200$/)).toHaveLength(1)
