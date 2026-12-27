@@ -45,7 +45,7 @@ export function configureHttp(nuevos: SessionHooks): void {
   hooks = nuevos
 }
 
-async function conLimite<T>(tarea: (senal: AbortSignal) => Promise<T>): Promise<T> {
+export async function conLimite<T>(tarea: (senal: AbortSignal) => Promise<T>): Promise<T> {
   const control = new AbortController()
   const reloj = setTimeout(
     () => control.abort(new DOMException('El servidor tardó demasiado.', 'TimeoutError')),

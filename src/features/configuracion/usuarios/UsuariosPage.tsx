@@ -118,7 +118,8 @@ export function UsuariosPage() {
         setTemporal(temporalDe(await reactivarUsuario(usuario.id)))
         avisar(`${usuario.fullName} reactivado`)
       }
-      await refrescar()
+      // Sin esperar la lista: la confirmación no debe quedar retenida por ella.
+      void refrescar()
     } catch (e) {
       avisar(mensaje(e), 'error')
     } finally {
@@ -235,6 +236,7 @@ export function UsuariosPage() {
         iconoConfirmar={pregunta?.icono ?? 'confirmar'}
         peligro={pregunta?.peligro ?? false}
         procesando={procesando}
+        bloqueado
         onConfirmar={() => void confirmar()}
         onCancelar={() => setConfirmacion(null)}
       />

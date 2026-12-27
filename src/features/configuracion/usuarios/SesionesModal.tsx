@@ -67,7 +67,7 @@ export function SesionesModal({ usuario, esPropio, onCerrar }: Props) {
         abierto
         seccion="Acceso · Usuarios"
         titulo={`Sesiones de ${usuario.fullName}`}
-        onCerrar={onCerrar}
+        onCerrar={() => !procesando && onCerrar()}
       >
         <div className="modal__cuerpo" ref={cuerpo} tabIndex={-1}>
           <p className="muted">
@@ -124,7 +124,7 @@ export function SesionesModal({ usuario, esPropio, onCerrar }: Props) {
               Cerrar todas
             </Boton>
           )}
-          <Boton icono="confirmar" onClick={onCerrar}>
+          <Boton icono="confirmar" disabled={procesando} onClick={onCerrar}>
             Entendido
           </Boton>
         </footer>
@@ -142,6 +142,7 @@ export function SesionesModal({ usuario, esPropio, onCerrar }: Props) {
         iconoConfirmar="cerrarSesion"
         peligro
         procesando={procesando}
+        bloqueado
         onConfirmar={() => void cerrar()}
         onCancelar={() => setPorCerrar(null)}
       />

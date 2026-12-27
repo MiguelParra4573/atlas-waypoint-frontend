@@ -164,6 +164,7 @@ export function UsuarioPanel({ usuario, roles, esPropio, onCerrar, onCreado, onE
               nota: 'El sistema genera una contraseña temporal',
             })}
         guardando={guardando}
+        bloqueado={guardando}
         guardarDeshabilitado={carga === null || v.invalido}
         error={errores.general}
         onCerrar={onCerrar}

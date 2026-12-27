@@ -1,4 +1,4 @@
-import { apiFetch } from '../../../shared/api/http'
+import { apiFetch, conLimite, type ApiRequestInit } from '../../../shared/api/http'
 
 export interface Usuario {
   id: string
@@ -18,6 +18,19 @@ export interface Usuario {
 export interface UsuarioDetalle extends Usuario {
   document: string | null
 }
+
+/**
+ * Con tope de tiempo: las ventanas de usuarios no dejan cerrar mientras esperan, así que una
+ * petición colgada no puede quedarse para siempre.
+ */
+const conPlazo = <T>(path: string, init: ApiRequestInit = {}) =>
+  conLimite((signal) => apiFetch<T>(path, { ...init, signal })).catch((e: unknown) => {
+    if ((e as { name?: unknown } | null)?.name !== 'TimeoutError') throw e
+    throw new Error(
+      'El servidor tardó demasiado. Comprueba si el cambio se aplicó antes de repetirlo.',
+      { cause: e },
+    )
+  })
 
 /** Una sesión vigente. La IP y el navegador faltan en las abiertas antes de registrarlos. */
 export interface Sesion {
@@ -86,33 +99,33 @@ export const listarRoles = () => apiFetch<Pagina<Rol>>(`/roles${TODOS}`)
 export const listarPermisos = () => apiFetch<Permiso[]>('/permissions')
 
 export const crearUsuario = (cuerpo: DatosUsuario) =>
-  apiFetch<UsuarioConTemporal>('/users', { method: 'POST', json: cuerpo })
+  conPlazo<UsuarioConTemporal>('/users', { method: 'POST', json: cuerpo })
 
-export const consultarUsuario = (id: string) => apiFetch<UsuarioDetalle>(`/users/${id}`)
+export const consultarUsuario = (id: string) => conPlazo<UsuarioDetalle>(`/users/${id}`)
 
 /** Reemplaza todos los datos: hay que enviar también los que no cambiaron. */
 export const editarUsuario = (id: string, cuerpo: DatosUsuario) =>
-  apiFetch<UsuarioDetalle>(`/users/${id}`, { method: 'PUT', json: cuerpo })
+  conPlazo<UsuarioDetalle>(`/users/${id}`, { method: 'PUT', json: cuerpo })
 
 export const desactivarUsuario = (id: string) =>
-  apiFetch<Usuario>(`/users/${id}/deactivate`, { method: 'POST' })
+  conPlazo<Usuario>(`/users/${id}/deactivate`, { method: 'POST' })
 
 /** Genera una temporal, que sale una sola vez, y cierra las sesiones del usuario. */
 export const restablecerContrasena = (id: string) =>
-  apiFetch<UsuarioConTemporal>(`/users/${id}/reset-password`, { method: 'POST' })
+  conPlazo<UsuarioConTemporal>(`/users/${id}/reset-password`, { method: 'POST' })
 
 /** La más reciente primero. */
-export const listarSesiones = (id: string) => apiFetch<Sesion[]>(`/users/${id}/sessions`)
+export const listarSesiones = (id: string) => conPlazo<Sesion[]>(`/users/${id}/sessions`)
 
 export const cerrarSesionDeUsuario = (id: string, sesionId: string) =>
-  apiFetch<void>(`/users/${id}/sessions/${sesionId}`, { method: 'DELETE' })
+  conPlazo<void>(`/users/${id}/sessions/${sesionId}`, { method: 'DELETE' })
 
 export const cerrarSesionesDeUsuario = (id: string) =>
-  apiFetch<void>(`/users/${id}/sessions`, { method: 'DELETE' })
+  conPlazo<void>(`/users/${id}/sessions`, { method: 'DELETE' })
 
 /** Con `newPassword` el backend genera una temporal nueva y la devuelve una vez. */
 export const reactivarUsuario = (id: string) =>
-  apiFetch<UsuarioConTemporal>(`/users/${id}/reactivate?newPassword=true`, { method: 'POST' })
+  conPlazo<UsuarioConTemporal>(`/users/${id}/reactivate?newPassword=true`, { method: 'POST' })
 
 export const crearRol = (cuerpo: Rol) => apiFetch<Rol>('/roles', { method: 'POST', json: cuerpo })
 

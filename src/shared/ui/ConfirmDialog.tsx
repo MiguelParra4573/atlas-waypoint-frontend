@@ -25,6 +25,8 @@ interface Base {
   /** Acción destructiva: el botón de confirmar sale en rojo. */
   peligro?: boolean
   procesando?: boolean
+  /** No deja cancelar mientras procesa; quien lo use debe acotar la duración de la petición. */
+  bloqueado?: boolean
   onConfirmar: () => void
   onCancelar: () => void
 }
@@ -40,28 +42,36 @@ export function ConfirmDialog({
   iconoConfirmar = 'confirmar',
   peligro = false,
   procesando = false,
+  bloqueado = false,
   onConfirmar,
   onCancelar,
 }: Props) {
   const idTitulo = useId()
   const idMensaje = useId()
   const cancelar = useRef<HTMLButtonElement>(null)
+  const dialogo = useRef<HTMLDivElement>(null)
 
   useDevolverFoco(abierto)
   useEffect(() => {
     if (abierto) cancelar.current?.focus()
   }, [abierto])
 
+  // Con los dos botones deshabilitados el foco se perdería en la página.
+  useEffect(() => {
+    if (abierto && bloqueado && procesando) dialogo.current?.focus()
+  }, [abierto, bloqueado, procesando])
+
   if (!abierto) return null
+
+  const sinSalida = bloqueado && procesando
 
   function alTeclear(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       e.stopPropagation()
-      onCancelar()
+      if (!sinSalida) onCancelar()
     }
     // Sin esto, Tab pasa a la ventana de debajo, donde Escape la cerraría.
-    const dialogo = e.currentTarget.querySelector<HTMLElement>('[role="alertdialog"]')
-    if (e.key === 'Tab' && dialogo) retenerFoco(e, dialogo)
+    if (e.key === 'Tab' && dialogo.current) retenerFoco(e, dialogo.current)
   }
 
   /** Un clic en el velo no debe sacar el foco del diálogo. */
@@ -72,6 +82,7 @@ export function ConfirmDialog({
   return (
     <div ref={refSalida} className="dialogo__velo" onKeyDown={alTeclear} onMouseDown={alPulsarVelo}>
       <div
+        ref={dialogo}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={idTitulo}
@@ -87,7 +98,7 @@ export function ConfirmDialog({
           {mensaje}
         </p>
         <div className="dialogo__acciones">
-          <Boton ref={cancelar} icono="cancelar" onClick={onCancelar}>
+          <Boton ref={cancelar} icono="cancelar" disabled={sinSalida} onClick={onCancelar}>
             Cancelar
           </Boton>
           <Boton

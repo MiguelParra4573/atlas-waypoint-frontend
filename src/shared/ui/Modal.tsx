@@ -22,6 +22,8 @@ interface Props {
   onEnviar?: () => void
   /** Ventana más ancha, para tablas. */
   ancha?: boolean | undefined
+  /** Hay una petición en curso: no se cierra con Escape ni con la X. */
+  bloqueado?: boolean | undefined
   /** Cuerpo y pie de la ventana: `modal__cuerpo` y `modal__pie`. */
   children: ReactNode
 }
@@ -30,7 +32,16 @@ interface Props {
  * Base de las ventanas centradas: velo, título, botón de cerrar, foco retenido, Escape y foco
  * devuelto al cerrar. El clic fuera no la cierra.
  */
-export function Modal({ abierto, titulo, seccion, onCerrar, onEnviar, ancha, children }: Props) {
+export function Modal({
+  abierto,
+  titulo,
+  seccion,
+  onCerrar,
+  onEnviar,
+  ancha,
+  bloqueado = false,
+  children,
+}: Props) {
   const idTitulo = useId()
   const ventana = useRef<HTMLElement | null>(null)
 
@@ -38,13 +49,17 @@ export function Modal({ abierto, titulo, seccion, onCerrar, onEnviar, ancha, chi
   useEffect(() => {
     if (abierto) ventana.current?.focus()
   }, [abierto])
+  // El botón recién pulsado queda deshabilitado y perdería el foco.
+  useEffect(() => {
+    if (bloqueado) ventana.current?.focus()
+  }, [bloqueado])
 
   if (!abierto) return null
 
   function alTeclear(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       e.stopPropagation()
-      onCerrar()
+      if (!bloqueado) onCerrar()
     }
     // El Tab de una confirmación anidada es suyo: no se toca.
     const enConfirmacion = (e.target as Element).closest('[role="alertdialog"]')
@@ -78,7 +93,13 @@ export function Modal({ abierto, titulo, seccion, onCerrar, onEnviar, ancha, chi
             {titulo}
           </h2>
         </div>
-        <button type="button" className="a-icon-btn" aria-label="Cerrar" onClick={onCerrar}>
+        <button
+          type="button"
+          className="a-icon-btn"
+          aria-label="Cerrar"
+          disabled={bloqueado}
+          onClick={onCerrar}
+        >
           <span className="i i-20 i-x" aria-hidden="true" />
         </button>
       </header>

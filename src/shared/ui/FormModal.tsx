@@ -17,6 +17,8 @@ interface Base {
   /** Se llama al enviar el formulario (botón Guardar o Enter en un campo). */
   onGuardar: () => void
   guardando?: boolean
+  /** Impide cerrar (Cancelar, X y Escape); quien lo use debe acotar la duración de la petición. */
+  bloqueado?: boolean
   /** Bloquea Guardar mientras el formulario tenga errores de validación. */
   guardarDeshabilitado?: boolean
   /** Nota a la izquierda del pie, p. ej. "Se registra en Auditoría". */
@@ -43,6 +45,7 @@ export function FormModal({
   onCerrar,
   onGuardar,
   guardando = false,
+  bloqueado = false,
   guardarDeshabilitado = false,
   textoGuardar = 'Guardar',
   iconoGuardar = 'guardar',
@@ -62,6 +65,7 @@ export function FormModal({
       titulo={titulo}
       seccion={seccion}
       ancha={ancha}
+      bloqueado={bloqueado}
       onCerrar={onCerrar}
       onEnviar={alEnviar}
     >
@@ -74,7 +78,7 @@ export function FormModal({
       <footer className="modal__pie">
         <span className="modal__nota">{nota}</span>
         {acciones}
-        <Boton icono="cancelar" onClick={onCerrar}>
+        <Boton icono="cancelar" disabled={bloqueado} onClick={onCerrar}>
           Cancelar
         </Boton>
         <Boton

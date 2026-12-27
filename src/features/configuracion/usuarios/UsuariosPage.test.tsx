@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CLAVE_PERFIL } from '../../perfil/clavePerfil'
 import { ToastProvider } from '../../../shared/ui/Toast'
@@ -595,5 +595,105 @@ describe('UsuariosPage · sesiones', () => {
     fireEvent.click(ventana().getByRole('button', { name: 'Entendido' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(mas).toHaveFocus()
+  })
+})
+
+describe('UsuariosPage · petición en curso', () => {
+  beforeEach(() => {
+    llamadas = []
+    vi.stubGlobal('fetch', fetchMock)
+    useSessionStore.getState().setAccessToken(jwtDePrueba(['GESTIONAR_USUARIOS'], 'ADMIN', 'u1'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    fetchMock.mockReset()
+    vi.unstubAllGlobals()
+  })
+
+  /** La escritura queda colgada hasta que la prueba la resuelva o se agote su plazo. */
+  function colgada() {
+    const control: { fallar: () => void } = { fallar: () => {} }
+    servidor(conDetalle)
+    const normal = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((entrada, init) => {
+      if ((init?.method ?? 'GET') === 'GET') return normal(entrada, init)
+      return new Promise<Response>((_, rechazar) => {
+        control.fallar = () => rechazar(new TypeError('Failed to fetch'))
+        init?.signal?.addEventListener('abort', () => rechazar(init.signal?.reason))
+      })
+    })
+    return control
+  }
+
+  async function guardando() {
+    await conLista()
+    await editar()
+    escribir(/Cargo/, 'Otro')
+    fireEvent.click(ventana().getByRole('button', { name: 'Guardar' }))
+    return screen.getByRole('dialog')
+  }
+
+  it('al guardar no se cierra hasta que responda, y un fallo de red devuelve el control', async () => {
+    const peticion = colgada()
+    const dialogo = await guardando()
+
+    expect(ventana().getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+    expect(ventana().getByRole('button', { name: 'Cerrar' })).toBeDisabled()
+    fireEvent.keyDown(dialogo, { key: 'Escape' })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    peticion.fallar()
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos conectar')
+    expect(ventana().getByRole('button', { name: 'Cancelar' })).toBeEnabled()
+  })
+
+  it('una petición colgada se corta sola', async () => {
+    colgada()
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    await guardando()
+
+    await act(() => vi.advanceTimersByTimeAsync(15_000))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('El servidor tardó demasiado.')
+    expect(ventana().getByRole('button', { name: 'Cancelar' })).toBeEnabled()
+  })
+
+  it('una confirmación en curso no se cancela', async () => {
+    const peticion = colgada()
+    await conLista()
+    elegirEnMas('luis@atlas.demo', 'Restablecer contraseña')
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer' }))
+
+    const caja = screen.getByRole('alertdialog')
+    expect(within(caja).getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+    fireEvent.keyDown(caja, { key: 'Escape' })
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+
+    peticion.fallar()
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+  })
+
+  it('mientras cierra una sesión no se cierra la ventana', async () => {
+    const peticion = colgada()
+    const escrituras = fetchMock.getMockImplementation()!
+    const sesion = { id: 's1', startedAt: '2026-12-26T13:00:00Z', ip: null, userAgent: null }
+    fetchMock.mockImplementation((entrada, init) =>
+      String(entrada).endsWith('/sessions') && (init?.method ?? 'GET') === 'GET'
+        ? Promise.resolve(respuestaJson([{ ...sesion, lastActivityAt: sesion.startedAt }]))
+        : escrituras(entrada, init),
+    )
+    await conLista()
+    elegirEnMas('luis@atlas.demo', 'Sesiones')
+    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar todas' }))
+    const caja = screen.getByRole('alertdialog')
+    fireEvent.click(within(caja).getByRole('button', { name: 'Cerrar todas' }))
+
+    expect(ventana().getByRole('button', { name: 'Entendido' })).toBeDisabled()
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    peticion.fallar()
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(ventana().getByRole('button', { name: 'Entendido' })).toBeEnabled()
   })
 })
