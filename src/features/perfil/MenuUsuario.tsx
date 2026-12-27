@@ -56,6 +56,7 @@ export function MenuUsuario({ compacto = false }: Props) {
   }
 
   const nombre = perfil?.fullName ?? 'Mi cuenta'
+  const cargo = perfil?.jobTitle || perfil?.roleName
 
   return (
     <>
@@ -68,7 +69,7 @@ export function MenuUsuario({ compacto = false }: Props) {
           aria-haspopup="menu"
           aria-expanded={abierto}
           aria-controls={abierto ? idMenu : undefined}
-          aria-label={`${perfil ? `${nombre}, ${perfil.roleName}` : nombre}, menú de usuario`}
+          aria-label={`${perfil ? `${nombre}, ${cargo}` : nombre}, menú de usuario`}
           onClick={alternar}
           onKeyDown={alTeclearBoton}
         >
@@ -80,8 +81,8 @@ export function MenuUsuario({ compacto = false }: Props) {
                   {nombre}
                 </span>
                 {perfil && (
-                  <span className="menuusr__cargo" title={perfil.roleName}>
-                    {perfil.roleName}
+                  <span className="menuusr__cargo" title={cargo}>
+                    {cargo}
                   </span>
                 )}
               </span>
@@ -101,7 +102,7 @@ export function MenuUsuario({ compacto = false }: Props) {
                     <p className="menuusr__correo" title={perfil.email}>
                       {perfil.email}
                     </p>
-                    <p className="menuusr__cargo">{perfil.roleName}</p>
+                    <p className="menuusr__cargo">{cargo}</p>
                   </>
                 ) : (
                   <p className="menuusr__cargo">
