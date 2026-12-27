@@ -12,7 +12,7 @@ export function TrackMap({ points }: { points: TrackPoint[] }) {
       key={ultimo?.join(',') ?? 'vacio'}
       center={ultimo ?? QUITO}
       zoom={ultimo ? 14 : 11}
-      style={{ height: 360, isolation: 'isolate' }}
+      style={{ height: '100%', isolation: 'isolate' }}
     >
       <CapaBase />
       {linea.length > 1 && <Polyline positions={linea} />}

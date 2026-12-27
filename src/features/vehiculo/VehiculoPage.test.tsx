@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../auth/testing'
-import { VehiculoPage } from './VehiculoPage'
+import { REFRESCO_FICHA_MS, VehiculoPage } from './VehiculoPage'
 
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: { children: React.ReactNode }) => (
@@ -71,6 +71,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
 })
 afterEach(() => {
+  vi.useRealTimers()
   fetchMock.mockReset()
   vi.unstubAllGlobals()
 })
@@ -85,15 +86,15 @@ it('muestra cabecera, recorrido y alertas', async () => {
   montar()
   expect(await screen.findByRole('heading', { name: 'ABC123' })).toBeInTheDocument()
   expect(screen.getByText('Ana Pérez')).toBeInTheDocument()
-  expect(screen.getByText('55 km/h')).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: /55 kilómetros por hora/ })).toBeInTheDocument()
   expect(await screen.findByTestId('polilinea')).toBeInTheDocument()
   expect(screen.getByTestId('ultimo')).toBeInTheDocument()
   expect(await screen.findByText('Exceso de velocidad')).toBeInTheDocument()
   expect(screen.getByText('Alta')).toBeInTheDocument()
   expect(screen.getByText('Sin reconocer')).toBeInTheDocument()
   expect(screen.getByText('En tránsito')).toBeInTheDocument()
-  expect(screen.getAllByText('Activo')).toHaveLength(2)
-  expect(screen.getByText('E')).toBeInTheDocument()
+  expect(screen.getByText('Activo')).toBeInTheDocument()
+  expect(screen.getByText('Este')).toBeInTheDocument()
 })
 
 it('muestra el nombre de la regla en cada alerta, y las antiguas sin él', async () => {
@@ -166,4 +167,85 @@ it('si el recorrido viene truncado avisa y el selector no pasa de 24 h', async (
     .map((o) => Number((o as HTMLOptionElement).value))
     .filter((h) => h > 0)
   expect(Math.max(...horas)).toBeLessThanOrEqual(24)
+})
+
+function servidor(cambios: object = {}) {
+  fetchMock.mockImplementation((u) => {
+    const url = String(u)
+    if (url.includes('/detail')) return Promise.resolve(respuestaJson({ ...detalle, ...cambios }))
+    if (url.includes('/track')) return Promise.resolve(respuestaJson(track))
+    return Promise.resolve(respuestaJson([]))
+  })
+}
+const placa = () => screen.findByRole('heading', { level: 1, name: 'ABC123' })
+const enlaceMapa = () => screen.queryByRole('link', { name: 'Ver en el mapa' })
+
+it('la cabecera dice tipo, conductor, entrega, señal y carga, sin coordenadas', async () => {
+  servidor({ typeName: 'Camión mediano', lastPositionAt: new Date().toISOString() })
+  montar()
+  await placa()
+  for (const texto of ['Camión mediano', 'Ana Pérez', 'En tránsito', 'hace 0 s', '1000 kg']) {
+    expect(screen.getByText(texto)).toBeInTheDocument()
+  }
+  expect(screen.queryByText(/-78\.47/)).not.toBeInTheDocument()
+  expect(screen.getByRole('img', { name: /^Velocidad: 55/ })).toBeInTheDocument()
+  expect(enlaceMapa()).toHaveAttribute('href', '/flota?vehiculo=v1')
+})
+
+it('avisa cuando la última señal es vieja', async () => {
+  servidor()
+  montar()
+  await placa()
+  expect(screen.getByText(/· sin señal$/)).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: /^Sin señal/ })).toBeInTheDocument()
+})
+
+it('sin telemetría lo dice y no ofrece el mapa', async () => {
+  servidor({
+    lat: null,
+    lon: null,
+    lastPositionAt: null,
+    speedKmh: null,
+    headingDeg: null,
+    driverName: null,
+    deliveryId: null,
+  })
+  montar()
+  await placa()
+  expect(screen.getByText('Sin telemetría')).toBeInTheDocument()
+  expect(screen.getByText('Sin conductor asignado')).toBeInTheDocument()
+  expect(screen.getByText('Sin entrega en curso')).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: /sin datos/ })).toBeInTheDocument()
+  expect(enlaceMapa()).not.toBeInTheDocument()
+})
+
+it('un vehículo de baja no ofrece el mapa', async () => {
+  servidor({ status: 'DECOMMISSIONED' })
+  montar()
+  await placa()
+  expect(enlaceMapa()).not.toBeInTheDocument()
+})
+
+it('refresca la velocidad sola, y si el refresco falla deja los últimos datos', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  servidor()
+  montar()
+  await placa()
+  servidor({ speedKmh: 80 })
+  await act(() => vi.advanceTimersByTimeAsync(REFRESCO_FICHA_MS))
+  expect(await screen.findByRole('img', { name: /80 kilómetros/ })).toBeInTheDocument()
+  fetchMock.mockImplementation(() => Promise.resolve(respuestaJson({ detail: 'se cayó' }, 500)))
+  await act(() => vi.advanceTimersByTimeAsync(REFRESCO_FICHA_MS))
+  expect(await screen.findByText(/No se pudo actualizar/)).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: /80 kilómetros/ })).toBeInTheDocument()
+})
+
+it('tras un error se puede reintentar', async () => {
+  fetchMock.mockImplementation(() => Promise.resolve(respuestaJson({ detail: 'se cayó' }, 500)))
+  montar()
+  await screen.findByText('se cayó')
+  expect(screen.getByRole('link', { name: 'Volver a la torre' })).toHaveAttribute('href', '/flota')
+  servidor()
+  fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+  expect(await placa()).toBeInTheDocument()
 })

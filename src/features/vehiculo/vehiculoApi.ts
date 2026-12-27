@@ -54,11 +54,22 @@ export interface RangoRecorrido {
   hasta: Date
 }
 
-export function useVehicleDetail(id: string, { staleTime = 0 } = {}) {
+/**
+ * Con `refrescarCada` se vuelve a pedir mientras la pestaña está visible, y también al volver a
+ * ella; en segundo plano no se sondea.
+ */
+export function useVehicleDetail(
+  id: string,
+  { staleTime = 0, refrescarCada }: { staleTime?: number; refrescarCada?: number } = {},
+) {
   return useQuery<VehicleDetail, Error>({
     queryKey: ['vehiculo', id, 'detalle'],
     queryFn: () => apiFetch<VehicleDetail>(`/vehicles/${id}/detail`),
     staleTime,
+    ...(refrescarCada !== undefined && {
+      refetchInterval: refrescarCada,
+      refetchOnWindowFocus: 'always' as const,
+    }),
   })
 }
 
