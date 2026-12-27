@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
-import { etiquetaSeveridad } from '../../../shared/ui/etiquetas'
 import { Combobox } from '../../../shared/ui/Combobox'
-import { Field, Select } from '../../../shared/ui/Field'
+import { Field } from '../../../shared/ui/Field'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { useErroresEnLinea } from '../../../shared/validacion'
 import { CLAVE_AVISO_PICO } from '../../flota/picoYPlacaApi'
+import { CampoGravedad } from './CampoGravedad'
 import { CamposDigitos } from './CamposDigitos'
 import { CamposFranjas, type FranjaEnEdicion } from './CamposFranjas'
 import { errorDeFranja, erroresDePicoYPlaca } from './picoYPlaca'
@@ -17,11 +17,11 @@ import {
   type ConfiguracionPicoYPlaca,
   type DatosPicoYPlaca,
 } from './picoYPlacaApi'
-import { CLAVE_REGLAS, type SeveridadRegla } from './reglasApi'
+import { notaDeCambio } from './notaDeCambio'
+import { CLAVE_REGLAS } from './reglasApi'
 import { opcionesDeTipos, useTiposDeVehiculo } from './useTiposDeVehiculo'
 import { opcionesDeZonas, useZonas, zonaElegida } from './useZonas'
 
-const SEVERIDADES: SeveridadRegla[] = ['LOW', 'MEDIUM', 'HIGH']
 const SIN_ERRORES = { campos: {} as Record<string, string>, general: null as string | null }
 
 interface Props {
@@ -84,7 +84,8 @@ export function PicoYPlacaPanel({ config, onCerrar, onGuardado }: Props) {
     <FormModal
       abierto
       seccion="Operación · Reglas de alerta"
-      titulo="Configurar pico y placa"
+      titulo="Editar pico y placa"
+      nota={notaDeCambio(config.updatedAt)}
       guardando={guardar.isPending}
       guardarDeshabilitado={v.invalido || faltaZona !== null || problema !== null}
       error={errores.general}
@@ -212,21 +213,7 @@ export function PicoYPlacaPanel({ config, onCerrar, onGuardado }: Props) {
           </p>
         )}
       </fieldset>
-      <Field etiqueta="Severidad" ancho="medio" error={errores.campos.severity}>
-        {(p) => (
-          <Select
-            {...p}
-            value={severity}
-            onChange={(e) => setSeverity(e.target.value as SeveridadRegla)}
-          >
-            {SEVERIDADES.map((s) => (
-              <option key={s} value={s}>
-                {etiquetaSeveridad(s)}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
+      <CampoGravedad valor={severity} onCambio={setSeverity} error={errores.campos.severity} />
     </FormModal>
   )
 }

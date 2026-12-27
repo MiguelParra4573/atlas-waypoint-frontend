@@ -7,7 +7,7 @@ import { useSessionStore } from '../../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
 import { SeccionContext } from '../seccionActual'
 import { ReglasAlertaPage } from './ReglasAlertaPage'
-import { PICO_INICIAL } from './testing'
+import { elegirAccion, fila, PICO_INICIAL } from './testing'
 
 const base = {
   enabled: true,
@@ -235,8 +235,8 @@ describe('Condiciones de zona y fuera de horario', () => {
   it('con la zona desactivada avisa que no vigila y exige otra zona si queda encendida', async () => {
     servidor([{ ...ZONA, geofenceId: 'vieja' }])
     pantalla()
-    const tarjeta = await screen.findByRole('article', { name: 'Vigilar puerto' })
-    expect(await within(tarjeta).findByText(/no vigila mientras siga así/)).toBeInTheDocument()
+    const renglon = await fila('Vigilar puerto')
+    expect(await within(renglon).findByText(/no vigila mientras siga así/)).toBeInTheDocument()
 
     await abrirEdicion('Vigilar puerto')
     expect(await ventana().findByText(/no vigila mientras siga así/)).toBeInTheDocument()
@@ -307,7 +307,7 @@ describe('Condiciones de zona y fuera de horario', () => {
     expect(aviso).not.toHaveClass('modal__error')
   })
 
-  it('resume cada regla en la tarjeta y explica que al borrar deja de avisar', async () => {
+  it('resume cada regla en su fila y explica que al eliminar deja de avisar', async () => {
     const todos = {
       ...NOCHES,
       id: 'f2',
@@ -322,7 +322,7 @@ describe('Condiciones de zona y fuera de horario', () => {
     servidor([ZONA, NOCHES, todos, sueltos])
     pantalla()
 
-    const zona = await screen.findByRole('article', { name: 'Vigilar puerto' })
+    const zona = await fila('Vigilar puerto')
     expect(
       await within(zona).findByText('Entrada a Puerto · lunes a miércoles, 08:00 a 18:00'),
     ).toBeInTheDocument()
@@ -333,10 +333,21 @@ describe('Condiciones de zona y fuera de horario', () => {
     expect(screen.getByText('Se mueve entre 13:00 y 14:00 · todos los días')).toBeInTheDocument()
     expect(screen.getByText('Entrada a Puerto · a cualquier hora')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar Noches' }))
+    await elegirAccion('Noches', 'Eliminar')
     const confirmacion = screen.getByRole('alertdialog')
     expect(confirmacion).toHaveTextContent('dejará de avisar')
-    expect(confirmacion).not.toHaveTextContent('regla general')
+    expect(confirmacion).not.toHaveTextContent('regla de fábrica')
+  })
+
+  it('con la zona desactivada no la enciende desde la fila: abre la ventana', async () => {
+    servidor([{ ...ZONA, geofenceId: 'vieja', enabled: false }])
+    pantalla()
+    const renglon = await fila('Vigilar puerto')
+    await within(renglon).findByText(/no vigila mientras siga así/)
+    await elegirAccion('Vigilar puerto', 'Activar')
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(llamadas('PUT')).toHaveLength(0)
   })
 
   it('una regla sin los campos nuevos o sin lista de zonas se muestra igual', async () => {

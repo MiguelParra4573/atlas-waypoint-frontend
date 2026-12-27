@@ -1,33 +1,75 @@
-.reglas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 16px;
+/* La tabla de reglas. */
+.reglas-nota {
+  margin: 0 0 16px;
 }
-.regla {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-}
-.regla__cab {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-}
-.regla__fecha {
-  font-size: 13px;
-}
-.reglas-bloque {
-  margin-bottom: 32px;
-}
-.reglas-bloque__nota {
-  margin: 4px 0 16px;
-}
-.regla__nombre {
-  min-width: 0;
+.reglas-nombre,
+.reglas-detalle,
+.reglas-aviso {
+  display: block;
   overflow-wrap: anywhere;
 }
+.reglas-detalle {
+  font-size: 13px;
+}
+.reglas-aviso {
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-radius: var(--r-2);
+  background: var(--x-bg);
+  color: var(--x-fg);
+  font-size: 13px;
+}
+.reglas-rotulo {
+  display: none;
+}
+
+/* En el teléfono cada fila es una ficha: nada se desplaza a los lados. Los selectores repiten
+   `.cfg__contenido` para ganar a la tabla desplazable de Configuración. */
+@media (max-width: 600px) {
+  .cfg__contenido .reglas-tabla .tabla table:has(th:nth-child(4)),
+  .reglas-tabla .tabla tbody {
+    display: block;
+    min-width: 0;
+  }
+  .reglas-tabla .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .reglas-tabla .tabla tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    background: var(--fondo-fila);
+    border-bottom: 1px solid var(--border-input);
+  }
+  .cfg__contenido .reglas-tabla .tabla tbody tr td:nth-child(n) {
+    position: static;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .cfg__contenido .reglas-tabla .tabla tbody tr td:nth-child(-n + 3),
+  .cfg__contenido .reglas-tabla .tabla tbody tr td:nth-child(6),
+  .cfg__contenido .reglas-tabla .tabla tbody tr td.tabla__estado {
+    flex: 1 1 100%;
+    text-align: left;
+  }
+  .reglas-rotulo {
+    display: inline;
+  }
+  .reglas-tabla .cfgacciones .a-btn,
+  .pico-digito,
+  .modal .a-casilla {
+    min-height: 44px;
+  }
+}
+
 .regla__tipos {
   border: 0;
   padding: 0;
@@ -41,14 +83,6 @@
 }
 
 /* Pico y placa */
-.pico-resumen {
-  max-width: 640px;
-}
-.pico-resumen__dias {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
 .pico-aviso {
   padding: 8px 12px;
   border-radius: var(--r-2);
