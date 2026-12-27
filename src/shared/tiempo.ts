@@ -34,3 +34,53 @@ export const fechaHora = (iso: string | null): string =>
 /** Fecha y hora con segundos en la zona de la operación, o `—` sin fecha. */
 export const fechaHoraLarga = (iso: string | null): string =>
   iso ? formatoFechaHoraLarga.format(new Date(iso)) : '—'
+
+/*
+ * Fechas sin hora (`YYYY-MM-DD`): se tratan como texto. Pasarlas por `Date` las leería como
+ * medianoche UTC y en Quito se verían un día antes.
+ */
+const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+]
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+/** Desplazamiento de cada mes para el día de la semana (algoritmo de Sakamoto). */
+const DESPLAZAMIENTOS = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+
+/** `1 de enero de 2027`. */
+export function fechaLegible(fecha: string): string {
+  const [anio, mes = 1, dia] = fecha.split('-').map(Number)
+  return `${dia} de ${MESES[mes - 1]} de ${anio}`
+}
+
+export function diaSemana(fecha: string): string {
+  const [anio = 0, mes = 1, dia = 1] = fecha.split('-').map(Number)
+  const a = mes < 3 ? anio - 1 : anio
+  const bisiestos = Math.floor(a / 4) - Math.floor(a / 100) + Math.floor(a / 400)
+  return DIAS[(a + bisiestos + (DESPLAZAMIENTOS[mes - 1] ?? 0) + dia) % 7] ?? ''
+}
+
+const formatoDia = new Intl.DateTimeFormat('en-US', {
+  timeZone: ZONA_OPERACION,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+/** El día de hoy en la zona de la operación, como `YYYY-MM-DD`. */
+export function hoyEnQuito(): string {
+  const partes = Object.fromEntries(
+    formatoDia.formatToParts(new Date()).map((p) => [p.type, p.value]),
+  )
+  return `${partes.year}-${partes.month}-${partes.day}`
+}
