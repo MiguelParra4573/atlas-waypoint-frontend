@@ -73,6 +73,22 @@
 .bandeja__lista {
   overflow: hidden;
 }
+/* Flota sobre el borde inferior de la lista, sin ocupar sitio: aparecer no la mueve. */
+.bandeja__cambios {
+  position: sticky;
+  bottom: 24px;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 0;
+}
+.bandeja__cambios .a-chip {
+  height: 40px;
+  border-color: var(--in-solid);
+  box-shadow: var(--sh-2);
+  animation: aparecer var(--dur-media) var(--curva);
+}
 .bandeja__lista ul {
   list-style: none;
   margin: 0;

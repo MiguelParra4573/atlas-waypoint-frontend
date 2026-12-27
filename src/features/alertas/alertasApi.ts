@@ -98,6 +98,8 @@ export function listarBandeja({ page, size, ...filtros }: ConsultaBandeja): Prom
 export const LOTE_RECONOCER = 200
 
 export interface ResultadoReconocimiento {
+  /** Los ids que el servidor confirmó. */
+  confirmadas: string[]
   reconocidas: number
   /** Inexistentes o que ya no estaban activas. */
   omitidas: number
@@ -112,6 +114,7 @@ export interface ResultadoReconocimiento {
  */
 export async function reconocerAlertas(ids: readonly string[]): Promise<ResultadoReconocimiento> {
   const resultado: ResultadoReconocimiento = {
+    confirmadas: [],
     reconocidas: 0,
     omitidas: 0,
     pendientes: 0,
@@ -125,6 +128,7 @@ export async function reconocerAlertas(ids: readonly string[]): Promise<Resultad
         '/alerts/acknowledge',
         { method: 'POST', json: { ids: ids.slice(desde, desde + LOTE_RECONOCER) } },
       )
+      resultado.confirmadas.push(...lote.acknowledged)
       resultado.reconocidas += lote.acknowledged.length
       resultado.omitidas += lote.skipped.length
     } catch (error) {

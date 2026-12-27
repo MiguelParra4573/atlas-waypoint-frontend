@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Boton } from '../../shared/ui/Boton'
 import {
   etiquetaEstadoAlerta,
@@ -10,17 +10,22 @@ import { Cifra } from '../../shared/ui/Cifra'
 import { Paginador } from '../../shared/ui/Paginador'
 import { ToastProvider } from '../../shared/ui/Toast'
 import { useFilasNuevas } from '../../shared/ui/useFilasNuevas'
+import { useEnUso } from '../../shared/ui/useEnUso'
 import { useToast } from '../../shared/ui/useToast'
 import { useValorDiferido } from '../../shared/ui/useValorDiferido'
 import { useTienePermiso } from '../auth/sessionStore'
 import { useAhora } from '../flota/useAhora'
+import type { VehiculoEnBandeja } from './alertasApi'
 import { sinReconocer, useBandeja, useReconocerVarias } from './alertasQueries'
 import './bandeja.css'
 import { FilaVehiculo } from './FilaVehiculo'
 import { mensajeReconocimiento } from './mensajeReconocimiento'
+import { useBandejaQuieta } from './useBandejaQuieta'
 import { ESTADOS, GRAVEDADES, TIPOS, useVistaBandeja } from './vistaBandeja'
 
 const NINGUNO: ReadonlySet<string> = new Set()
+/** Por vehículo, las alertas pendientes que había al marcarlo: las que llegan después no van. */
+const SIN_SELECCION: ReadonlyMap<string, ReadonlySet<string>> = new Map()
 /** La opción «sin filtro» de los chips. */
 const TODAS = 'TODAS'
 
@@ -92,7 +97,13 @@ function Bandeja() {
   const ahora = useAhora()
 
   const { data, error, isPlaceholderData: anterior } = consulta
-  const vehiculos = data?.items ?? []
+  const clave = JSON.stringify([tipo, gravedad, estado, placa, pagina, tamano])
+  // Mientras se usa la lista (o se está reconociendo) no se reordena bajo el puntero.
+  const uso = useEnUso('.bandeja__zona')
+  const retener = uso.enUso || reconocer.isPending
+  const quieta = useBandejaQuieta(data?.items, { clave: anterior ? null : clave, retener })
+  const vehiculos = quieta.filas
+  const lista = useRef<HTMLUListElement>(null)
   const filtrada = Boolean(tipo || gravedad || estado || placa)
   const bloqueado = reconocer.isPending || anterior
   const recientes = useFilasNuevas(data && !anterior ? vehiculos.map((v) => v.vehicleId) : null)
@@ -109,26 +120,34 @@ function Bandeja() {
     })
 
   // La selección vale solo para lo que está en pantalla: otra página u otros filtros la vacían, y
-  // quien deja de estar o de tener pendientes sale de ella.
-  const clave = JSON.stringify([tipo, gravedad, estado, placa, pagina, tamano])
+  // quien deja de estar o ya no tiene pendiente nada de lo marcado sale de ella.
   const posibles = vehiculos.filter((v) => sinReconocer(v).length > 0)
-  const [seleccion, setSeleccion] = useState({ clave, ids: NINGUNO })
-  let marcadas = seleccion.ids
+  const marcadasDe = (v: VehiculoEnBandeja, ids: ReadonlySet<string>) =>
+    sinReconocer(v).filter((id) => ids.has(id))
+  const [seleccion, setSeleccion] = useState({ clave, porVehiculo: SIN_SELECCION })
+  let marcadas = seleccion.porVehiculo
   if (seleccion.clave !== clave) {
-    marcadas = NINGUNO
+    marcadas = SIN_SELECCION
   } else if (data && !anterior) {
-    const vigentes = posibles.filter((v) => seleccion.ids.has(v.vehicleId))
-    if (vigentes.length !== seleccion.ids.size) marcadas = new Set(vigentes.map((v) => v.vehicleId))
+    const vigentes = [...marcadas].filter(([id, ids]) =>
+      posibles.some((v) => v.vehicleId === id && marcadasDe(v, ids).length > 0),
+    )
+    if (vigentes.length !== marcadas.size) marcadas = new Map(vigentes)
   }
-  if (marcadas !== seleccion.ids) setSeleccion({ clave, ids: marcadas })
-  const marcar = (ids: ReadonlySet<string>) => setSeleccion({ clave, ids })
+  if (marcadas !== seleccion.porVehiculo) setSeleccion({ clave, porVehiculo: marcadas })
+  const marcar = (porVehiculo: ReadonlyMap<string, ReadonlySet<string>>) =>
+    setSeleccion({ clave, porVehiculo })
+  const conSusPendientes = (v: VehiculoEnBandeja): [string, ReadonlySet<string>] => [
+    v.vehicleId,
+    new Set(sinReconocer(v)),
+  ]
 
   const elegidos = posibles.filter((v) => marcadas.has(v.vehicleId))
-  const idsElegidos = elegidos.flatMap(sinReconocer)
+  const idsElegidos = elegidos.flatMap((v) => marcadasDe(v, marcadas.get(v.vehicleId) ?? NINGUNO))
 
   // Si la página quedó más allá del final (se cerraron alertas), pasa a la última.
   const ultima = data ? Math.max(0, Math.ceil(data.total / tamano) - 1) : 0
-  const fueraDeRango = Boolean(data) && !anterior && pagina > ultima
+  const fueraDeRango = Boolean(data) && !anterior && !retener && pagina > ultima
   useEffect(() => {
     if (fueraDeRango) irA(ultima, true)
   }, [fueraDeRango, ultima, irA])
@@ -136,6 +155,7 @@ function Bandeja() {
   const onReconocer = (ids: string[]) =>
     reconocer.mutate(ids, {
       onSuccess: (resultado) => {
+        quieta.marcarReconocidas(resultado.confirmadas)
         avisar(mensajeReconocimiento(resultado), resultado.error ? 'error' : 'ok')
       },
     })
@@ -229,7 +249,7 @@ function Bandeja() {
           </Boton>
         </div>
       )}
-      {data && data.total === 0 && !anterior && (
+      {data && data.total === 0 && !anterior && vehiculos.length === 0 && (
         <div className="bandeja__vacio a-card" role="status">
           {filtrada ? (
             <>
@@ -248,57 +268,74 @@ function Bandeja() {
       )}
 
       {vehiculos.length > 0 && (
-        <div className="bandeja__lista a-card" aria-busy={anterior}>
-          {puedeReconocer && (
-            <div className="bandeja__acciones">
-              <CasillaPagina
-                marcadas={elegidos.length}
-                posibles={posibles.length}
-                bloqueada={bloqueado}
-                onCambio={(todo) =>
-                  marcar(todo ? new Set(posibles.map((v) => v.vehicleId)) : NINGUNO)
-                }
-              />
-              <span aria-live="polite">
-                {elegidos.length === 0
-                  ? 'Seleccionar toda la página'
-                  : `${elegidos.length} ${
-                      elegidos.length === 1 ? 'vehículo seleccionado' : 'vehículos seleccionados'
-                    } · ${idsElegidos.length} sin reconocer`}
-              </span>
-              <Boton
-                icono="confirmar"
-                variante="primaria"
-                className="bandeja__reconocer"
-                disabled={bloqueado || idsElegidos.length === 0}
-                onClick={() => onReconocer(idsElegidos)}
-              >
-                Reconocer seleccionadas
-              </Boton>
-            </div>
-          )}
-          <ul aria-label="Vehículos con alertas">
-            {vehiculos.map((v) => (
-              <FilaVehiculo
-                key={v.vehicleId}
-                nueva={recientes.has(v.vehicleId)}
-                vehiculo={v}
-                ahora={ahora}
-                abierta={abiertas.has(v.vehicleId)}
-                onAlternar={() => alternar(v.vehicleId)}
-                puedeReconocer={puedeReconocer}
-                bloqueado={bloqueado}
-                onReconocer={onReconocer}
-                seleccionada={marcadas.has(v.vehicleId)}
-                onSeleccionar={(si) => {
-                  const nuevas = new Set(marcadas)
-                  if (si) nuevas.add(v.vehicleId)
-                  else nuevas.delete(v.vehicleId)
-                  marcar(nuevas)
+        <div className="bandeja__zona" {...uso.puntero} {...uso.teclado}>
+          <div className="bandeja__lista a-card" aria-busy={anterior}>
+            {puedeReconocer && (
+              <div className="bandeja__acciones">
+                <CasillaPagina
+                  marcadas={elegidos.length}
+                  posibles={posibles.length}
+                  bloqueada={bloqueado}
+                  onCambio={(todo) =>
+                    marcar(todo ? new Map(posibles.map(conSusPendientes)) : SIN_SELECCION)
+                  }
+                />
+                <span aria-live="polite">
+                  {elegidos.length === 0
+                    ? 'Seleccionar toda la página'
+                    : `${elegidos.length} ${
+                        elegidos.length === 1 ? 'vehículo seleccionado' : 'vehículos seleccionados'
+                      } · ${idsElegidos.length} sin reconocer`}
+                </span>
+                <Boton
+                  icono="confirmar"
+                  variante="primaria"
+                  className="bandeja__reconocer"
+                  disabled={bloqueado || idsElegidos.length === 0}
+                  onClick={() => onReconocer(idsElegidos)}
+                >
+                  Reconocer seleccionadas
+                </Boton>
+              </div>
+            )}
+            <ul ref={lista} tabIndex={-1} aria-label="Vehículos con alertas">
+              {vehiculos.map((v) => (
+                <FilaVehiculo
+                  key={v.vehicleId}
+                  nueva={recientes.has(v.vehicleId)}
+                  vehiculo={v}
+                  ahora={ahora}
+                  abierta={abiertas.has(v.vehicleId)}
+                  onAlternar={() => alternar(v.vehicleId)}
+                  puedeReconocer={puedeReconocer}
+                  bloqueado={bloqueado}
+                  onReconocer={onReconocer}
+                  seleccionada={marcadas.has(v.vehicleId)}
+                  onSeleccionar={(si) => {
+                    const nuevas = new Map(marcadas)
+                    if (si) nuevas.set(...conSusPendientes(v))
+                    else nuevas.delete(v.vehicleId)
+                    marcar(nuevas)
+                  }}
+                />
+              ))}
+            </ul>
+          </div>
+          <div className="bandeja__cambios" aria-live="polite">
+            {quieta.hayCambios && (
+              <button
+                type="button"
+                className="a-chip"
+                onClick={() => {
+                  quieta.aplicar()
+                  // El botón desaparece: el foco se queda en la lista.
+                  lista.current?.focus({ preventScroll: true })
                 }}
-              />
-            ))}
-          </ul>
+              >
+                Actualizar lista
+              </button>
+            )}
+          </div>
         </div>
       )}
 

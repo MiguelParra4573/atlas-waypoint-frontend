@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Boton } from '../../shared/ui/Boton'
 import { tonoSeveridad } from '../../shared/ui/etiquetas'
 import { Severidad } from '../../shared/ui/Severidad'
+import { useEnUso } from '../../shared/ui/useEnUso'
 import { aVehicleAlert } from '../flota/eventosCache'
 import { haceCuanto } from '../flota/listaFlota'
 import { idDeAlerta, useSeleccionStore } from '../flota/seleccionStore'
@@ -13,9 +14,6 @@ import './alertas.css'
 const SIN_PENDIENTES: AlertaOperativa[] = []
 /** Dónde estar significa «estoy usando la lista». */
 const ZONA = '.alertas__lista, .op__nuevas'
-
-const enZona = (destino: EventTarget | null) =>
-  destino instanceof Element && destino.closest(ZONA) !== null
 
 const CLASES_FASE: Record<NonNullable<FilaPanel['fase']>, string> = {
   nueva: 'op__fila op__fila--resaltada op__fila--entra',
@@ -83,26 +81,14 @@ export function AlertasOperativas({
 }: Props) {
   const pendientes = resumen?.pendientes ?? SIN_PENDIENTES
   const seccion = useRef<HTMLElement>(null)
-  // Puntero encima, foco dentro o un toque sin haber tocado todavía fuera.
-  const [sobre, setSobre] = useState(false)
-  const [foco, setFoco] = useState(false)
-  const [tocada, setTocada] = useState(false)
+  const uso = useEnUso(ZONA)
   const { filas, porAplicar, aplicar } = useAlertasEnPanel(pendientes, {
     enVivo,
-    enUso: !contraido && (sobre || foco || tocada),
+    enUso: !contraido && uso.enUso,
   })
   // Plegar y desplegar se nota; la primera vez que se pinta, no.
   const [alternado, setAlternado] = useState(false)
   const porEnfocar = useRef<string | null>(null)
-
-  useEffect(() => {
-    if (!tocada) return
-    function alTocar(e: Event) {
-      if (!enZona(e.target)) setTocada(false)
-    }
-    document.addEventListener('pointerdown', alTocar, true)
-    return () => document.removeEventListener('pointerdown', alTocar, true)
-  }, [tocada])
 
   // El botón «N nuevas» desaparece al usarlo: el foco pasa a la primera de ellas.
   useEffect(() => {
@@ -113,9 +99,7 @@ export function AlertasOperativas({
   })
 
   function alternar() {
-    setSobre(false)
-    setFoco(false)
-    setTocada(false)
+    uso.soltar()
     setAlternado(true)
     onAlternar()
   }
@@ -125,16 +109,12 @@ export function AlertasOperativas({
     aplicar()
   }
 
-  const alEntrarPuntero = (e: PointerEvent) =>
-    e.pointerType === 'touch' ? setTocada(true) : setSobre(true)
-
   return (
     <section
       ref={seccion}
       className={`alertas op${contraido ? ' op--contraido' : ''}${alternado ? ' op--alternado' : ''}`}
       aria-label="Alertas operativas"
-      onFocus={(e: FocusEvent) => setFoco(enZona(e.target))}
-      onBlur={(e: FocusEvent) => setFoco(enZona(e.relatedTarget))}
+      {...uso.teclado}
     >
       <header className="op__cab">
         <h2 className="a-h2">Alertas operativas</h2>
@@ -170,12 +150,7 @@ export function AlertasOperativas({
             )}
           </div>
           {filas.length > 0 && (
-            <ul
-              className="alertas__lista"
-              onPointerEnter={alEntrarPuntero}
-              onPointerDown={alEntrarPuntero}
-              onPointerLeave={(e) => e.pointerType !== 'touch' && setSobre(false)}
-            >
+            <ul className="alertas__lista" {...uso.puntero}>
               {filas.map((p) => (
                 <Item key={p.alerta.id} {...p} ahora={ahora} />
               ))}

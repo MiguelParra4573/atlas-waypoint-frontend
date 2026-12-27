@@ -422,6 +422,82 @@ describe('AlertasPage', () => {
     expect(consultas()).toHaveLength(2)
   })
 
+  const placas = () =>
+    within(screen.getByRole('list', { name: 'Vehículos con alertas' }))
+      .getAllByText(/^[A-Z]{3}-\d{4}$/)
+      .map((e) => e.textContent)
+  const zona = () => screen.getByRole('list', { name: 'Vehículos con alertas' }).parentElement!
+  const tres = () => vehiculo('v3', 'ABC-0003', [alerta('c1', { vehicleId: 'v3' })])
+  const refrescar = async (client: QueryClient, nuevas: VehiculoEnBandeja[]) => {
+    filas = nuevas
+    await act(() => client.refetchQueries({ queryKey: ['bandeja'] }))
+  }
+  const actualizar = () => screen.queryByRole('button', { name: 'Actualizar lista' })
+
+  it('con el puntero dentro no cambia de orden ni de filas hasta aplicar', async () => {
+    conPermisos()
+    const { client } = pantalla()
+    await screen.findByText('PBA-0091')
+    fireEvent.pointerEnter(zona(), { pointerType: 'mouse' })
+
+    await refrescar(client, [tres(), dos()])
+
+    await waitFor(() => expect(actualizar()).toBeInTheDocument())
+    expect(placas()).toEqual(['PBA-0091', 'GYE-1234'])
+    fireEvent.click(actualizar()!)
+    expect(placas()).toEqual(['ABC-0003', 'GYE-1234'])
+    expect(actualizar()).toBeNull()
+    expect(screen.getByRole('list', { name: 'Vehículos con alertas' })).toHaveFocus()
+  })
+
+  it('con el foco dentro tampoco, y al sacarlo se pone al día', async () => {
+    conPermisos()
+    const { client } = pantalla()
+    await screen.findByText('PBA-0091')
+    act(() => resumen('PBA-0091').focus())
+
+    await refrescar(client, [dos(), uno()])
+    await waitFor(() => expect(actualizar()).toBeInTheDocument())
+    expect(placas()).toEqual(['PBA-0091', 'GYE-1234'])
+
+    act(() => screen.getByLabelText('Buscar por placa').focus())
+    expect(placas()).toEqual(['GYE-1234', 'PBA-0091'])
+  })
+
+  it('lo reconocido se refleja al momento aunque el filtro ya no lo traiga', async () => {
+    conPermisos('RECONOCER_ALERTAS')
+    pantalla('/alertas?estado=ACTIVE')
+    await desplegar('PBA-0091')
+    fireEvent.pointerEnter(zona(), { pointerType: 'mouse' })
+    filas = [dos()]
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reconocer las 2 de PBA-0091' }))
+
+    expect(await screen.findByText('2 alertas reconocidas')).toBeInTheDocument()
+    expect(placas()).toEqual(['PBA-0091', 'GYE-1234'])
+    expect(screen.queryByRole('button', { name: /^Reconocer .+ de PBA-0091/ })).toBeNull()
+    expect(casilla('Seleccionar PBA-0091')).toBeDisabled()
+  })
+
+  it('las alertas que llegan después de marcar no se reconocen con las seleccionadas', async () => {
+    conPermisos('RECONOCER_ALERTAS')
+    const { client } = pantalla()
+    await screen.findByText('PBA-0091')
+    fireEvent.click(casilla('Seleccionar GYE-1234'))
+
+    const conOtra = vehiculo('v2', 'GYE-1234', [
+      alerta('b1', { vehicleId: 'v2' }),
+      alerta('b2', { vehicleId: 'v2', type: 'NO_SIGNAL' }),
+    ])
+    await refrescar(client, [uno(), conOtra])
+    await waitFor(() => expect(resumen('GYE-1234')).toHaveTextContent('2 sin reconocer'))
+    expect(screen.getByText('1 vehículo seleccionado · 1 sin reconocer')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reconocer seleccionadas' }))
+    await screen.findByText('1 alerta reconocida')
+    expect(reconocidos).toEqual([['b1']])
+  })
+
   it('sin permiso no hay casillas ni botones de reconocer', async () => {
     conPermisos()
     pantalla()
