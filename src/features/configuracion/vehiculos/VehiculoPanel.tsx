@@ -16,6 +16,7 @@ import {
 } from '../../../shared/validacion'
 import { etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
 import { FormModal } from '../../../shared/ui/FormModal'
+import { useTiposDeVehiculo } from '../alertas/useTiposDeVehiculo'
 import { CLAVE_TIPOS_ACTIVOS, listarTiposActivos } from '../tipos/tiposApi'
 import { useCrearVehiculo, useEditarVehiculo } from './vehiculosQueries'
 import { transicionesDe, type EstadoVehiculo, type Vehiculo } from './vehiculosApi'
@@ -56,6 +57,7 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
 
   const tiposConsulta = useQuery({ queryKey: CLAVE_TIPOS_ACTIVOS, queryFn: listarTiposActivos })
   const tipos = tiposConsulta.data ?? []
+  const { nombreDe: nombreTipo } = useTiposDeVehiculo()
   // Al editar se conserva el tipo actual aunque esté de baja (el backend lo acepta).
   const actualFuera = tipo !== '' && !tipos.some((t) => t.code === tipo)
 
@@ -160,7 +162,7 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
             onBlur={() => v.tocar('type')}
           >
             <option value="">Elige un tipo</option>
-            {actualFuera && <option value={tipo}>{tipo} (de baja)</option>}
+            {actualFuera && <option value={tipo}>{nombreTipo(tipo)} (de baja)</option>}
             {tipos.map((t) => (
               <option key={t.code} value={t.code}>
                 {t.name}
