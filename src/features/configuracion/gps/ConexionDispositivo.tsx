@@ -1,71 +1,128 @@
-import type { ReactNode } from 'react'
-import { urlTraccar } from './gpsApi'
-import '../acceso/acceso.css'
-
-export interface Conexion {
-  imei: string
-  token: string
-}
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type ReactNode } from 'react'
+import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
+import { Modal } from '../../../shared/ui/Modal'
+import { GuiaCelular } from './GuiaCelular'
+import { GuiaGps } from './GuiaGps'
+import { PruebaConexion } from './PruebaConexion'
+import {
+  CLAVE_GPS,
+  CLAVE_GUIA,
+  generarTokenDispositivo,
+  obtenerGuiaConexion,
+  type Dispositivo,
+  type GuiaConexion,
+} from './gpsApi'
+import './gps.css'
 
 interface Props {
-  conexion: Conexion
+  dispositivo: Dispositivo
   onCopiar: (etiqueta: string, texto: string) => void
   onCerrar: () => void
 }
 
-function Dato({
-  etiqueta,
-  valor,
-  onCopiar,
-}: {
-  etiqueta: string
-  valor: string
-  onCopiar: Props['onCopiar']
-}): ReactNode {
-  return (
-    <div>
-      <span>{etiqueta}</span>
-      <div>
-        <code className="acc__temporal-clave">{valor}</code>
-      </div>
-      <button
-        type="button"
-        className="a-btn a-btn--secondary a-btn--sm"
-        onClick={() => onCopiar(etiqueta, valor)}
-      >
-        Copiar {etiqueta.toLowerCase()}
-      </button>
-    </div>
-  )
-}
+type Tipo = 'celular' | 'gps'
 
-/** Aviso de una sola vez con lo que el celular necesita; el token no se guarda en ningún otro sitio. */
-export function ConexionDispositivo({ conexion, onCopiar, onCerrar }: Props) {
+const TIPOS: { valor: Tipo; etiqueta: string }[] = [
+  { valor: 'celular', etiqueta: 'Celular' },
+  { valor: 'gps', etiqueta: 'GPS físico' },
+]
+
+/** Ventana para conectar un dispositivo: primero se elige celular o GPS físico. */
+export function ConexionDispositivo({ dispositivo, onCopiar, onCerrar }: Props) {
+  const cliente = useQueryClient()
+  const [tipo, setTipo] = useState<Tipo | null>(null)
+  const guia = useQuery({ queryKey: CLAVE_GUIA, queryFn: obtenerGuiaConexion })
+  // El token vive solo aquí: se pierde al cerrar la ventana y no se guarda en caché.
+  const [token, setToken] = useState<string | null>(null)
+  const generar = useMutation({
+    gcTime: 0,
+    mutationFn: () => generarTokenDispositivo(dispositivo.id).then((r) => setToken(r.token)),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: CLAVE_GPS }),
+  })
+
+  function elegir(nuevo: Tipo) {
+    setTipo(nuevo)
+    // Generar una dirección nueva desconecta al celular anterior: si ya había una, se pregunta.
+    if (nuevo === 'celular' && !dispositivo.tieneToken && !token && !generar.isPending)
+      generar.mutate()
+  }
+
+  function contenido(datos: GuiaConexion): ReactNode {
+    if (tipo === 'gps')
+      return <GuiaGps imei={dispositivo.imei} gateway={datos.gateway} onCopiar={onCopiar} />
+    return (
+      <GuiaCelular
+        imei={dispositivo.imei}
+        base={datos.phoneUrlBase}
+        token={token}
+        yaTenia={dispositivo.tieneToken}
+        generando={generar.isPending}
+        error={
+          generar.isError
+            ? (erroresDeFormulario(generar.error).general ?? 'No se pudo crear la dirección')
+            : null
+        }
+        onGenerar={() => generar.mutate()}
+        onCopiar={onCopiar}
+      />
+    )
+  }
+
   return (
-    <section className="acc__temporal" role="status" aria-label="Conectar dispositivo">
-      <strong>Conectar el dispositivo {conexion.imei}</strong>
-      <Dato etiqueta="Identificador" valor={conexion.imei} onCopiar={onCopiar} />
-      <Dato etiqueta="URL del servidor" valor={urlTraccar(conexion.token)} onCopiar={onCopiar} />
-      <p>
-        <strong>Celular:</strong>
-      </p>
-      <ol>
-        <li>Instala Traccar Client (Android o iOS).</li>
-        <li>Pega el Identificador y la URL del servidor.</li>
-        <li>Frecuencia: 5 segundos. Precisión: alta.</li>
-        <li>Inicia el servicio.</li>
-      </ol>
-      <p>
-        Este token no se vuelve a mostrar. Si lo regeneras, el celular anterior queda desconectado.
-      </p>
-      <p>
-        GPS de hardware: se conectan por la pasarela Traccar con este mismo IMEI (ver el manual).
-      </p>
-      <div className="acc__temporal-acciones">
-        <button type="button" className="a-btn a-btn--secondary" onClick={onCerrar}>
-          Cerrar aviso
-        </button>
+    <Modal
+      abierto
+      seccion="Flota · Dispositivos GPS"
+      titulo={`Conectar el dispositivo ${dispositivo.imei}`}
+      onCerrar={onCerrar}
+    >
+      <div className="modal__cuerpo">
+        {!dispositivo.vehicleId && (
+          <p className="gps__aviso">
+            Este dispositivo no tiene vehículo: lo que envíe se va a rechazar. Asígnale uno antes de
+            probar la conexión.
+          </p>
+        )}
+        <div role="group" aria-label="¿Qué vas a conectar?" className="gps__tipos">
+          <span>¿Qué vas a conectar?</span>
+          {TIPOS.map((t) => (
+            <button
+              key={t.valor}
+              type="button"
+              className={`a-btn ${tipo === t.valor ? 'a-btn--primary' : 'a-btn--secondary'}`}
+              aria-pressed={tipo === t.valor}
+              onClick={() => elegir(t.valor)}
+            >
+              {t.etiqueta}
+            </button>
+          ))}
+        </div>
+        {tipo &&
+          (guia.data ? (
+            contenido(guia.data)
+          ) : guia.isError ? (
+            <div role="alert">
+              <p>No se pudieron cargar los datos de conexión.</p>
+              <button
+                type="button"
+                className="a-btn a-btn--secondary a-btn--sm"
+                onClick={() => void guia.refetch()}
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : (
+            <p role="status">Cargando los datos de conexión…</p>
+          ))}
+        {tipo && guia.data && (tipo === 'celular' || guia.data.gateway.enabled) && (
+          <PruebaConexion key={tipo} dispositivoId={dispositivo.id} tipo={tipo} />
+        )}
       </div>
-    </section>
+      <footer className="modal__pie">
+        <button type="button" className="a-btn a-btn--secondary" onClick={onCerrar}>
+          Cerrar ventana
+        </button>
+      </footer>
+    </Modal>
   )
 }

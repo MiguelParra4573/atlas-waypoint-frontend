@@ -6,18 +6,23 @@ import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
+import { useAhora } from '../../flota/useAhora'
 import { useVehiculos } from '../vehiculos/vehiculosQueries'
 import { AsignarDispositivoPanel } from './AsignarDispositivoPanel'
-import { ConexionDispositivo, type Conexion } from './ConexionDispositivo'
+import { CeldaSenal } from './CeldaSenal'
+import { ConexionDispositivo } from './ConexionDispositivo'
 import { DispositivoPanel } from './DispositivoPanel'
 import {
   CLAVE_GPS,
   cambiarActivoDispositivo,
-  generarTokenDispositivo,
   liberarDispositivo,
   listarDispositivos,
   type Dispositivo,
 } from './gpsApi'
+
+/** Cada cuánto se vuelve a pedir la lista y cada cuánto se recalcula «hace…». */
+const REFRESCO_SENAL_MS = 15_000
+const RELOJ_MS = 5_000
 
 type Filtro = 'activos' | 'inactivos' | 'todos'
 interface Accion {
@@ -26,6 +31,7 @@ interface Accion {
 }
 
 interface Acciones {
+  ahora: number
   placa: (id: string) => string
   onEditar: (d: Dispositivo) => void
   onAsignar: (d: Dispositivo) => void
@@ -47,6 +53,7 @@ function boton(etiqueta: string, d: Dispositivo, onClick: () => void) {
 }
 
 function columnasGps({
+  ahora,
   placa,
   onEditar,
   onAsignar,
@@ -55,20 +62,27 @@ function columnasGps({
 }: Acciones): Columna<Dispositivo>[] {
   return [
     { id: 'imei', encabezado: 'IMEI', celda: (d) => <strong>{d.imei}</strong> },
-    { id: 'modelo', encabezado: 'Modelo', celda: (d) => d.model },
+    {
+      id: 'modelo',
+      encabezado: 'Modelo',
+      celda: (d) => (
+        <>
+          {d.model}
+          <span className="gps__sub">
+            {d.tieneToken ? 'Con dirección de celular' : 'Sin dirección de celular'}
+          </span>
+        </>
+      ),
+    },
     {
       id: 'vehiculo',
       encabezado: 'Vehículo',
       celda: (d) => (d.vehicleId ? placa(d.vehicleId) : 'Sin asignar'),
     },
     {
-      id: 'conexion',
-      encabezado: 'Conexión',
-      celda: (d) => (
-        <span className={`a-badge ${d.tieneToken ? 'is-ok' : 'is-ne'}`}>
-          {d.tieneToken ? 'Token generado' : 'Sin token'}
-        </span>
-      ),
+      id: 'senal',
+      encabezado: 'Última señal',
+      celda: (d) => <CeldaSenal estado={d} ahora={ahora} />,
     },
     {
       id: 'estado',
@@ -125,14 +139,18 @@ const TEXTOS = {
 export function DispositivosPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
-  const consulta = useQuery({ queryKey: CLAVE_GPS, queryFn: listarDispositivos })
+  const consulta = useQuery({
+    queryKey: CLAVE_GPS,
+    queryFn: listarDispositivos,
+    refetchInterval: REFRESCO_SENAL_MS,
+  })
+  const ahora = useAhora(RELOJ_MS)
   const vehiculosConsulta = useVehiculos()
   const [filtro, setFiltro] = useState<Filtro>('activos')
   const [editando, setEditando] = useState<Dispositivo | null | undefined>(undefined)
   const [asignando, setAsignando] = useState<Dispositivo | null>(null)
   const [accion, setAccion] = useState<Accion | null>(null)
-  // El token vive solo en este estado: se pierde al cerrar el aviso o la pantalla.
-  const [conexion, setConexion] = useState<Conexion | null>(null)
+  const [conectandoId, setConectandoId] = useState<string | null>(null)
 
   const dispositivos = useMemo(() => consulta.data ?? [], [consulta.data])
   const vehiculos = useMemo(() => vehiculosConsulta.data ?? [], [vehiculosConsulta.data])
@@ -140,6 +158,7 @@ export function DispositivosPage() {
   const visibles = dispositivos.filter(
     (d) => filtro === 'todos' || (filtro === 'activos') === d.active,
   )
+  const conectando = dispositivos.find((d) => d.id === conectandoId)
   const placa = (id: string) => vehiculos.find((v) => v.id === id)?.plate ?? id.slice(0, 8)
 
   const ejecutar = useMutation({
@@ -156,17 +175,6 @@ export function DispositivosPage() {
       avisar(erroresDeFormulario(e).general ?? 'No se pudo completar la acción', 'error')
       setAccion(null)
     },
-  })
-
-  const conectar = useMutation({
-    mutationFn: (d: Dispositivo) =>
-      generarTokenDispositivo(d.id).then(({ token }) => ({ imei: d.imei, token })),
-    onSuccess: async (c) => {
-      setConexion(c)
-      await cliente.invalidateQueries({ queryKey: CLAVE_GPS })
-    },
-    onError: (e) =>
-      avisar(erroresDeFormulario(e).general ?? 'No se pudo generar el token', 'error'),
   })
 
   async function copiar(etiqueta: string, texto: string) {
@@ -201,29 +209,31 @@ export function DispositivosPage() {
           ]}
         />
       </div>
-      {conexion && (
-        <ConexionDispositivo
-          conexion={conexion}
-          onCopiar={(e, t) => void copiar(e, t)}
-          onCerrar={() => setConexion(null)}
-        />
-      )}
-      {consulta.isError ? (
+      {consulta.isError && !consulta.data ? (
         <p role="alert">No se pudieron cargar los dispositivos GPS.</p>
       ) : (
         <DataTable
           etiqueta="Dispositivos GPS"
           columnas={columnasGps({
+            ahora,
             placa,
             onEditar: setEditando,
             onAsignar: setAsignando,
-            onConectar: (d) => conectar.mutate(d),
+            onConectar: (d) => setConectandoId(d.id),
             onConfirmar: setAccion,
           })}
           filas={visibles}
           clave={(d) => d.id}
           cargando={consulta.isPending}
           vacio="Ningún dispositivo coincide."
+        />
+      )}
+      {conectando && (
+        <ConexionDispositivo
+          key={conectando.id}
+          dispositivo={conectando}
+          onCopiar={(e, t) => void copiar(e, t)}
+          onCerrar={() => setConectandoId(null)}
         />
       )}
       {editando !== undefined && (
