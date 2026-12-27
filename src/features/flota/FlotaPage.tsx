@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { hoyEnQuito, sumarDias } from '../../shared/tiempo'
 import { coincide, CONSULTA_ESTRECHA, CONSULTA_MENOS_MOVIMIENTO } from '../../shared/ui/medios'
 import { AlertasOperativas } from '../alertas/AlertasOperativas'
 import { useAlertas } from '../alertas/alertasQueries'
 import { resumirOperativas } from '../alertas/operativas'
 import { usePanelContraido } from '../alertas/usePanelContraido'
+import { PARAM_VEHICULO } from './enlaceMapa'
 import { FlotaMapa } from './FlotaMapa'
 import { pedirSnapshot } from './flotaApi'
 import { useFlotaStore } from './flotaStore'
@@ -63,6 +64,25 @@ export function FlotaPage() {
   }, [carga.data, cliente])
 
   useEffect(() => () => useSeleccionStore.getState().reiniciar(), [])
+
+  // Quien llega con `?vehiculo=` lo ve en el mapa una vez; con la flota recién pedida, no la que
+  // quedó en caché de una visita anterior.
+  const [parametros, setParametros] = useSearchParams()
+  const pedido = parametros.get(PARAM_VEHICULO)
+  const flotaAlDia = carga.isFetchedAfterMount ? carga.data : undefined
+  useEffect(() => {
+    if (pedido === null || !flotaAlDia) return
+    // Sin posición o de baja no está en el mapa: se ignora.
+    const vehiculo = useFlotaStore.getState().vehiculos[pedido]
+    if (vehiculo && esOperativo(vehiculo)) useSeleccionStore.getState().ubicar(vehiculo.id)
+    setParametros(
+      (actuales) => {
+        actuales.delete(PARAM_VEHICULO)
+        return actuales
+      },
+      { replace: true },
+    )
+  }, [pedido, flotaAlDia, setParametros])
 
   // En el celular la lista y las alertas están lejos del mapa: hay que ir a verlo.
   useEffect(() => {

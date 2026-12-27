@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../auth/sessionStore'
+import { rutaEnMapa } from './enlaceMapa'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
 import { FlotaPage } from './FlotaPage'
 import { useFlotaStore } from './flotaStore'
@@ -77,12 +78,18 @@ function servidor() {
   })
 }
 
-async function pantalla() {
+function Ubicacion() {
+  const { pathname, search } = useLocation()
+  return <output data-testid="url">{pathname + search}</output>
+}
+
+async function pantalla(entrada = '/flota') {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <MemoryRouter initialEntries={['/flota']}>
+      <MemoryRouter initialEntries={[entrada]}>
+        <Ubicacion />
         <Routes>
           <Route path="/flota" element={<FlotaPage />} />
           <Route path="/vehiculos/:id" element={<h1>Detalle</h1>} />
@@ -510,5 +517,30 @@ describe('en el celular', () => {
     expect(tarjeta()?.parentElement).toHaveClass('tarjeta-flotante--hoja')
     // La hoja cubre la parte baja: el mapa sube el vehículo para que se siga viendo.
     expect(mapaFalso.flyTo).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('torre abierta para un vehículo', () => {
+  const url = () => screen.getByTestId('url').textContent
+
+  it('acerca el mapa, fija su tarjeta y quita el parámetro', async () => {
+    await pantalla(rutaEnMapa(A))
+    expect(await screen.findByRole('dialog', { name: 'Vehículo PBA-0091' })).toBeInTheDocument()
+    expect(mapaFalso.flyTo).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(url()).toBe('/flota'))
+  })
+
+  it.each([
+    ['inexistente', 'no-existe'],
+    ['de baja', B],
+  ])('ignora un vehículo %s y quita el parámetro', async (_, id) => {
+    instantanea = [
+      vehiculo(A, 'PBA-0091', LAT_A),
+      vehiculo(B, 'PBB-0002', LAT_B, { status: 'DECOMMISSIONED' }),
+    ]
+    await pantalla(rutaEnMapa(id))
+    await waitFor(() => expect(url()).toBe('/flota'))
+    expect(tarjeta()).not.toBeInTheDocument()
+    expect(mapaFalso.flyTo).not.toHaveBeenCalled()
   })
 })
