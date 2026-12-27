@@ -293,4 +293,46 @@ describe('Carga masiva de feriados', () => {
     const contenido = decodeURIComponent(enlace.getAttribute('href')!.split(',').slice(1).join(','))
     expect(contenido.startsWith('\uFEFFfecha;nombre;clase\r\n01/01/2026;')).toBe(true)
   })
+  describe('con más filas que las que caben en una página', () => {
+    // 14 filas; solo la 12 y la 14 (líneas del texto) no tienen clase válida.
+    const MUCHAS = [
+      'fecha;nombre;clase',
+      ...Array.from({ length: 14 }, (_, i) => {
+        const dia = String(i + 1).padStart(2, '0')
+        return `${dia}/03/2027;Día ${i + 1};${i === 10 || i === 12 ? 'Otra' : 'Feriado'}`
+      }),
+    ].join('\n')
+    const nombres = () =>
+      within(dialogo().getByRole('table'))
+        .getAllByRole('row')
+        .slice(1)
+        .map((f) => f.querySelectorAll('td')[3]!.textContent)
+
+    afterEach(() => localStorage.clear())
+
+    it('el resumen cuenta todas y las filas con error salen primero', async () => {
+      servidor()
+      abrir()
+      await revisar(MUCHAS)
+
+      expect(dialogo().getByText('12 nuevos, 2 con error')).toBeInTheDocument()
+      expect(dialogo().getByText('1–10 de 14')).toBeInTheDocument()
+      expect(nombres().slice(0, 3)).toEqual(['Día 11', 'Día 13', 'Día 1'])
+    })
+
+    it('quitar las filas con error actúa sobre todas y se envían en su orden', async () => {
+      servidor()
+      abrir()
+      await revisar(MUCHAS)
+      fireEvent.click(boton('Última página'))
+
+      fireEvent.click(boton('Quitar filas con error'))
+
+      expect(dialogo().getByText('1–10 de 12')).toBeInTheDocument()
+      fireEvent.click(boton('Guardar'))
+      await waitFor(() => expect(envios()).toHaveLength(1))
+      const enviados = envios()[0]!.cuerpo.holidays.map((h: { name: string }) => h.name)
+      expect(enviados).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14].map((n) => `Día ${n}`))
+    })
+  })
 })

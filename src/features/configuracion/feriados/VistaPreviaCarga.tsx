@@ -2,6 +2,8 @@ import type { Ref } from 'react'
 import { diaSemana, fechaLegible } from '../../../shared/tiempo'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { etiquetaClaseFeriado } from '../../../shared/ui/etiquetas'
+import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import type { SiExiste } from './feriadosApi'
 import { resumen, type FilaPrevia } from './vistaPrevia'
 import { Boton } from '../../../shared/ui/Boton'
@@ -74,7 +76,15 @@ export function VistaPreviaCarga({
   onQuitarErrores,
   encabezado,
 }: Props) {
-  const conError = filas.some((f) => f.estado === 'error')
+  const erroneas = filas.filter((f) => f.estado === 'error')
+  const conError = erroneas.length > 0
+  // Solo cambia lo que se ve: las filas se envían en el orden en que se pegaron.
+  const ordenadas = [...erroneas, ...filas.filter((f) => f.estado !== 'error')]
+  // Si cambian las filas con error (rechazo del servidor, o se quitan), se vuelve a la primera.
+  const pag = usePaginaEnPantalla(
+    comprobando ? undefined : ordenadas,
+    erroneas.map((f) => f.numero).join(),
+  )
   const puedenExistir = filas.some((f) => f.estado === 'existe' || f.estado === 'sin-comprobar')
   return (
     <>
@@ -90,7 +100,9 @@ export function VistaPreviaCarga({
       ))}
       {conError && (
         <div className="carga__errores">
-          <p className="muted">Para guardar, corrige el texto o quita las filas con error.</p>
+          <p className="muted">
+            Para guardar, corrige el texto o quita las filas con error. Se muestran primero.
+          </p>
           <Boton icono="eliminar" tamano="alto" onClick={onQuitarErrores}>
             Quitar filas con error
           </Boton>
@@ -116,12 +128,13 @@ export function VistaPreviaCarga({
         <DataTable
           etiqueta="Vista previa"
           columnas={COLUMNAS}
-          filas={filas}
+          filas={pag.visibles}
           clave={(f) => String(f.numero)}
           cargando={comprobando}
           vacio="No queda ninguna fila."
         />
       </div>
+      <Paginador pagina={pag.pagina} total={pag.total} onCambio={pag.irA} />
     </>
   )
 }
