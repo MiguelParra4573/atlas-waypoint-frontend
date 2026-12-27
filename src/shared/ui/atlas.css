@@ -361,6 +361,24 @@ button {
   padding-left: 36px;
 }
 
+/* ── Placa: el dato principal de un vehículo, con forma de placa ─ */
+.a-placa {
+  display: inline-block;
+  margin: 0;
+  padding: 1px 8px;
+  border: 2px solid var(--text);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--text);
+  font: 600 16px/1.35 var(--f-mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.a-placa--grande {
+  padding: 2px 12px;
+  font-size: 30px;
+}
+
 /* ── Etiquetas de estado, severidad y chips ───────────────────── */
 .a-badge {
   display: inline-flex;

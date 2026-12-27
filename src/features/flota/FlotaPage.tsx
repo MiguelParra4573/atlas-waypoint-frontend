@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { hoyEnQuito, sumarDias } from '../../shared/tiempo'
+import { coincide, CONSULTA_ESTRECHA, CONSULTA_MENOS_MOVIMIENTO } from '../../shared/ui/medios'
 import { contarSinReconocer, useAlertas } from '../alertas/alertasQueries'
 import { PanelAlertas } from '../alertas/PanelAlertas'
 import { FlotaMapa } from './FlotaMapa'
@@ -19,7 +20,9 @@ import {
 import { PanelVehiculos } from './PanelVehiculos'
 import { useAvisoPicoYPlaca } from './picoYPlacaApi'
 import { ResumenPicoYPlaca } from './ResumenPicoYPlaca'
+import { useSeleccionStore } from './seleccionStore'
 import { mantenerStream } from './streamFlota'
+import { TarjetaFlotante } from './TarjetaFlotante'
 import './torre.css'
 import { useAhora } from './useAhora'
 
@@ -28,6 +31,10 @@ export function FlotaPage() {
   const cliente = useQueryClient()
   const [busqueda, setBusqueda] = useState('')
   const [estado, setEstado] = useState<FiltroEstado>('TODOS')
+  // Solo lo que cambia con un clic: pasar el puntero no repinta la torre.
+  const fijadoId = useSeleccionStore((s) => s.fijado?.id ?? null)
+  const enfoque = useSeleccionStore((s) => s.enfoque)
+  const lienzo = useRef<HTMLDivElement>(null)
   const vehiculos = useFlotaStore((s) => s.vehiculos)
   const ahora = useAhora()
   const alertas = useAlertas(0)
@@ -52,13 +59,34 @@ export function FlotaPage() {
     }
   }, [carga.data, cliente])
 
+  useEffect(() => () => useSeleccionStore.getState().reiniciar(), [])
+
+  // En el celular la lista y las alertas están lejos del mapa: hay que ir a verlo.
+  useEffect(() => {
+    if (!enfoque || !coincide(CONSULTA_ESTRECHA)) return
+    const behavior = coincide(CONSULTA_MENOS_MOVIMIENTO) ? 'auto' : 'smooth'
+    lienzo.current?.scrollIntoView?.({ block: 'start', behavior })
+  }, [enfoque])
+
   const todos = useMemo(() => Object.values(vehiculos), [vehiculos])
   const lista = useMemo(() => filtrarVehiculos(todos, busqueda, estado), [todos, busqueda, estado])
   const conteos = useMemo(() => contarPorEstado(todos), [todos])
   const placas = useMemo(() => Object.fromEntries(todos.map((v) => [v.id, v.plate])), [todos])
   const operativos = conteos.TODOS
   const conSenal = todos.filter((v) => esOperativo(v) && tieneSenal(v, ahora)).length
-  const verVehiculo = (id: string) => void navigate(`/vehiculos/${id}`)
+  const verVehiculo = useCallback((id: string) => void navigate(`/vehiculos/${id}`), [navigate])
+  // El fijado se ve en el mapa aunque la búsqueda o el filtro lo dejen fuera de la lista.
+  const enMapa = useMemo(() => {
+    const fijado = fijadoId ? vehiculos[fijadoId] : undefined
+    return !fijado || !esOperativo(fijado) || lista.includes(fijado) ? lista : [...lista, fijado]
+  }, [lista, vehiculos, fijadoId])
+  const cambiarEstado = (nuevo: FiltroEstado) => {
+    const fijado = fijadoId ? vehiculos[fijadoId] : undefined
+    if (fijado && !esOperativo(fijado) && nuevo !== 'DECOMMISSIONED') {
+      useSeleccionStore.getState().cerrar()
+    }
+    setEstado(nuevo)
+  }
   // Una sola consulta para toda la lista: cada fila solo mira si su id está en el conjunto.
   const restringidosHoy = useMemo(
     () => new Set(picoHoy.data?.applies ? picoHoy.data.vehicles.map((v) => v.id) : []),
@@ -103,20 +131,26 @@ export function FlotaPage() {
           ahora={ahora}
           restringidosHoy={restringidosHoy}
           onBusqueda={setBusqueda}
-          onEstado={setEstado}
-          onSeleccionar={verVehiculo}
+          onEstado={cambiarEstado}
+          onVerDetalle={verVehiculo}
         />
         <div className="torre__centro">
           <ResumenPicoYPlaca hoy={picoHoy} manana={picoManana} />
-          <div className="torre__mapa">
-            <FlotaMapa vehiculos={lista} ahora={ahora} onSeleccionar={verVehiculo} />
-            <p className="torre__lugar">
-              <strong>Quito</strong> {operativos} vehículos con posición
-            </p>
-            <LeyendaMapa
-              conteos={conteos}
-              sinSenal={operativos - conSenal}
-              conBajas={estado === 'DECOMMISSIONED'}
+          <div className="torre__lienzo" ref={lienzo}>
+            <div className="torre__mapa">
+              <FlotaMapa vehiculos={enMapa} ahora={ahora} />
+              <p className="torre__lugar">
+                <strong>Quito</strong> {operativos} vehículos con posición
+              </p>
+              <LeyendaMapa
+                conteos={conteos}
+                sinSenal={operativos - conSenal}
+                conBajas={estado === 'DECOMMISSIONED'}
+              />
+            </div>
+            <TarjetaFlotante
+              restringidosHoy={restringidosHoy}
+              franjasHoy={picoHoy.data?.timeRanges ?? []}
             />
           </div>
         </div>

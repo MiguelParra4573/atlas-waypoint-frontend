@@ -52,10 +52,11 @@ export interface RangoRecorrido {
   hasta: Date
 }
 
-export function useVehicleDetail(id: string) {
+export function useVehicleDetail(id: string, { staleTime = 0 } = {}) {
   return useQuery<VehicleDetail, Error>({
     queryKey: ['vehiculo', id, 'detalle'],
     queryFn: () => apiFetch<VehicleDetail>(`/vehicles/${id}/detail`),
+    staleTime,
   })
 }
 
@@ -68,9 +69,10 @@ export function useVehicleTrack(id: string, { horas, hasta }: RangoRecorrido) {
   })
 }
 
-export function useVehicleAlerts(id: string) {
+export function useVehicleAlerts(id: string, { enabled = true } = {}) {
   return useQuery<VehicleAlert[], Error>({
     queryKey: ['vehiculo', id, 'alertas'],
     queryFn: () => apiFetch<VehicleAlert[]>(`/vehicles/${id}/alerts`),
+    enabled,
   })
 }

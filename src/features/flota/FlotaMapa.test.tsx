@@ -23,7 +23,7 @@ describe('FlotaMapa', () => {
       },
     )
     const medir = vi.spyOn(L.Map.prototype, 'invalidateSize')
-    const { unmount } = render(<FlotaMapa vehiculos={[]} ahora={0} onSeleccionar={() => {}} />)
+    const { unmount } = render(<FlotaMapa vehiculos={[]} ahora={0} />)
     medir.mockClear()
 
     alCambiar()

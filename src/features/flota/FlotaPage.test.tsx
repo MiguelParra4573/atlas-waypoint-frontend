@@ -94,31 +94,31 @@ describe('FlotaPage', () => {
 
   it('muestra los vehículos del snapshot y filtra por placa', async () => {
     pantalla()
-    expect(await screen.findByRole('button', { name: /ABC123/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^ABC123/ })).toBeInTheDocument()
     expect(screen.getByTestId('mapa')).toHaveTextContent('2 marcadores')
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/vehicles'))).toBe(false)
     fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'zzz' } })
-    expect(screen.queryByRole('button', { name: /ABC123/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
     expect(screen.getByTestId('mapa')).toHaveTextContent('1 marcadores')
   })
 
   it('filtra por estado', async () => {
     pantalla()
-    await screen.findByRole('button', { name: /ABC123/ })
+    await screen.findByRole('button', { name: /^ABC123/ })
     fireEvent.click(screen.getByRole('button', { name: 'Disponible 1' }))
-    expect(screen.queryByRole('button', { name: /ABC123/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /ZZZ999/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
   })
 
-  it('el clic en un vehículo navega a su detalle', async () => {
+  it('el botón Ver detalle de la fila navega a la ficha', async () => {
     pantalla()
-    fireEvent.click(await screen.findByRole('button', { name: /ABC123/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver detalle de ABC123' }))
     expect(await screen.findByRole('heading', { name: 'Detalle' })).toBeInTheDocument()
   })
 
   it('muestra chips con conteos, cifras calculadas y la leyenda del mapa', async () => {
     pantalla()
-    await screen.findByRole('button', { name: /ABC123/ })
+    await screen.findByRole('button', { name: /^ABC123/ })
     expect(screen.getByRole('button', { name: 'Todos 2' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Activo 1' })).toBeInTheDocument()
     expect(screen.getByText('Quito')).toBeInTheDocument()
