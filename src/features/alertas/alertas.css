@@ -36,8 +36,18 @@
   padding: 12px 12px 12px 20px;
 }
 
+/* En una sola línea también cuando aparece «N nuevas». */
 .op__cab .a-h2 {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.op__cab > [aria-live] {
+  display: flex;
+  flex: none;
 }
 
 .op__plegar {
@@ -107,13 +117,25 @@
   border-left-color: var(--border-input);
 }
 
-.op__nuevas {
+.op__cab .op__nuevas {
+  height: 40px;
   border-color: var(--in-solid);
   animation: aparecer var(--dur-media) var(--curva);
 }
 
 .op--alternado > * {
   animation: aparecer var(--dur-panel) var(--curva);
+}
+
+/* En la columna angosta, menos margen para que quepan el título y «N nuevas». */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .op__cab {
+    gap: 4px;
+    padding-inline: 12px 8px;
+  }
+  .op__cab .op__nuevas {
+    padding-inline: 8px;
+  }
 }
 
 /* Plegado en escritorio: una columna estrecha con la cuenta y el botón para volver. */
