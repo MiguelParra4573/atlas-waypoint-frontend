@@ -1,0 +1,63 @@
+/* Buscador de lugares, encima del mapa, y la señal del lugar elegido. */
+.lugares {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lugares__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lugares__atribucion {
+  font-size: 12px;
+  color: var(--text-2);
+  text-decoration: underline;
+}
+
+/* Una mira oscura con halo blanco: se lee sobre las teselas y no se confunde con un marcador. */
+.senal-lugar {
+  box-sizing: border-box;
+  border: 3px dashed var(--n-900);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #fff,
+    inset 0 0 0 3px #fff;
+  animation: senal-lugar var(--dur-pulso) var(--curva) 3 alternate;
+}
+.senal-lugar::before,
+.senal-lugar::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 3px;
+  background: var(--n-900);
+  box-shadow: 0 0 0 2px #fff;
+  transform: translate(-50%, -50%);
+}
+.senal-lugar::after {
+  width: 3px;
+  height: 16px;
+}
+/* Solo la opacidad: Leaflet coloca el icono con `transform`. */
+@keyframes senal-lugar {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .senal-lugar {
+    animation: none;
+  }
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .lugares .a-input,
+  .lugares .combobox__boton {
+    height: 44px;
+  }
+}
