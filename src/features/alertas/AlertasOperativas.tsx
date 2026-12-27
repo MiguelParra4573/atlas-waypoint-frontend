@@ -47,7 +47,7 @@ function Item({ alerta, placa, ahora, fase }: FilaPanel & { ahora: number }) {
           <Severidad valor={alerta.severity} />
         </span>
         <span>
-          {explicarAlerta(alerta)}
+          {explicarAlerta(alerta, ahora)}
           {regla && ` · Regla «${regla}»`}
           {' · '}
           <span className="muted">{haceCuanto(alerta.triggeredAt ?? '', ahora, 'sin fecha')}</span>

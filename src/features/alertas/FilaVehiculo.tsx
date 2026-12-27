@@ -10,11 +10,6 @@ import { sinReconocer } from './alertasQueries'
 import { explicarAlerta, tituloDeAlerta } from './explicarAlerta'
 import { porGravedad } from './porGravedad'
 
-/** Desde cuándo tiene el vehículo algo abierto: la más antigua de sus alertas. */
-function masAntigua(alertas: readonly Alert[]): string {
-  return alertas.flatMap((a) => (a.triggeredAt ? [a.triggeredAt] : [])).sort()[0] ?? ''
-}
-
 function llevaAbierta(desde: string | null, ahora: number): string | null {
   const ms = ahora - Date.parse(desde ?? '')
   if (Number.isNaN(ms)) return null
@@ -48,7 +43,7 @@ function Detalle({
           {etiquetaEstadoAlerta(alerta.status)}
         </span>
       </div>
-      <p>{explicarAlerta(alerta)}</p>
+      <p>{explicarAlerta(alerta, ahora)}</p>
       <p className="muted num">
         <time dateTime={alerta.triggeredAt ?? undefined}>{fechaHora(alerta.triggeredAt)}</time>
         {lleva && ` · ${lleva}`}
@@ -127,7 +122,7 @@ export function FilaVehiculo({
             <Severidad valor={vehiculo.maxSeverity} />
           </span>
           <span className="bandeja__frase">
-            {principal ? explicarAlerta(principal) : 'Alertas abiertas'}
+            {principal ? explicarAlerta(principal, ahora) : 'Alertas abiertas'}
             {openCount > 1 && <strong> y {openCount - 1} más</strong>}
           </span>
           <span className="bandeja__cuenta num">
@@ -138,7 +133,7 @@ export function FilaVehiculo({
             )}
           </span>
           <span className="bandeja__desde muted">
-            <span>Desde {haceCuanto(masAntigua(alertas), ahora, 'sin fecha')}</span>
+            <span>Desde {haceCuanto(principal?.triggeredAt ?? '', ahora, 'sin fecha')}</span>
             {vehiculo.driverName && <span>{vehiculo.driverName}</span>}
           </span>
         </button>

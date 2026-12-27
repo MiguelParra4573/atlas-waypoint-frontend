@@ -17,7 +17,7 @@ function Abierta({ alerta, ahora }: { alerta: VehicleAlert; ahora: number }) {
         <h3>{tituloDeAlerta(alerta)}</h3>
         <Severidad valor={alerta.severity} />
       </div>
-      <p>{explicarAlerta(alerta)}</p>
+      <p>{explicarAlerta(alerta, ahora)}</p>
       <p className="muted">
         Desde <time dateTime={alerta.triggeredAt}>{fechaHora(alerta.triggeredAt)}</time> (
         {haceCuanto(alerta.triggeredAt, ahora, 'sin fecha')})

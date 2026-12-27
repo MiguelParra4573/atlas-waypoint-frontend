@@ -60,7 +60,7 @@ function AlertaDesplegada({
         <h3 className="tarjeta__foco-tipo">{tituloDeAlerta(alerta)}</h3>
         <Severidad valor={alerta.severity} />
       </div>
-      <p>{explicarAlerta(alerta)}</p>
+      <p>{explicarAlerta(alerta, ahora)}</p>
       <dl className="a-kv">
         <dt>Desde</dt>
         <dd>
@@ -112,7 +112,7 @@ function AlertasAbiertas({
                 className={`tarjeta__alerta is-${tonoSeveridad(a.severity)}`}
                 onClick={() => fijar(id, a)}
               >
-                <span>{explicarAlerta(a)}</span>
+                <span>{explicarAlerta(a, ahora)}</span>
                 <span className="tarjeta__linea muted">
                   <span>
                     {desde(a, ahora)}

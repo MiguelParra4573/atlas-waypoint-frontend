@@ -161,6 +161,32 @@ describe('AlertasPage', () => {
     expect(totales).toHaveTextContent('Sin reconocer97')
   })
 
+  it('«Desde» es el de la alerta que describe la frase, y su tiempo llega hasta ahora', async () => {
+    conPermisos()
+    const hace = (min: number) => new Date(Date.now() - min * 60_000).toISOString()
+    filas = [
+      vehiculo(
+        'v1',
+        'PBA-0091',
+        [
+          alerta('vieja', { severity: 'LOW', triggeredAt: hace(3 * 60) }),
+          alerta('grave', {
+            severity: 'HIGH',
+            type: 'LONG_STOP',
+            measuredValue: 15,
+            triggeredAt: hace(10),
+          }),
+        ],
+        { maxSeverity: 'HIGH' },
+      ),
+    ]
+    pantalla()
+
+    await screen.findByText('PBA-0091')
+    expect(resumen('PBA-0091')).toHaveTextContent('Detenido 25 min y 1 más')
+    expect(resumen('PBA-0091')).toHaveTextContent('Desde hace 10 min')
+  })
+
   it('cada fila lleva al mapa, sin otro enlace', async () => {
     conPermisos()
     pantalla()
