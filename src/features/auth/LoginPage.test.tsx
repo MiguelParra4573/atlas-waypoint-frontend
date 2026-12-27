@@ -48,6 +48,20 @@ describe('LoginPage', () => {
     )
   })
 
+  it('con la contraseña temporal vencida pide otra, sin intentar renovar la sesión', async () => {
+    fetchMock.mockResolvedValueOnce(
+      respuestaJson({ code: 'TEMPORARY_PASSWORD_EXPIRED', detail: 'Venció' }, 401),
+    )
+    pantalla()
+
+    rellenar('ana@waypoint.test', 'temporal')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Tu contraseña temporal venció. Pide otra al administrador.',
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('muestra el error de credenciales y deja reintentar', async () => {
     fetchMock.mockResolvedValueOnce(respuestaJson({ detail: 'Credenciales inválidas' }, 401))
     pantalla()

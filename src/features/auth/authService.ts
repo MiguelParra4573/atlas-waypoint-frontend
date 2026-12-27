@@ -103,6 +103,9 @@ export function reiniciarRestauracion(): void {
 
 export function mensajeDeLogin(error: unknown): string {
   if (esApiError(error)) {
+    if (error.status === 401 && error.problem?.code === 'TEMPORARY_PASSWORD_EXPIRED') {
+      return 'Tu contraseña temporal venció. Pide otra al administrador.'
+    }
     if (error.status === 401) return 'Correo o contraseña incorrectos.'
     if (error.status === 422) return 'Revisa el correo y la contraseña.'
     if (error.status === 429) return mensajeDeEspera(error.retryAfterS)
