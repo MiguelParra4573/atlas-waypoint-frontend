@@ -426,9 +426,6 @@
   .cfg__contenido .chips .a-chip:focus-visible {
     outline-offset: -4px;
   }
-  .cfg__contenido .paginador {
-    flex-wrap: wrap;
-  }
 
   /* La tabla se desplaza sola, sin ensanchar la página, con la primera columna fija. */
   .cfg__contenido .tabla {
