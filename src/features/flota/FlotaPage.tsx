@@ -30,6 +30,7 @@ import { mantenerStream } from './streamFlota'
 import { TarjetaFlotante } from './TarjetaFlotante'
 import './torre.css'
 import { useAhora } from './useAhora'
+import { useZonasDeLaTorre } from './zonasDeLaTorre'
 
 /** Lo que llega escrito en la dirección no se usa si no es un identificador. */
 const ES_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -50,6 +51,7 @@ function Torre() {
   const alertas = useAlertas(0)
   const totales = useTotalesAlertas()
   const panel = usePanelContraido()
+  const geocercas = useZonasDeLaTorre()
   // `useAhora` repinta cada pocos segundos: al pasar la medianoche cambian las fechas solas.
   const hoy = hoyEnQuito()
   const picoHoy = useAvisoPicoYPlaca(hoy)
@@ -201,7 +203,11 @@ function Torre() {
           <ResumenPicoYPlaca hoy={picoHoy} manana={picoManana} />
           <div className="torre__lienzo" ref={lienzo}>
             <div className="torre__mapa">
-              <FlotaMapa vehiculos={enMapa} ahora={ahora} />
+              <FlotaMapa
+                vehiculos={enMapa}
+                ahora={ahora}
+                zonas={geocercas.visibles ? geocercas.zonas : []}
+              />
               <p className="torre__lugar">
                 <strong>Quito</strong> {operativos} vehículos con posición
               </p>
@@ -209,6 +215,11 @@ function Torre() {
                 conteos={conteos}
                 sinSenal={operativos - conSenal}
                 conBajas={estado === 'DECOMMISSIONED'}
+                zonas={{
+                  propositos: geocercas.zonas.map((z) => z.purpose),
+                  visibles: geocercas.visibles,
+                  mostrar: geocercas.mostrar,
+                }}
               />
             </div>
             <TarjetaFlotante

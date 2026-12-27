@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchMock, respuestaJson } from '../../auth/testing'
+import { useSessionStore } from '../../auth/sessionStore'
+import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { SeccionContext } from '../seccionActual'
 import { PuntosDeEntregaPage } from './PuntosDeEntregaPage'
@@ -23,6 +24,8 @@ vi.mock('react-leaflet', () => ({
       {radius}
     </div>
   ),
+  Marker: () => <div data-testid="senal" />,
+  useMap: () => ({ flyTo: () => {}, flyToBounds: () => {} }),
   useMapEvents: (h: { click: (e: unknown) => void }) => {
     mapa.clic = h.click
     return null
@@ -61,6 +64,40 @@ describe('PuntosDeEntregaPage', () => {
   afterEach(() => {
     fetchMock.mockReset()
     vi.unstubAllGlobals()
+    useSessionStore.getState().clear()
+  })
+
+  it('elegir un lugar no marca el punto hasta que se pide usarlo', async () => {
+    useSessionStore.getState().setAccessToken(jwtDePrueba(['GESTIONAR_GEOCERCAS'], 'ADMIN'))
+    const lugar = {
+      id: 'l1',
+      name: 'Amazonas y Naciones Unidas',
+      kind: 'INTERSECTION',
+      sector: 'Iñaquito',
+      lat: -0.1763,
+      lon: -78.4855,
+      bounds: { minLat: -0.18, minLon: -78.49, maxLat: -0.17, maxLon: -78.48 },
+    }
+    fetchMock.mockImplementation((url) =>
+      Promise.resolve(
+        String(url).includes('/places?')
+          ? respuestaJson({ items: [lugar] })
+          : respuestaJson({ items: [], page: 0, size: 200, total: 0 }),
+      ),
+    )
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo punto' }))
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Buscar un lugar en el mapa' }), {
+      target: { value: 'amazonas' },
+    })
+    fireEvent.click(await screen.findByRole('option', { name: /Naciones Unidas/ }))
+    expect(screen.getByTestId('senal')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Latitud/)).toHaveValue('')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Usar este punto' }))
+    expect(screen.getByLabelText(/Latitud/)).toHaveValue('-0.176300')
+    expect(screen.getByLabelText(/Longitud/)).toHaveValue('-78.485500')
   })
 
   it('al elegir un punto en el mapa la tabla salta a su página y lo marca', async () => {

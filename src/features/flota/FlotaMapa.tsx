@@ -1,17 +1,20 @@
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useState } from 'react'
-import { MapContainer, useMap, ZoomControl } from 'react-leaflet'
+import { MapContainer, Pane, useMap, ZoomControl } from 'react-leaflet'
 import { CapaBase } from '../../shared/mapa/CapaBase'
+import { ZonaEnMapa } from '../../shared/mapa/ZonaEnMapa'
 import { QUITO } from '../../shared/geo'
 import { CONSULTA_ESTRECHA, useCoincide } from '../../shared/ui/medios'
 import { Anclar, Enfocar, PlacasCercanas } from './capasDelMapa'
 import { tieneSenal } from './listaFlota'
 import { MarcadorVehiculo, ZonaDeToque } from './MarcadorVehiculo'
 import type { VehiculoEnVivo } from './types'
+import type { Geocerca } from '../configuracion/geocercas/geocercasApi'
 
 interface Props {
   vehiculos: VehiculoEnVivo[]
   ahora: number
+  zonas?: readonly Geocerca[]
 }
 
 /**
@@ -30,8 +33,9 @@ function AjustarAlTamano() {
 }
 
 const SIN_PLACAS: ReadonlySet<string> = new Set()
+const SIN_ZONAS: readonly Geocerca[] = []
 
-export function FlotaMapa({ vehiculos, ahora }: Props) {
+export function FlotaMapa({ vehiculos, ahora, zonas = SIN_ZONAS }: Props) {
   const estrecha = useCoincide(CONSULTA_ESTRECHA)
   const [etiquetados, setEtiquetados] = useState(SIN_PLACAS)
   return (
@@ -43,6 +47,12 @@ export function FlotaMapa({ vehiculos, ahora }: Props) {
     >
       <CapaBase />
       <AjustarAlTamano />
+      {/* Por debajo de la capa de los vehículos (400): ni los tapan ni les quitan el clic. */}
+      <Pane name="zonas" style={{ zIndex: 350 }}>
+        {zonas.map((z) => (
+          <ZonaEnMapa key={z.id} zona={z} />
+        ))}
+      </Pane>
       <ZoomControl position="bottomright" />
       <Enfocar />
       <Anclar />

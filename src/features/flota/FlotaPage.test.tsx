@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchMock, respuestaJson } from '../auth/testing'
+import { useSessionStore } from '../auth/sessionStore'
+import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
 import { FlotaPage } from './FlotaPage'
 import { useFlotaStore } from './flotaStore'
 import { useSeleccionStore } from './seleccionStore'
@@ -11,8 +12,11 @@ vi.mock('@microsoft/fetch-event-source', () => ({
   fetchEventSource: vi.fn(() => new Promise(() => undefined)),
 }))
 vi.mock('./FlotaMapa', () => ({
-  FlotaMapa: ({ vehiculos }: { vehiculos: { plate: string }[] }) => (
-    <div data-testid="mapa">{vehiculos.length} marcadores</div>
+  FlotaMapa: ({ vehiculos, zonas }: { vehiculos: unknown[]; zonas: { name: string }[] }) => (
+    <>
+      <div data-testid="mapa">{vehiculos.length} marcadores</div>
+      <div data-testid="zonas">{zonas.map((z) => z.name).join()}</div>
+    </>
   ),
 }))
 
@@ -107,6 +111,7 @@ describe('FlotaPage', () => {
     vi.unstubAllGlobals()
     useFlotaStore.getState().reiniciar()
     useSeleccionStore.setState({ busqueda: '', filtro: 'TODOS' })
+    useSessionStore.getState().clear()
   })
 
   it('muestra los vehículos del snapshot y filtra por placa', async () => {
@@ -119,6 +124,38 @@ describe('FlotaPage', () => {
     fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'zzz' } })
     expect(lista().queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
     expect(screen.getByTestId('mapa')).toHaveTextContent('1 marcadores')
+  })
+
+  it('dibuja las geocercas activas con su leyenda y deja ocultarlas', async () => {
+    const zona = { id: 'g1', polygon: [], speedLimitKmh: null, active: true, fleetWide: false }
+    const resto = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url, init) =>
+      String(url).includes('/geofences?')
+        ? Promise.resolve(
+            respuestaJson({
+              items: [
+                { ...zona, name: 'La Marín', purpose: 'RISK' },
+                { ...zona, id: 'g2', name: 'Vieja', active: false, purpose: 'DEPOT' },
+              ],
+              page: 0,
+              size: 200,
+              total: 2,
+            }),
+          )
+        : resto(url, init),
+    )
+    useSessionStore.getState().setAccessToken(jwtDePrueba(['VER_OPERACION']))
+    pantalla()
+
+    const casilla = await screen.findByRole('checkbox', { name: 'Zonas en el mapa' })
+    const leyenda = screen.getByRole('group', { name: 'Leyenda del mapa' })
+    expect(screen.getByTestId('zonas')).toHaveTextContent(/^La Marín$/)
+    expect(leyenda).toHaveTextContent('Riesgo')
+    expect(leyenda).not.toHaveTextContent('Patio o centro')
+
+    fireEvent.click(casilla)
+    expect(screen.getByTestId('zonas')).toHaveTextContent(/^$/)
+    expect(leyenda).not.toHaveTextContent('Riesgo')
   })
 
   it('filtra por estado', async () => {

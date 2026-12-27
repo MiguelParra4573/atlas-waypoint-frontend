@@ -348,6 +348,16 @@
   gap: 8px;
 }
 
+.leyenda__zonas {
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* La marca de zona es más ancha que la del vehículo: aquí no vale su rejilla. */
+.leyenda .zona-leyenda li {
+  display: flex;
+}
+
 .leyenda__muestra {
   width: 12px;
   height: 12px;
@@ -428,6 +438,16 @@
 
   .torre__mapa {
     height: 60vh;
+  }
+
+  /* En una pantalla angosta las zonas van en filas, para no tapar el mapa. */
+  .leyenda .zona-leyenda {
+    flex-flow: row wrap;
+    max-width: 220px;
+  }
+
+  .leyenda__zonas .a-casilla {
+    min-height: 44px;
   }
 
   .torre__cuerpo > .alertas {

@@ -51,6 +51,22 @@ export const etiquetaEstadoEntrega = mapa({
 
 export const etiquetaEstadoUsuario = mapa({ ACTIVE: 'Activo', INACTIVE: 'Inactivo' })
 
+export const etiquetaProposito = mapa({
+  DELIVERY: 'Reparto',
+  SLOW_ZONE: 'Velocidad reducida',
+  RISK: 'Riesgo',
+  DEPOT: 'Patio o centro',
+  OTHER: 'Otra',
+})
+
+export const etiquetaClaseDeLugar = mapa({
+  INTERSECTION: 'Cruce',
+  STREET: 'Calle',
+  ADDRESS: 'Dirección',
+  POI: 'Sitio',
+  NEIGHBORHOOD: 'Barrio',
+})
+
 export const etiquetaClaseFeriado = mapa({ FERIADO: 'Feriado', SUSPENSION: 'Suspensión' })
 
 /** Nivel de severidad para las barras del indicador (1 a 3); 0 si no se conoce. */

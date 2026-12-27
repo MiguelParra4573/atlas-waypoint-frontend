@@ -33,6 +33,7 @@ export const reactLeafletFalso = {
   TileLayer: () => null,
   LayersControl: () => null,
   ZoomControl: () => null,
+  Pane: ({ children }: { children?: ReactNode }) => <>{children}</>,
   Tooltip: ({ children, permanent }: { children: ReactNode; permanent?: boolean }) => (
     <span data-testid={permanent ? 'placa-fija' : 'placa'}>{children}</span>
   ),

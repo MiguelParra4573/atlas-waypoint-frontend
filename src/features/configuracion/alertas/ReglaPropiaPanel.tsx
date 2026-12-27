@@ -12,6 +12,7 @@ import { CamposZona } from './CamposZona'
 import { erroresDeHorario, HORARIO_VACIO } from './horario'
 import { notaDeCambio } from './notaDeCambio'
 import { numerosDe, validarValores, valoresDe } from './parametros'
+import type { ReglaPedida } from './reglaPedida'
 import {
   CLAVE_REGLAS,
   CONDICIONES_PROPIAS,
@@ -28,16 +29,18 @@ import { useZonas, zonaElegida } from './useZonas'
 interface Props {
   /** `null` crea una regla; con una regla propia, la edita (la condición no cambia). */
   regla: ReglaAlerta | null
+  /** Al crear: lo que viene puesto desde otra pantalla. */
+  pedida?: ReglaPedida | null
   onCerrar: () => void
   onGuardado: (mensaje: string) => void
 }
 
-export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
+export function ReglaPropiaPanel({ regla, pedida, onCerrar, onGuardado }: Props) {
   const cliente = useQueryClient()
   const catalogo = useTiposDeVehiculo()
-  const [nombre, setNombre] = useState(regla?.name ?? '')
+  const [nombre, setNombre] = useState(regla?.name ?? pedida?.nombre ?? '')
   const [condicion, setCondicion] = useState<CondicionPropia>(
-    (regla?.type as CondicionPropia | undefined) ?? 'SPEEDING',
+    (regla?.type as CondicionPropia | undefined) ?? pedida?.condicion ?? 'SPEEDING',
   )
   const [valores, setValores] = useState(() => valoresDe(condicion, regla))
   const [severity, setSeverity] = useState<SeveridadRegla>(regla?.severity ?? 'MEDIUM')
@@ -47,7 +50,7 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
     campos: Record<string, string>
     general: string | null
   }>({ campos: {}, general: null })
-  const [zonaId, setZonaId] = useState(regla?.geofenceId ?? '')
+  const [zonaId, setZonaId] = useState(regla?.geofenceId ?? pedida?.geofenceId ?? '')
   const [conHorario, setConHorario] = useState(Boolean(regla?.horario))
   const [horario, setHorario] = useState(regla?.horario ?? HORARIO_VACIO)
   const idErrorTipos = useId()

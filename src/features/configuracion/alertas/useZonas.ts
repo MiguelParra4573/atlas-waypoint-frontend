@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import type { Opcion } from '../../../shared/ui/Combobox'
 import { useTienePermiso } from '../../auth/sessionStore'
-import type { Geocerca } from '../geocercas/geocercasApi'
-import { listarTodas } from '../listarTodas'
+import { listarGeocercas, type Geocerca } from '../geocercas/geocercasApi'
+
+export const CLAVE_ZONAS = ['geocercas', 'todas'] as const
 
 /**
  * Geocercas para elegir la zona del pico y placa. `GET /geofences` pide VER_OPERACION, que quien
@@ -12,8 +13,8 @@ import { listarTodas } from '../listarTodas'
 export function useZonas() {
   const permitido = useTienePermiso('VER_OPERACION')
   const consulta = useQuery({
-    queryKey: ['geocercas', 'todas'],
-    queryFn: ({ signal }) => listarTodas<Geocerca>('/geofences', { signal }),
+    queryKey: CLAVE_ZONAS,
+    queryFn: ({ signal }) => listarGeocercas({ signal }),
     enabled: permitido,
   })
   const aviso = !permitido

@@ -10,7 +10,13 @@ import { CentrosPage } from './CentrosPage'
 
 const mapa = vi.hoisted(() => ({ clic: null as null | ((e: unknown) => void) }))
 vi.mock('react-leaflet', () => ({
-  MapContainer: ({ children }: { children: ReactNode }) => <div data-testid="mapa">{children}</div>,
+  MapContainer: (p: { children: ReactNode; center: number[]; zoom: number }) => (
+    <div data-testid="mapa" data-centro={p.center.join()} data-zoom={p.zoom}>
+      {p.children}
+    </div>
+  ),
+  Marker: () => null,
+  useMap: () => ({ flyTo: () => {}, flyToBounds: () => {} }),
   TileLayer: () => null,
   Tooltip: () => null,
   Circle: () => null,
@@ -141,6 +147,23 @@ describe('CentrosPage', () => {
       name: 'CD Norte 2',
       address: 'Av. Principal',
     })
+  })
+
+  it('al editar el mapa abre en lo guardado y al crear en la ciudad', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(lista()))
+    pantalla()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar CD Norte' }))
+    expect(screen.getByTestId('mapa')).toHaveAttribute('data-centro', '-0.1,-78.4')
+    expect(screen.getByTestId('mapa')).toHaveAttribute('data-zoom', '16')
+    // Lo que se escribe después no vuelve a centrar el mapa.
+    fireEvent.change(screen.getByLabelText(/Latitud/), { target: { value: '-0.3' } })
+    expect(screen.getByTestId('mapa')).toHaveAttribute('data-centro', '-0.1,-78.4')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo centro' }))
+    expect(screen.getByTestId('mapa')).toHaveAttribute('data-centro', '-0.18,-78.47')
+    expect(screen.getByRole('combobox', { name: 'Buscar un lugar en el mapa' })).toBeVisible()
   })
 
   it('da de baja y reactiva con PATCH', async () => {

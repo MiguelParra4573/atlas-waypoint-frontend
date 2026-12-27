@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
 import { Boton } from '../../../shared/ui/Boton'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
@@ -14,6 +15,7 @@ import { mensajeDeDesactivar, mensajeDeEliminar } from './confirmaciones'
 import { filasDe, type Fila } from './filas'
 import { FILTROS_REGLAS, filtrarFilas } from './filtrosReglas'
 import { PicoYPlacaPanel } from './PicoYPlacaPanel'
+import { leerReglaPedida, PARAMETROS_DE_REGLA_PEDIDA } from './reglaPedida'
 import { CLAVE_PICO_CONFIG, leerPicoYPlaca } from './picoYPlacaApi'
 import { ReglaGeneralPanel } from './ReglaGeneralPanel'
 import { ReglaPropiaPanel } from './ReglaPropiaPanel'
@@ -34,8 +36,23 @@ export function ReglasAlertaPage() {
   const { nombreDe } = useTiposDeVehiculo()
   const { zonas } = useZonas()
   const { avisar } = useToast()
+  const [params, setParams] = useSearchParams()
+  const [pedida, setPedida] = useState(() => leerReglaPedida(params))
   // `null` = ventana cerrada.
-  const [editando, setEditando] = useState<Fila | 'nueva' | null>(null)
+  const [editando, setEditando] = useState<Fila | 'nueva' | null>(pedida ? 'nueva' : null)
+  // Atendido el pedido, sale de la dirección: recargar o volver no lo repite.
+  const traePedido = params.has('nueva')
+  useEffect(() => {
+    if (!traePedido) return
+    setParams(
+      (actuales) => {
+        const limpios = new URLSearchParams(actuales)
+        for (const nombre of PARAMETROS_DE_REGLA_PEDIDA) limpios.delete(nombre)
+        return limpios
+      },
+      { replace: true },
+    )
+  }, [traePedido, setParams])
   const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null)
   const { cambiarEstado, eliminar } = useAccionesDeRegla(() => setConfirmacion(null))
 
@@ -73,7 +90,10 @@ export function ReglasAlertaPage() {
     cambiarEstado.mutate({ fila, activa: false })
   }
 
-  const cerrar = () => setEditando(null)
+  const cerrar = () => {
+    setEditando(null)
+    setPedida(null)
+  }
   const guardado = (mensaje: string) => {
     cerrar()
     avisar(mensaje)
@@ -82,7 +102,9 @@ export function ReglasAlertaPage() {
   function ventana() {
     if (editando === null) return null
     if (editando === 'nueva')
-      return <ReglaPropiaPanel regla={null} onCerrar={cerrar} onGuardado={guardado} />
+      return (
+        <ReglaPropiaPanel regla={null} pedida={pedida} onCerrar={cerrar} onGuardado={guardado} />
+      )
     const { origen, clave } = editando
     if (origen.clase === 'pico')
       return (

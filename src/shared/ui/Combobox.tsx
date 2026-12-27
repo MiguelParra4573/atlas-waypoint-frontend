@@ -42,6 +42,8 @@ interface PropsComunes<O> {
   deshabilitado?: boolean | undefined
   placeholder?: string | undefined
   textoVacio?: string | undefined
+  /** Cuántos caracteres se pueden escribir. */
+  largoMaximo?: number | undefined
   /** El foco salió de todo el control; sirve para `useErroresEnLinea`. */
   onBlur?: (() => void) | undefined
 }
@@ -65,6 +67,8 @@ interface PropsDeBusqueda<O extends Opcion<string | number>> extends PropsComune
   valor: O | null
   /** Con menos letras no se pide nada. Por omisión, 2. */
   minimoLetras?: number | undefined
+  /** Qué decir cuando la búsqueda falla; por omisión, «No se pudo buscar.». */
+  mensajeDeFallo?: ((error: unknown) => string) | undefined
   opciones?: undefined
 }
 
@@ -188,7 +192,9 @@ export function Combobox<O extends Opcion<string | number>>(props: ComboboxProps
   const palabras = palabrasDe(escrito ?? '')
   const limpiable = !requerido && !deshabilitado && valor !== null && valor !== ''
   let error = props.buscar ? null : props.error
-  if (busqueda.fallo) error = 'No se pudo buscar.'
+  if (busqueda.fallo) {
+    error = (props.buscar && props.mensajeDeFallo?.(busqueda.error)) || 'No se pudo buscar.'
+  }
   const conError = Boolean(error)
   const alReintentar = props.buscar ? busqueda.reintentar : props.alReintentar
 
@@ -387,6 +393,7 @@ export function Combobox<O extends Opcion<string | number>>(props: ComboboxProps
         }
         disabled={deshabilitado}
         placeholder={cargando && !props.buscar ? 'Cargando…' : placeholder}
+        maxLength={props.largoMaximo}
         value={escrito ?? etiqueta}
         onChange={(e) => {
           if (!abierto) abrir()
