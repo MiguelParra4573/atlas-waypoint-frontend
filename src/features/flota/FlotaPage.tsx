@@ -6,8 +6,8 @@ import { coincide, CONSULTA_ESTRECHA, CONSULTA_MENOS_MOVIMIENTO } from '../../sh
 import { ToastProvider } from '../../shared/ui/Toast'
 import { AlertasOperativas } from '../alertas/AlertasOperativas'
 import { useAlertas, useTotalesAlertas } from '../alertas/alertasQueries'
-import { resumirOperativas } from '../alertas/operativas'
 import { usePanelContraido } from '../alertas/usePanelContraido'
+import { useResumenOperativo } from '../alertas/useResumenOperativo'
 import { AvisoSinPosicion } from './AvisoSinPosicion'
 import { PARAM_ALERTA, PARAM_VEHICULO } from './enlaceMapa'
 import { FlotaMapa } from './FlotaMapa'
@@ -122,10 +122,7 @@ function Torre() {
   const todos = useMemo(() => Object.values(vehiculos), [vehiculos])
   const lista = useMemo(() => filtrarVehiculos(todos, busqueda, estado), [todos, busqueda, estado])
   const conteos = useMemo(() => contarPorEstado(todos), [todos])
-  const resumen = useMemo(
-    () => (alertas.data ? resumirOperativas(alertas.data.items, vehiculos) : null),
-    [alertas.data, vehiculos],
-  )
+  const resumen = useResumenOperativo(alertas.data?.items)
   const operativos = conteos.TODOS
   const conSenal = todos.filter((v) => esOperativo(v) && tieneSenal(v, ahora)).length
   const verVehiculo = useCallback((id: string) => void navigate(`/vehiculos/${id}`), [navigate])

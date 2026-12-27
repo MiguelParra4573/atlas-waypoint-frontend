@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../auth/testing'
@@ -15,6 +15,17 @@ vi.mock('./FlotaMapa', () => ({
     <div data-testid="mapa">{vehiculos.length} marcadores</div>
   ),
 }))
+
+/** Cuántas veces se pintó el panel de alertas: su lista se rehace en cada pintada. */
+const panelPintado = vi.hoisted(() => ({ veces: 0 }))
+vi.mock('../alertas/useAlertasEnPanel', async (importar) => {
+  const real = await importar<typeof import('../alertas/useAlertasEnPanel')>()
+  const contado: typeof real.useAlertasEnPanel = (pendientes, opciones) => {
+    panelPintado.veces += 1
+    return real.useAlertasEnPanel(pendientes, opciones)
+  }
+  return { ...real, useAlertasEnPanel: contado }
+})
 
 const A = '11111111-1111-1111-1111-111111111111'
 const B = '22222222-2222-2222-2222-222222222222'
@@ -175,6 +186,45 @@ describe('FlotaPage', () => {
     expect(lista().getByRole('button', { name: /^BAJ001/ })).toBeInTheDocument()
     expect(lista().queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
     expect(leyenda.getByText('De baja')).toBeInTheDocument()
+  })
+
+  it('con 100 vehículos en movimiento, una lectura no repinta el panel de alertas', async () => {
+    const atender = fetchMock.getMockImplementation()!
+    const flota = Array.from({ length: 100 }, (_, i) => ({
+      vehicleId: i === 0 ? A : `v${i}`,
+      ts: new Date().toISOString(),
+      lat: -0.18,
+      lon: -78.47,
+      speedKmh: 20,
+      headingDeg: null,
+      plate: i === 0 ? 'ABC123' : `PBA-${1000 + i}`,
+      status: 'ACTIVE',
+    }))
+    fetchMock.mockImplementation((url, init) =>
+      String(url).includes('/fleet/snapshot')
+        ? Promise.resolve(respuestaJson(flota))
+        : atender(url, init),
+    )
+    pantalla()
+    const panel = within(await screen.findByRole('region', { name: 'Alertas operativas' }))
+    await panel.findByRole('button', { name: /^ABC123/ })
+    // Instantánea, alertas, totales y los dos avisos de pico y placa: que todo haya llegado.
+    await waitFor(() => expect(fetchMock.mock.calls).toHaveLength(5))
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    const antes = panelPintado.veces
+
+    for (const { vehicleId } of flota) {
+      act(() =>
+        useFlotaStore.getState().aplicarEvento({
+          schemaVersion: 1,
+          tipo: 'position',
+          vehicleId,
+          datos: { lat: -0.19, lon: -78.47, speedKmh: 40, ts: new Date().toISOString() },
+        }),
+      )
+    }
+
+    expect(panelPintado.veces).toBe(antes)
   })
 
   it('muestra el panel de alertas operativas con la placa y lo que pasó', async () => {

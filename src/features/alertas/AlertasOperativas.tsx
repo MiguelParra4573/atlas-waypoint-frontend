@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { Boton } from '../../shared/ui/Boton'
 import { tonoSeveridad } from '../../shared/ui/etiquetas'
 import { Severidad } from '../../shared/ui/Severidad'
@@ -22,7 +22,7 @@ const CLASES_FASE: Record<NonNullable<FilaPanel['fase']>, string> = {
   atendida: 'op__fila op__fila--atendida',
 }
 
-function Item({ alerta, placa, ahora, fase }: FilaPanel & { ahora: number }) {
+const Item = memo(function Item({ alerta, placa, ahora, fase }: FilaPanel & { ahora: number }) {
   const elegida = useSeleccionStore((s) => idDeAlerta(s.fijado?.alerta) === alerta.id)
   const senalar = useSeleccionStore((s) => s.senalar)
   const ubicar = useSeleccionStore((s) => s.ubicar)
@@ -54,7 +54,7 @@ function Item({ alerta, placa, ahora, fase }: FilaPanel & { ahora: number }) {
       </button>
     </li>
   )
-}
+})
 
 interface Props {
   /** `null` mientras no hay respuesta. */
@@ -69,8 +69,11 @@ interface Props {
   onAlternar: () => void
 }
 
-/** Panel de la torre: lo que está sin atender, y pulsarlo lleva al vehículo en el mapa. */
-export function AlertasOperativas({
+/**
+ * Panel de la torre: lo que está sin atender, y pulsarlo lleva al vehículo en el mapa. Memorizado:
+ * la torre se repinta con cada posición y esto no depende de ellas.
+ */
+export const AlertasOperativas = memo(function AlertasOperativas({
   resumen,
   error,
   soloRecientes,
@@ -174,4 +177,4 @@ export function AlertasOperativas({
       )}
     </section>
   )
-}
+})
