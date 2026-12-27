@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
+import { useSeleccionStore } from '../flota/seleccionStore'
 import { REFRESCO_FICHA_MS, VehiculoPage } from './VehiculoPage'
 
 vi.mock('react-leaflet', () => ({
@@ -222,6 +223,23 @@ it('sin telemetría lo dice y no ofrece el mapa', async () => {
   expect(screen.getByText('Sin entrega en curso')).toBeInTheDocument()
   expect(screen.getByRole('img', { name: /sin datos/ })).toBeInTheDocument()
   expect(enlaceMapa()).not.toBeInTheDocument()
+})
+
+const miga = () => screen.getByRole('link', { name: 'Torre de control' })
+
+it('la miga devuelve a la torre con la tarjeta del vehículo y lo deja anotado', async () => {
+  servidor()
+  montar()
+  await placa()
+  expect(miga()).toHaveAttribute('href', '/flota?vehiculo=v1')
+  expect(useSeleccionStore.getState().visto).toBe('v1')
+})
+
+it('sin posición, la miga lleva a la torre sin más', async () => {
+  servidor({ lat: null, lon: null })
+  montar()
+  await placa()
+  expect(miga()).toHaveAttribute('href', '/flota')
 })
 
 it('un vehículo de baja no ofrece el mapa', async () => {

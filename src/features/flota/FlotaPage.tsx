@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useNavigate, useNavigationType, useSearchParams } from 'react-router'
 import { hoyEnQuito, sumarDias } from '../../shared/tiempo'
 import { coincide, CONSULTA_ESTRECHA, CONSULTA_MENOS_MOVIMIENTO } from '../../shared/ui/medios'
 import { AlertasOperativas } from '../alertas/AlertasOperativas'
@@ -32,8 +32,10 @@ import { useAhora } from './useAhora'
 export function FlotaPage() {
   const navigate = useNavigate()
   const cliente = useQueryClient()
-  const [busqueda, setBusqueda] = useState('')
-  const [estado, setEstado] = useState<FiltroEstado>('TODOS')
+  const busqueda = useSeleccionStore((s) => s.busqueda)
+  const estado = useSeleccionStore((s) => s.filtro)
+  const buscar = useSeleccionStore((s) => s.buscar)
+  const filtrar = useSeleccionStore((s) => s.filtrar)
   // Solo lo que cambia con un clic: pasar el puntero no repinta la torre.
   const fijadoId = useSeleccionStore((s) => s.fijado?.id ?? null)
   const enfoque = useSeleccionStore((s) => s.enfoque)
@@ -84,6 +86,17 @@ export function FlotaPage() {
     )
   }, [pedido, flotaAlDia, setParametros])
 
+  // Al volver con «atrás» desde una ficha, su vehículo reaparece en el mapa con la tarjeta.
+  const navegacion = useNavigationType()
+  useEffect(() => {
+    if (!flotaAlDia) return
+    const { visto, recordar, ubicar } = useSeleccionStore.getState()
+    if (visto === null) return
+    recordar(null)
+    const vehiculo = useFlotaStore.getState().vehiculos[visto]
+    if (navegacion === 'POP' && vehiculo && esOperativo(vehiculo)) ubicar(vehiculo.id)
+  }, [flotaAlDia, navegacion])
+
   // En el celular la lista y las alertas están lejos del mapa: hay que ir a verlo.
   useEffect(() => {
     if (!enfoque || !coincide(CONSULTA_ESTRECHA)) return
@@ -111,7 +124,7 @@ export function FlotaPage() {
     if (fijado && !esOperativo(fijado) && nuevo !== 'DECOMMISSIONED') {
       useSeleccionStore.getState().cerrar()
     }
-    setEstado(nuevo)
+    filtrar(nuevo)
   }
   // Una sola consulta para toda la lista: cada fila solo mira si su id está en el conjunto.
   const restringidosHoy = useMemo(
@@ -163,7 +176,7 @@ export function FlotaPage() {
           estado={estado}
           ahora={ahora}
           restringidosHoy={restringidosHoy}
-          onBusqueda={setBusqueda}
+          onBusqueda={buscar}
           onEstado={cambiarEstado}
           onVerDetalle={verVehiculo}
         />

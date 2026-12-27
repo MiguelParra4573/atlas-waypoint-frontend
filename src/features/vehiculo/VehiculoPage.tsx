@@ -1,8 +1,10 @@
+import { useEffect } from 'react'
 import { useParams } from 'react-router'
 import { esApiError } from '../../shared/api/problem'
 import { Boton } from '../../shared/ui/Boton'
 import { EnlaceInterno } from '../../shared/ui/EnlaceInterno'
 import { REFRESCO_MS } from '../alertas/alertasQueries'
+import { useSeleccionStore } from '../flota/seleccionStore'
 import { AlertasAbiertas } from './AlertasAbiertas'
 import { CabeceraFicha } from './CabeceraFicha'
 import { HistorialAlertas } from './HistorialAlertas'
@@ -43,6 +45,10 @@ export function VehiculoPage() {
   const { id = '' } = useParams()
   const detalle = useVehicleDetail(id, { refrescarCada: REFRESCO_FICHA_MS })
   const alertas = useVehicleAlerts(id, { refrescarCada: REFRESCO_MS })
+  // Para que la torre, al volver atrás, muestre este vehículo.
+  useEffect(() => {
+    useSeleccionStore.getState().recordar(id)
+  }, [id])
 
   // Con datos en pantalla, un refresco que falla no borra la ficha.
   const v = detalle.data

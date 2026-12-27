@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../auth/testing'
 import { FlotaPage } from './FlotaPage'
 import { useFlotaStore } from './flotaStore'
+import { useSeleccionStore } from './seleccionStore'
 
 vi.mock('@microsoft/fetch-event-source', () => ({
   fetchEventSource: vi.fn(() => new Promise(() => undefined)),
@@ -94,6 +95,7 @@ describe('FlotaPage', () => {
     fetchMock.mockReset()
     vi.unstubAllGlobals()
     useFlotaStore.getState().reiniciar()
+    useSeleccionStore.setState({ busqueda: '', filtro: 'TODOS' })
   })
 
   it('muestra los vehículos del snapshot y filtra por placa', async () => {

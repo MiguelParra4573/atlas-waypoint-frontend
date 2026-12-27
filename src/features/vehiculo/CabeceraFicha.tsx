@@ -28,7 +28,8 @@ export function CabeceraFicha({ v }: { v: VehicleDetail }) {
   return (
     <header className="ficha__cab">
       <nav className="ficha__migas" aria-label="Ruta de navegación">
-        <Link to="/flota">Torre de control</Link> / Vehículos / {v.plate}
+        <Link to={enElMapa ? rutaEnMapa(v.id) : '/flota'}>Torre de control</Link> / Vehículos /{' '}
+        {v.plate}
       </nav>
       <div className="ficha__franja a-card">
         <div className="ficha__identidad">
