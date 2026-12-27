@@ -424,18 +424,7 @@
     position: sticky;
     left: 0;
     z-index: 1;
-    background: var(--bg);
     box-shadow: 1px 0 0 var(--border);
-  }
-  .cfg__contenido .modal .tabla th:first-child,
-  .cfg__contenido .modal .tabla td:first-child {
-    background: var(--surface);
-  }
-  .cfg__contenido .tabla .tabla__fila--selecc:hover > td:first-child {
-    background: var(--surface-2);
-  }
-  .cfg__contenido .tabla .tabla__fila[aria-current='true'] > td:first-child {
-    background: var(--in-bg);
   }
 
   /* Mapas: alto útil que deja a la vista con qué desplazar la página. */

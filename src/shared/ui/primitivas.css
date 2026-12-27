@@ -124,13 +124,47 @@
 }
 
 /* ── Tabla ────────────────────────────────────────────────────── */
+/* Fondos opacos: la columna fija del celular los reutiliza sin dejar ver lo que pasa por debajo. */
+:root {
+  --tabla-base: #ffffff;
+  --tabla-alterna: #f3f5f7;
+  --tabla-cursor: #e4e8ed;
+  --tabla-cab: #e9ecf0;
+}
+.a-dark {
+  --tabla-base: #1b1f24;
+  --tabla-alterna: #22272e;
+  --tabla-cursor: #303741;
+  --tabla-cab: #2a3038;
+}
 .tabla table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
 }
-.tabla th {
+/* Cada fila decide su fondo en `--fondo-fila` y todas sus celdas lo pintan. Prioridad:
+   seleccionada, cursor, alterna, base. */
+.tabla tr {
+  --fondo-fila: var(--tabla-base);
+}
+.tabla thead tr {
+  --fondo-fila: var(--tabla-cab);
+}
+.tabla tbody tr:nth-child(even) {
+  --fondo-fila: var(--tabla-alterna);
+}
+.tabla tbody tr.tabla__fila:hover {
+  --fondo-fila: var(--tabla-cursor);
+}
+.tabla tbody tr.tabla__fila[aria-current='true'] {
+  --fondo-fila: var(--in-bg);
+}
+.tabla th,
+.tabla td {
   padding: 12px;
+  background: var(--fondo-fila);
+}
+.tabla th {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -139,7 +173,6 @@
   border-bottom: 1px solid var(--border-input);
 }
 .tabla td {
-  padding: 12px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
@@ -148,12 +181,6 @@
 }
 .tabla__fila--selecc {
   cursor: pointer;
-}
-.tabla__fila--selecc:hover {
-  background: var(--surface-2);
-}
-.tabla__fila[aria-current='true'] {
-  background: var(--in-bg);
 }
 .tabla__estado {
   padding: 32px 12px;
