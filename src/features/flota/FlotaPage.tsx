@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { hoyEnQuito, sumarDias } from '../../shared/tiempo'
 import { contarSinReconocer, useAlertas } from '../alertas/alertasQueries'
 import { PanelAlertas } from '../alertas/PanelAlertas'
 import { FlotaMapa } from './FlotaMapa'
@@ -10,6 +11,8 @@ import { KpisTorre } from './KpisTorre'
 import { LeyendaMapa } from './LeyendaMapa'
 import { contarPorEstado, filtrarVehiculos, tieneSenal, type FiltroEstado } from './listaFlota'
 import { PanelVehiculos } from './PanelVehiculos'
+import { useAvisoPicoYPlaca } from './picoYPlacaApi'
+import { ResumenPicoYPlaca } from './ResumenPicoYPlaca'
 import { mantenerStream } from './streamFlota'
 import './torre.css'
 import { useAhora } from './useAhora'
@@ -22,6 +25,10 @@ export function FlotaPage() {
   const vehiculos = useFlotaStore((s) => s.vehiculos)
   const ahora = useAhora()
   const alertas = useAlertas(0)
+  // `useAhora` repinta cada pocos segundos: al pasar la medianoche cambian las fechas solas.
+  const hoy = hoyEnQuito()
+  const picoHoy = useAvisoPicoYPlaca(hoy)
+  const picoManana = useAvisoPicoYPlaca(sumarDias(hoy, 1))
 
   const carga = useQuery({
     queryKey: ['flota', 'inicial'],
@@ -86,12 +93,15 @@ export function FlotaPage() {
           onEstado={setEstado}
           onSeleccionar={verVehiculo}
         />
-        <div className="torre__mapa">
-          <FlotaMapa vehiculos={lista} ahora={ahora} onSeleccionar={verVehiculo} />
-          <p className="torre__lugar">
-            <strong>Quito</strong> {todos.length} vehículos con posición
-          </p>
-          <LeyendaMapa conteos={conteos} sinSenal={todos.length - conSenal} />
+        <div className="torre__centro">
+          <ResumenPicoYPlaca hoy={picoHoy} manana={picoManana} />
+          <div className="torre__mapa">
+            <FlotaMapa vehiculos={lista} ahora={ahora} onSeleccionar={verVehiculo} />
+            <p className="torre__lugar">
+              <strong>Quito</strong> {todos.length} vehículos con posición
+            </p>
+            <LeyendaMapa conteos={conteos} sinSenal={todos.length - conSenal} />
+          </div>
         </div>
         <PanelAlertas placas={placas} />
       </div>

@@ -157,6 +157,24 @@ describe('Pico y placa en Reglas de alerta', () => {
     })
   })
 
+  it('al guardar refresca las reglas y el aviso de la torre', async () => {
+    const invalidar = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+    servidor(ACTIVA, () => respuestaJson(ACTIVA))
+    pantalla()
+    await abrir()
+    await screen.findByRole('option', { name: 'Centro de Quito' })
+    fireEvent.click(guardar())
+
+    await screen.findByText('Pico y placa guardado')
+    for (const queryKey of [
+      ['configuracion', 'pico-y-placa'],
+      ['configuracion', 'reglas-alerta'],
+      ['pico-y-placa', 'aviso'],
+    ])
+      expect(invalidar).toHaveBeenCalledWith({ queryKey })
+    invalidar.mockRestore()
+  })
+
   it('valida las franjas: fin posterior, sin solape y entre una y seis', async () => {
     servidor()
     pantalla()

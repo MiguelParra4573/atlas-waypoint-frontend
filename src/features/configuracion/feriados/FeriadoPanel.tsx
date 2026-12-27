@@ -5,6 +5,7 @@ import { esApiError } from '../../../shared/api/problem'
 import { etiquetaClaseFeriado } from '../../../shared/ui/etiquetas'
 import { Field, Input, Select } from '../../../shared/ui/Field'
 import { FormModal } from '../../../shared/ui/FormModal'
+import { CLAVE_AVISO_PICO } from '../../flota/picoYPlacaApi'
 import {
   LARGO_MAXIMO,
   useErroresEnLinea,
@@ -58,7 +59,10 @@ export function FeriadoPanel({ feriado, onCerrar, onGuardado }: Props) {
       return feriado ? editarFeriado(feriado.id, datos) : crearFeriado(datos)
     },
     onSuccess: async () => {
-      await cliente.invalidateQueries({ queryKey: CLAVE_FERIADOS })
+      await Promise.all([
+        cliente.invalidateQueries({ queryKey: CLAVE_FERIADOS }),
+        cliente.invalidateQueries({ queryKey: CLAVE_AVISO_PICO }),
+      ])
       onGuardado(`«${nombre.trim()}» ${feriado ? 'actualizado' : 'creado'}`, fecha)
     },
     onError: (e) => {

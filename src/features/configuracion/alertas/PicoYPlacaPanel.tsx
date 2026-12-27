@@ -5,6 +5,7 @@ import { etiquetaSeveridad } from '../../../shared/ui/etiquetas'
 import { Field, Select } from '../../../shared/ui/Field'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { useErroresEnLinea } from '../../../shared/validacion'
+import { CLAVE_AVISO_PICO } from '../../flota/picoYPlacaApi'
 import { CamposDigitos } from './CamposDigitos'
 import { CamposFranjas, type FranjaEnEdicion } from './CamposFranjas'
 import { errorDeFranja, erroresDePicoYPlaca } from './picoYPlaca'
@@ -69,6 +70,7 @@ export function PicoYPlacaPanel({ config, onCerrar, onGuardado }: Props) {
       await Promise.all([
         cliente.invalidateQueries({ queryKey: CLAVE_PICO_CONFIG }),
         cliente.invalidateQueries({ queryKey: CLAVE_REGLAS }),
+        cliente.invalidateQueries({ queryKey: CLAVE_AVISO_PICO }),
       ])
       onGuardado()
     },

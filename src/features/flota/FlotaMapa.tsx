@@ -1,5 +1,6 @@
 import 'leaflet/dist/leaflet.css'
-import { CircleMarker, MapContainer, Tooltip, ZoomControl } from 'react-leaflet'
+import { useEffect } from 'react'
+import { CircleMarker, MapContainer, Tooltip, useMap, ZoomControl } from 'react-leaflet'
 import { CapaBase } from '../../shared/mapa/CapaBase'
 import { QUITO } from '../../shared/geo'
 import { estiloMarcador, tieneSenal } from './listaFlota'
@@ -11,6 +12,21 @@ interface Props {
   onSeleccionar: (id: string) => void
 }
 
+/**
+ * Leaflet solo se entera de los cambios de tamaño de la ventana; el hueco del mapa también cambia
+ * cuando aparece o se despliega el resumen de pico y placa.
+ */
+function AjustarAlTamano() {
+  const mapa = useMap()
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const observador = new ResizeObserver(() => mapa.invalidateSize())
+    observador.observe(mapa.getContainer())
+    return () => observador.disconnect()
+  }, [mapa])
+  return null
+}
+
 export function FlotaMapa({ vehiculos, ahora, onSeleccionar }: Props) {
   return (
     <MapContainer
@@ -20,6 +36,7 @@ export function FlotaMapa({ vehiculos, ahora, onSeleccionar }: Props) {
       style={{ height: '100%', width: '100%' }}
     >
       <CapaBase />
+      <AjustarAlTamano />
       <ZoomControl position="bottomright" />
       {vehiculos.map((v) => (
         <CircleMarker

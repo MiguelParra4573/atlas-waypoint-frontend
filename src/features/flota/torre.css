@@ -141,9 +141,77 @@
   letter-spacing: 0.02em;
 }
 
+/* Columna central: el resumen de pico y placa (si hay) y el mapa en lo que quede. */
+.torre__centro {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pico {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.pico__dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 40px;
+}
+
+.pico__dia > strong {
+  min-width: 64px;
+}
+
+.pico__ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--text);
+  font: 500 14px/1 var(--f-body);
+}
+
+.pico__ver:hover {
+  background: var(--surface-2);
+}
+
+.pico__ver[aria-expanded='true'] .i {
+  transform: rotate(180deg);
+}
+
+/* Muchas placas se desplazan aquí dentro: no se comen el mapa. */
+.pico__placas {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  column-gap: 8px;
+  max-height: 120px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.pico__placas a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 4px;
+}
+
 /* Mapa central: teselas en gris, como el mapa del diseño, y controles sobre él */
 .torre__mapa {
   position: relative;
+  flex: 1;
   /* Las capas del mapa y sus controles no pasan por encima del menú ni de las ventanas. */
   isolation: isolate;
   min-height: 0;
