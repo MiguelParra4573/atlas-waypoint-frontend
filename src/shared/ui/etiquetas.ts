@@ -51,6 +51,14 @@ export const etiquetaEstadoEntrega = mapa({
 
 export const etiquetaEstadoUsuario = mapa({ ACTIVE: 'Activo', INACTIVE: 'Inactivo' })
 
+export const etiquetaProposito = mapa({
+  DELIVERY: 'Reparto',
+  SLOW_ZONE: 'Velocidad reducida',
+  RISK: 'Riesgo',
+  DEPOT: 'Patio o centro',
+  OTHER: 'Otra',
+})
+
 export const etiquetaClaseDeLugar = mapa({
   INTERSECTION: 'Cruce',
   STREET: 'Calle',

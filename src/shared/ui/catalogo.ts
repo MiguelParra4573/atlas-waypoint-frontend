@@ -7,6 +7,7 @@ import {
   etiquetaEstadoEntrega,
   etiquetaEstadoUsuario,
   etiquetaEstadoVehiculo,
+  etiquetaProposito,
   etiquetaSeveridad,
   etiquetaTipoAlerta,
   tonoEstadoVehiculo,
@@ -72,6 +73,18 @@ export const CATALOGOS = {
       ZONE_ENTRY: 'i-log-in',
       OFF_HOURS: 'i-clock',
       PICO_Y_PLACA: 'i-calendar-days',
+    },
+  },
+  /** Para qué sirve una geocerca. */
+  proposito: {
+    etiqueta: etiquetaProposito,
+    tono: segun({ DELIVERY: 'ok', SLOW_ZONE: 'wa', RISK: 'er', DEPOT: 'in' }),
+    iconos: {
+      DELIVERY: 'i-truck',
+      SLOW_ZONE: 'i-gauge',
+      RISK: 'i-alert',
+      DEPOT: 'i-warehouse',
+      OTHER: 'i-pentagon',
     },
   },
   /** Para lo que el servidor marca con `active`: usuarios, conductores, centros… */
