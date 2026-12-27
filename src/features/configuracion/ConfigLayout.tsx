@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { Forbidden } from '../auth/RequirePermission'
 import { useSessionStore } from '../auth/sessionStore'
@@ -8,6 +8,7 @@ import { Marca } from '../../shared/ui/Marca'
 import { ToastProvider } from '../../shared/ui/Toast'
 import { SeccionContext } from './seccionActual'
 import { gruposPermitidos, SECCIONES_CONFIGURACION } from './secciones'
+import { useGruposContraidos } from './useGruposContraidos'
 import './configuracion.css'
 
 /** El mismo corte que `configuracion.css`: por debajo, el menú lateral es un panel que se abre. */
@@ -49,12 +50,14 @@ export function ConfigLayout() {
     }
   }, [menuAbierto])
 
-  if (grupos.length === 0) return <Forbidden />
-
   const actual = SECCIONES_CONFIGURACION.find((s) =>
     pathname.startsWith(`/configuracion/${s.ruta}`),
   )
   const grupoActual = grupos.find((g) => g.secciones.some((s) => s === actual))
+  const { contraidos, alternar } = useGruposContraidos(grupoActual?.tono, pathname)
+  const idGrupos = useId()
+
+  if (grupos.length === 0) return <Forbidden />
 
   return (
     <ToastProvider>
@@ -95,31 +98,55 @@ export function ConfigLayout() {
             <span className="i i-20 i-x" aria-hidden="true" />
           </button>
           <nav className="cfg__lista" aria-label="Configuración">
-            {grupos.map((g) => (
-              <div
-                key={g.etiqueta}
-                className="cfg__bloque"
-                role="group"
-                aria-label={g.etiqueta}
-                data-tono={g.tono}
-              >
-                <p className="cfg__grupo" aria-hidden="true">
-                  <span className={`i i-20 ${g.icono} cfg__grupo-icono`} />
-                  {g.etiqueta}
-                </p>
-                {g.secciones.map((s) => (
-                  <NavLink
-                    key={s.ruta}
-                    to={s.ruta}
-                    className="cfg__item"
-                    onClick={() => setMenuAbierto(false)}
+            {grupos.map((g) => {
+              const abierto = !contraidos.includes(g.tono)
+              const idOpciones = `${idGrupos}-${g.tono}`
+              // Contraído, el grupo dice que la pantalla abierta está dentro.
+              const oculta = !abierto && g === grupoActual ? actual : undefined
+              return (
+                <div
+                  key={g.etiqueta}
+                  className="cfg__bloque"
+                  role="group"
+                  aria-label={g.etiqueta}
+                  data-tono={g.tono}
+                >
+                  <button
+                    type="button"
+                    className="cfg__grupo"
+                    aria-expanded={abierto}
+                    aria-controls={idOpciones}
+                    data-actual={oculta ? true : undefined}
+                    onClick={() => alternar(g.tono)}
                   >
-                    <span className={`i ${s.icono}`} aria-hidden="true" />
-                    {s.etiqueta}
-                  </NavLink>
-                ))}
-              </div>
-            ))}
+                    <span className={`i i-20 ${g.icono} cfg__grupo-icono`} aria-hidden="true" />
+                    <span className="cfg__grupo-texto">
+                      <span className="cfg__grupo-nombre">{g.etiqueta}</span>
+                      {oculta && (
+                        <>
+                          {' '}
+                          <span className="cfg__grupo-actual">Estás en {oculta.etiqueta}</span>
+                        </>
+                      )}
+                    </span>
+                    <span className="i i-down cfg__grupo-flecha" aria-hidden="true" />
+                  </button>
+                  <div id={idOpciones} className="cfg__opciones" hidden={!abierto}>
+                    {g.secciones.map((s) => (
+                      <NavLink
+                        key={s.ruta}
+                        to={s.ruta}
+                        className="cfg__item"
+                        onClick={() => setMenuAbierto(false)}
+                      >
+                        <span className={`i ${s.icono}`} aria-hidden="true" />
+                        {s.etiqueta}
+                      </NavLink>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
           </nav>
           <div className="cfg__perfil">
             <MenuUsuario />

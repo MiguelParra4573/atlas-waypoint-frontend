@@ -134,16 +134,63 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
-  padding: 0 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 0 var(--r-2) var(--r-2) 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.cfg__grupo:hover {
+  background: var(--surface-2);
+}
+.cfg__grupo[data-actual] {
+  background: var(--in-bg);
+}
+.cfg__grupo:focus-visible {
+  outline-offset: -2px;
+}
+.cfg__grupo-icono {
+  color: var(--tono);
+}
+.cfg__grupo-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.cfg__grupo-nombre {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text);
 }
-.cfg__grupo-icono {
-  color: var(--tono);
+.cfg__grupo-actual {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.cfg__grupo-flecha {
+  color: var(--text-2);
+}
+.cfg__grupo[aria-expanded='false'] .cfg__grupo-flecha {
+  transform: rotate(-90deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cfg__grupo-flecha {
+    transition: transform 0.12s ease-out;
+  }
+  .cfg__opciones {
+    animation: cfg-desplegar 0.12s ease-out;
+  }
+}
+@keyframes cfg-desplegar {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 .cfg__item:focus-visible {
   outline-offset: -2px;

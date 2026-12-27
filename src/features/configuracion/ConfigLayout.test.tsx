@@ -6,6 +6,7 @@ import { routes } from '../../app/routes'
 import { useSessionStore } from '../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
 import { PERFIL } from '../perfil/testing'
+import { CLAVE_GRUPOS } from './useGruposContraidos'
 
 // Leaflet necesita un navegador de verdad; las pruebas de la pantalla de geocercas cubren el mapa.
 vi.mock('./geocercas/GeocercasMapa', () => ({ GeocercasMapa: () => null }))
@@ -24,12 +25,14 @@ configure({ asyncUtilTimeout: 5000 })
 /** Abre la ruta y espera a que terminen de descargar el layout y la página. */
 async function abrir(ruta: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createMemoryRouter(routes, { initialEntries: [ruta] })
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [ruta] })} />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
   await waitFor(() => expect(screen.queryByText('Cargando página…')).not.toBeInTheDocument())
+  return router
 }
 
 function iniciarSesion(permisos: string[], rol = 'ADMIN') {
@@ -41,6 +44,7 @@ const TODOS = ['GESTIONAR_USUARIOS', 'GESTIONAR_FLOTA', 'GESTIONAR_GEOCERCAS', '
 describe('Configuración', () => {
   beforeEach(() => {
     useSessionStore.getState().clear()
+    localStorage.clear()
     // Las pantallas de flota cargan su lista al abrirse: aquí basta una página vacía.
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockImplementation((entrada) =>
@@ -193,6 +197,118 @@ describe('Configuración', () => {
       )
     },
   )
+
+  describe('grupos plegables', () => {
+    const grupo = (nombre: string) => screen.getByRole('button', { name: new RegExp(`^${nombre}`) })
+    const opcion = (nombre: string) => screen.queryByRole('link', { name: nombre })
+    const estado = () =>
+      ['Acceso', 'Flota', 'Zonas', 'Operación'].map((g) => grupo(g).getAttribute('aria-expanded'))
+    const guardado = () => JSON.parse(localStorage.getItem(CLAVE_GRUPOS) ?? 'null') as unknown
+
+    it('la primera vez están todos abiertos y cada botón controla sus opciones', async () => {
+      iniciarSesion(TODOS)
+
+      await abrir('/configuracion/vehiculos')
+
+      expect(estado()).toEqual(['true', 'true', 'true', 'true'])
+      const opciones = document.getElementById(grupo('Flota').getAttribute('aria-controls')!)
+      expect(opciones).toContainElement(opcion('Conductores'))
+      expect(opciones).not.toContainElement(opcion('Usuarios'))
+    })
+
+    it('contraer oculta las opciones, se recuerda, y se puede volver a abrir', async () => {
+      iniciarSesion(TODOS)
+      await abrir('/configuracion/vehiculos')
+
+      fireEvent.click(grupo('Acceso'))
+
+      expect(grupo('Acceso')).toHaveAttribute('aria-expanded', 'false')
+      expect(opcion('Usuarios')).not.toBeInTheDocument()
+      expect(opcion('Vehículos')).toBeInTheDocument()
+      expect(guardado()).toEqual(['acceso'])
+
+      fireEvent.click(grupo('Acceso'))
+
+      expect(opcion('Usuarios')).toBeInTheDocument()
+      expect(guardado()).toEqual([])
+    })
+
+    it('al volver a entrar respeta lo recordado', async () => {
+      localStorage.setItem(CLAVE_GRUPOS, JSON.stringify(['acceso', 'zonas']))
+      iniciarSesion(TODOS)
+
+      await abrir('/configuracion/vehiculos')
+
+      expect(estado()).toEqual(['false', 'true', 'false', 'true'])
+    })
+
+    it.each(['no es json', '{"acceso":true}', 'null', '"acceso"', '[1,null,{}]'])(
+      'con %s guardado abre todos',
+      async (basura) => {
+        localStorage.setItem(CLAVE_GRUPOS, basura)
+        iniciarSesion(TODOS)
+
+        await abrir('/configuracion/vehiculos')
+
+        expect(estado()).toEqual(['true', 'true', 'true', 'true'])
+      },
+    )
+
+    it('funciona aunque el almacenamiento falle al leer y al escribir', async () => {
+      const fallar = () => {
+        throw new DOMException('bloqueado', 'SecurityError')
+      }
+      const leer = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(fallar)
+      const escribir = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(fallar)
+      iniciarSesion(TODOS)
+      await abrir('/configuracion/vehiculos')
+
+      fireEvent.click(grupo('Zonas'))
+
+      expect(grupo('Zonas')).toHaveAttribute('aria-expanded', 'false')
+      expect(escribir).toHaveBeenCalled()
+      leer.mockRestore()
+      escribir.mockRestore()
+    })
+
+    it('el grupo de la pantalla a la que se llega se abre solo', async () => {
+      localStorage.setItem(CLAVE_GRUPOS, JSON.stringify(['flota', 'zonas']))
+      iniciarSesion(TODOS)
+
+      const router = await abrir('/configuracion/vehiculos')
+
+      expect(estado()).toEqual(['true', 'true', 'false', 'true'])
+
+      await act(() => router.navigate('/configuracion/geocercas'))
+
+      expect(grupo('Zonas')).toHaveAttribute('aria-expanded', 'true')
+      expect(guardado()).toEqual([])
+    })
+
+    it('contraer el grupo actual se respeta y el botón dice que ahí está la pantalla', async () => {
+      iniciarSesion(TODOS)
+      await abrir('/configuracion/conductores')
+      expect(grupo('Flota')).toHaveAccessibleName('Flota')
+
+      fireEvent.click(grupo('Flota'))
+
+      expect(grupo('Flota')).toHaveAttribute('aria-expanded', 'false')
+      expect(grupo('Flota')).toHaveAccessibleName('Flota Estás en Conductores')
+      expect(opcion('Conductores')).not.toBeInTheDocument()
+      fireEvent.click(grupo('Zonas'))
+      expect(grupo('Flota')).toHaveAttribute('aria-expanded', 'false')
+      expect(grupo('Zonas')).toHaveAccessibleName('Zonas')
+    })
+
+    it('solo hay botones de los grupos que la sesión puede abrir', async () => {
+      iniciarSesion(['GESTIONAR_FLOTA'])
+
+      await abrir('/configuracion/vehiculos')
+
+      const lista = within(screen.getByRole('navigation', { name: 'Configuración' }))
+      expect(lista.getAllByRole('button').map((b) => b.textContent)).toEqual(['Flota'])
+    })
+  })
 
   describe('menú de secciones en pantalla estrecha', () => {
     const boton = () => screen.getByRole('button', { name: /^Secciones/ })
