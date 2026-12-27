@@ -1,0 +1,174 @@
+import { duracionEnMinutos, fechaHora } from '../../shared/tiempo'
+import { Boton } from '../../shared/ui/Boton'
+import { EnlaceInterno } from '../../shared/ui/EnlaceInterno'
+import { etiquetaEstadoAlerta, tonoSeveridad } from '../../shared/ui/etiquetas'
+import { Severidad } from '../../shared/ui/Severidad'
+import { rutaEnMapa } from '../flota/enlaceMapa'
+import { haceCuanto } from '../flota/listaFlota'
+import type { Alert, VehiculoEnBandeja } from './alertasApi'
+import { sinReconocer } from './alertasQueries'
+import { explicarAlerta, tituloDeAlerta } from './explicarAlerta'
+import { porGravedad } from './porGravedad'
+
+/** Desde cuándo tiene el vehículo algo abierto: la más antigua de sus alertas. */
+function masAntigua(alertas: readonly Alert[]): string {
+  return alertas.flatMap((a) => (a.triggeredAt ? [a.triggeredAt] : [])).sort()[0] ?? ''
+}
+
+function llevaAbierta(desde: string | null, ahora: number): string | null {
+  const ms = ahora - Date.parse(desde ?? '')
+  if (Number.isNaN(ms)) return null
+  return `Lleva ${ms < 60_000 ? 'menos de 1 min' : duracionEnMinutos(ms / 60_000)} abierta`
+}
+
+interface Acciones {
+  /** Sin permiso no hay casillas ni botones de reconocer. */
+  puedeReconocer: boolean
+  /** Se está reconociendo, o lo que se ve es de la página anterior. */
+  bloqueado: boolean
+  onReconocer: (ids: string[]) => void
+}
+
+function Detalle({
+  alerta,
+  placa,
+  ahora,
+  puedeReconocer,
+  bloqueado,
+  onReconocer,
+}: Acciones & { alerta: Alert; placa: string; ahora: number }) {
+  const titulo = tituloDeAlerta(alerta)
+  const lleva = llevaAbierta(alerta.triggeredAt, ahora)
+  return (
+    <li className={`bandeja__alerta is-${tonoSeveridad(alerta.severity)}`}>
+      <div className="bandeja__alerta-cab">
+        <h3>{titulo}</h3>
+        <Severidad valor={alerta.severity} />
+        <span className={`a-badge ${alerta.status === 'ACTIVE' ? 'is-in' : 'is-ne'}`}>
+          {etiquetaEstadoAlerta(alerta.status)}
+        </span>
+      </div>
+      <p>{explicarAlerta(alerta)}</p>
+      <p className="muted num">
+        <time dateTime={alerta.triggeredAt ?? undefined}>{fechaHora(alerta.triggeredAt)}</time>
+        {lleva && ` · ${lleva}`}
+      </p>
+      {puedeReconocer && alerta.status === 'ACTIVE' && (
+        <Boton
+          icono="confirmar"
+          tamano="sm"
+          className="bandeja__reconocer"
+          aria-label={`Reconocer ${titulo} de ${placa}`}
+          disabled={bloqueado}
+          onClick={() => onReconocer([alerta.id])}
+        >
+          Reconocer
+        </Boton>
+      )}
+    </li>
+  )
+}
+
+interface Props extends Acciones {
+  vehiculo: VehiculoEnBandeja
+  ahora: number
+  abierta: boolean
+  onAlternar: () => void
+  seleccionada: boolean
+  onSeleccionar: (marcada: boolean) => void
+}
+
+/** Un vehículo de la bandeja: contraída resume, desplegada lista cada alerta. */
+export function FilaVehiculo({
+  vehiculo,
+  ahora,
+  abierta,
+  onAlternar,
+  seleccionada,
+  onSeleccionar,
+  ...acciones
+}: Props) {
+  const { puedeReconocer, bloqueado, onReconocer } = acciones
+  const { plate: placa, openCount, unacknowledgedCount } = vehiculo
+  const alertas = [...vehiculo.alerts].sort(porGravedad)
+  const principal = alertas[0]
+  const pendientes = sinReconocer(vehiculo)
+  const idDetalle = `bandeja-${vehiculo.vehicleId}`
+
+  return (
+    <li className={`bandeja__vehiculo is-${tonoSeveridad(vehiculo.maxSeverity)}`}>
+      <div className="bandeja__fila">
+        {puedeReconocer && (
+          <label className="bandeja__casilla">
+            <input
+              type="checkbox"
+              aria-label={`Seleccionar ${placa}`}
+              checked={seleccionada}
+              disabled={bloqueado || pendientes.length === 0}
+              onChange={(e) => onSeleccionar(e.target.checked)}
+            />
+          </label>
+        )}
+        <button
+          type="button"
+          className="bandeja__resumen"
+          aria-expanded={abierta}
+          aria-controls={idDetalle}
+          onClick={onAlternar}
+        >
+          <span className="i i-right bandeja__flecha" aria-hidden="true" />
+          <span className="a-placa">{placa}</span>
+          <span className="bandeja__gravedad">
+            <Severidad valor={vehiculo.maxSeverity} />
+          </span>
+          <span className="bandeja__frase">
+            {principal ? explicarAlerta(principal) : 'Alertas abiertas'}
+            {openCount > 1 && <strong> y {openCount - 1} más</strong>}
+          </span>
+          <span className="bandeja__cuenta num">
+            {unacknowledgedCount > 0 ? (
+              <strong>{unacknowledgedCount} sin reconocer</strong>
+            ) : (
+              <span className="muted">Todo reconocido</span>
+            )}
+          </span>
+          <span className="bandeja__desde muted">
+            <span>Desde {haceCuanto(masAntigua(alertas), ahora, 'sin fecha')}</span>
+            {vehiculo.driverName && <span>{vehiculo.driverName}</span>}
+          </span>
+        </button>
+        <EnlaceInterno
+          a={rutaEnMapa(vehiculo.vehicleId)}
+          icono="verEnMapa"
+          tamano="sm"
+          className="bandeja__mapa"
+          aria-label={`Ver ${placa} en el mapa`}
+        >
+          Ver en el mapa
+        </EnlaceInterno>
+      </div>
+      <div id={idDetalle} className="bandeja__detalle" hidden={!abierta}>
+        {abierta && (
+          <>
+            {puedeReconocer && pendientes.length > 1 && (
+              <Boton
+                icono="confirmar"
+                tamano="sm"
+                className="bandeja__reconocer"
+                disabled={bloqueado}
+                onClick={() => onReconocer(pendientes)}
+              >
+                Reconocer las {pendientes.length} de {placa}
+              </Boton>
+            )}
+            <ul aria-label={`Alertas de ${placa}`}>
+              {alertas.map((a) => (
+                <Detalle key={a.id} alerta={a} placa={placa} ahora={ahora} {...acciones} />
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </li>
+  )
+}

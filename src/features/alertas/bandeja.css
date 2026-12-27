@@ -1,0 +1,286 @@
+/* Bandeja de Alertas: una fila densa por vehículo que se despliega. */
+.bandeja {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.bandeja .paginador {
+  margin-top: 0;
+}
+
+.bandeja__totales {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.bandeja__totales > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 16px;
+}
+.bandeja__totales dt {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.bandeja__totales dd {
+  margin: 0;
+  font: 600 28px/1.2 var(--f-head);
+}
+
+.bandeja__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.bandeja__filtros .a-search {
+  width: 220px;
+}
+.bandeja__filtros .a-search > input {
+  width: 100%;
+}
+.bandeja__filtro {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.bandeja__filtro .chips {
+  overflow-x: auto;
+}
+.bandeja__filtro .chips .a-chip:focus-visible {
+  outline-offset: -4px;
+}
+
+.bandeja__fallo,
+.bandeja__vacio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.bandeja__vacio {
+  flex-direction: column;
+  padding: 40px 16px;
+  text-align: center;
+}
+
+.bandeja__lista {
+  overflow: hidden;
+}
+.bandeja__lista ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bandeja__lista[aria-busy='true'] > ul {
+  opacity: 0.6;
+}
+
+.bandeja__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 4px;
+  border-bottom: 1px solid var(--border-input);
+  border-left: 4px solid transparent;
+  background: var(--surface-2);
+  font-size: 14px;
+}
+.bandeja__acciones .bandeja__reconocer {
+  margin-left: auto;
+}
+
+.bandeja__casilla {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.bandeja__casilla input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.bandeja__vehiculo {
+  border-bottom: 1px solid var(--border);
+  border-left: 4px solid var(--x-solid);
+}
+.bandeja__vehiculo:last-child {
+  border-bottom: 0;
+}
+.bandeja__fila {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px 0 4px;
+}
+.bandeja__resumen {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 16px 116px 64px minmax(0, 1fr) 112px 140px;
+  grid-template-areas: 'flecha placa gravedad frase cuenta desde';
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+.bandeja__resumen:hover {
+  background: var(--surface-2);
+}
+.bandeja__resumen:focus-visible {
+  outline-offset: -2px;
+}
+.bandeja__flecha {
+  grid-area: flecha;
+}
+.bandeja__resumen[aria-expanded='true'] .bandeja__flecha {
+  transform: rotate(90deg);
+}
+.bandeja__resumen .a-placa {
+  grid-area: placa;
+  justify-self: start;
+}
+.bandeja__gravedad {
+  grid-area: gravedad;
+}
+.bandeja__frase {
+  grid-area: frase;
+  overflow-wrap: anywhere;
+}
+.bandeja__cuenta {
+  grid-area: cuenta;
+}
+.bandeja__desde {
+  grid-area: desde;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.bandeja__mapa {
+  flex: none;
+}
+
+.bandeja__detalle:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 12px 8px 44px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.bandeja__detalle > .bandeja__reconocer {
+  align-self: flex-end;
+  margin: 4px 0;
+}
+.bandeja__alerta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.bandeja__alerta:last-child {
+  border-bottom: 0;
+}
+.bandeja__alerta > * {
+  grid-column: 1;
+}
+.bandeja__alerta > .bandeja__reconocer {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+}
+.bandeja__alerta-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.bandeja__alerta h3 {
+  margin: 0;
+  font: 600 16px/1.3 var(--f-head);
+}
+
+/* Sin ancho para una sola línea: la frase pasa debajo de la placa. */
+@media (max-width: 1100px) {
+  .bandeja__resumen {
+    grid-template-columns: 16px 116px 64px minmax(0, 1fr) 140px;
+    grid-template-areas:
+      'flecha placa gravedad cuenta desde'
+      '. frase frase frase desde';
+  }
+}
+
+@media (max-width: 600px) {
+  .bandeja.pagina {
+    padding: 16px 12px 32px;
+  }
+  .bandeja__totales {
+    gap: 8px;
+  }
+  .bandeja__totales > div {
+    padding: 8px 10px;
+  }
+  .bandeja__filtros .a-search,
+  .bandeja__filtro {
+    width: 100%;
+  }
+  .bandeja .a-btn {
+    min-height: 40px;
+  }
+  .bandeja__fila {
+    align-items: flex-start;
+    padding: 4px 4px 4px 0;
+  }
+  .bandeja__casilla,
+  .bandeja__mapa {
+    margin-top: 6px;
+  }
+  .bandeja__resumen {
+    grid-template-columns: 16px auto minmax(0, 1fr);
+    grid-template-areas:
+      'flecha placa gravedad'
+      '. frase frase'
+      '. cuenta cuenta'
+      '. desde desde';
+  }
+  /* Solo el icono; el nombre del enlace sigue en `aria-label`. */
+  .bandeja__mapa {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .bandeja__mapa .a-btn__texto {
+    display: none;
+  }
+  .bandeja__detalle:not([hidden]) {
+    padding-left: 12px;
+  }
+  .bandeja__alerta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bandeja__alerta > .bandeja__reconocer {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+  }
+}

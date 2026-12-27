@@ -1,204 +1,442 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
 import { AlertasPage } from './AlertasPage'
+import type { Alert, VehiculoEnBandeja } from './alertasApi'
 
-// Las placas salen de otra consulta: se sustituye para no mezclarla con las respuestas de alertas.
-vi.mock('../flota/flotaApi', () => ({
-  pedirSnapshot: () => Promise.resolve([{ vehicleId: 'veh-a2', plate: 'PBA-1234' }]),
-}))
-
-const alerta = (id: string, status = 'ACTIVE') => ({
+const alerta = (id: string, cambios: Partial<Alert> = {}): Alert => ({
   id,
-  vehicleId: `veh-${id}`,
+  vehicleId: 'v1',
   deliveryId: null,
   type: 'SPEEDING',
   severity: 'MEDIUM',
-  status,
+  status: 'ACTIVE',
   triggeredAt: '2026-12-21T10:00:00Z',
   lastSeenAt: null,
   acknowledgedBy: null,
   acknowledgedAt: null,
   resolvedAt: null,
+  ...cambios,
 })
-const pagina = (items: unknown[]) => ({ items, page: 0, size: 20, total: items.length })
 
-function pantalla() {
+function vehiculo(
+  vehicleId: string,
+  plate: string,
+  alerts: Alert[],
+  cambios: Partial<VehiculoEnBandeja> = {},
+): VehiculoEnBandeja {
+  return {
+    vehicleId,
+    plate,
+    vehicleStatus: 'ACTIVE',
+    driverName: null,
+    maxSeverity: 'MEDIUM',
+    openCount: alerts.length,
+    unacknowledgedCount: alerts.filter((a) => a.status === 'ACTIVE').length,
+    lastTriggeredAt: '2026-12-21T10:00:00Z',
+    alerts,
+    ...cambios,
+  }
+}
+
+const uno = () =>
+  vehiculo(
+    'v1',
+    'PBA-0091',
+    [
+      alerta('a1', { severity: 'LOW', type: 'NO_SIGNAL' }),
+      alerta('a2', {
+        severity: 'HIGH',
+        measuredValue: 78,
+        thresholdValue: 50,
+        zoneName: 'Quito Norte',
+      }),
+      alerta('a3', { status: 'ACKNOWLEDGED', type: 'LONG_STOP' }),
+    ],
+    { maxSeverity: 'HIGH', driverName: 'Ana Ruiz' },
+  )
+const dos = () => vehiculo('v2', 'GYE-1234', [alerta('b1', { vehicleId: 'v2' })])
+
+/** El servidor de la prueba: responde la bandeja actual y apunta lo que se le pide reconocer. */
+let filas: VehiculoEnBandeja[]
+let total: number | null
+let omitidas: string[]
+let reconocidos: string[][]
+
+function servidor() {
+  fetchMock.mockImplementation((url, init) => {
+    if (String(url).endsWith('/alerts/acknowledge')) {
+      const { ids } = JSON.parse(String(init?.body)) as { ids: string[] }
+      reconocidos.push(ids)
+      return Promise.resolve(
+        respuestaJson({
+          acknowledged: ids.filter((id) => !omitidas.includes(id)),
+          skipped: ids.filter((id) => omitidas.includes(id)),
+        }),
+      )
+    }
+    return Promise.resolve(
+      respuestaJson({
+        items: filas,
+        page: 0,
+        size: 10,
+        total: total ?? filas.length,
+        openAlerts: 112,
+        unacknowledgedAlerts: 97,
+      }),
+    )
+  })
+}
+
+const consultas = () =>
+  fetchMock.mock.calls.map(([u]) => String(u)).filter((u) => u.includes('/alerts/inbox'))
+const ultimaConsulta = () => consultas().at(-1)
+
+function pantalla(ruta = '/alertas') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createMemoryRouter([{ path: '/alertas', element: <AlertasPage /> }], {
+    initialEntries: [ruta],
+  })
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <AlertasPage />
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+  return { client, router }
 }
 
-function conPermisos(permisos: string[]) {
-  useSessionStore.getState().setAccessToken(jwtDePrueba(permisos))
+const conPermisos = (...permisos: string[]) =>
+  useSessionStore.getState().setAccessToken(jwtDePrueba(['VER_OPERACION', ...permisos]))
+
+const resumen = (placa: string) => screen.getByRole('button', { name: new RegExp(`^${placa}`) })
+const desplegar = async (placa: string) => {
+  await screen.findByText(placa)
+  fireEvent.click(resumen(placa))
 }
+const casilla = (nombre: string) => screen.getByRole('checkbox', { name: nombre })
 
 describe('AlertasPage', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
+    filas = [uno(), dos()]
+    total = null
+    omitidas = []
+    reconocidos = []
+    servidor()
   })
   afterEach(() => {
+    vi.useRealTimers()
     fetchMock.mockReset()
     vi.unstubAllGlobals()
     useSessionStore.getState().clear()
-  })
-
-  it('lista las alertas con enlace al vehículo', async () => {
-    conPermisos(['VER_OPERACION'])
-    fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1')])))
-    pantalla()
-    const enlace = await screen.findByRole('link', { name: 'Ver vehículo' })
-    expect(enlace).toHaveAttribute('href', '/vehiculos/veh-a1')
-    expect(screen.getByText('Exceso de velocidad')).toBeInTheDocument()
-  })
-
-  it('nombra el vehículo por su placa cuando se conoce', async () => {
-    conPermisos(['VER_OPERACION'])
-    fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a2')])))
-    pantalla()
-    const enlace = await screen.findByRole('link', { name: 'PBA-1234' })
-    expect(enlace).toHaveAttribute('href', '/vehiculos/veh-a2')
-  })
-
-  it('muestra tipo, severidad y estado en español y cuenta las sin reconocer', async () => {
-    conPermisos(['VER_OPERACION'])
-    fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1'), alerta('a2', 'ACKNOWLEDGED')])))
-    pantalla()
-    await screen.findAllByText('Exceso de velocidad')
-    expect(screen.getAllByText('Media')).toHaveLength(2)
-    expect(screen.getByText(/Sin reconocer$/, { selector: 'p' })).toBeInTheDocument()
-    expect(screen.getByText(/Reconocida$/, { selector: 'p' })).toBeInTheDocument()
-    expect(screen.getByText('1 sin reconocer en esta página')).toBeInTheDocument()
-  })
-
-  it('una alerta de pico y placa se ve con su nombre, no con el código', async () => {
-    conPermisos(['VER_OPERACION'])
-    fetchMock.mockResolvedValue(respuestaJson(pagina([{ ...alerta('a1'), type: 'PICO_Y_PLACA' }])))
-    pantalla()
-    expect(await screen.findByText('Pico y placa')).toBeInTheDocument()
-    expect(screen.queryByText('PICO_Y_PLACA')).not.toBeInTheDocument()
-  })
-
-  it('dos alertas del mismo tipo en un vehículo se ven y se reconocen por separado', async () => {
-    conPermisos(['VER_OPERACION', 'RECONOCER_ALERTAS'])
-    const zona = (id: string, ruleName: string) => ({
-      ...alerta(id),
-      vehicleId: 'veh-z',
-      type: 'ZONE_ENTRY',
-      ruleId: `r-${id}`,
-      ruleName,
-    })
-    fetchMock.mockResolvedValue(respuestaJson(pagina([zona('z1', 'Puerto'), zona('z2', 'Bodega')])))
-    pantalla()
-    expect(await screen.findByText('Entrada a una zona · Puerto')).toBeInTheDocument()
-    expect(screen.getByText('Entrada a una zona · Bodega')).toBeInTheDocument()
-    expect(screen.getByText('2 sin reconocer en esta página')).toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Reconocer' })[1]!)
-    await waitFor(() =>
-      expect(fetchMock.mock.calls.map(([u]) => String(u))).toContainEqual(
-        expect.stringContaining('/alerts/z2/acknowledge'),
-      ),
-    )
-  })
-
-  it('sin permiso no hay botón Reconocer', async () => {
-    conPermisos(['VER_OPERACION'])
-    fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1')])))
-    pantalla()
-    await screen.findByText('Exceso de velocidad')
-    expect(screen.queryByRole('button', { name: 'Reconocer' })).toBeNull()
-  })
-
-  it('con permiso el botón solo sale en alertas ACTIVE', async () => {
-    conPermisos(['VER_OPERACION', 'RECONOCER_ALERTAS'])
-    fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1'), alerta('a2', 'ACKNOWLEDGED')])))
-    pantalla()
-    await screen.findByText('PBA-1234')
-    expect(screen.getAllByRole('button', { name: 'Reconocer' })).toHaveLength(1)
-  })
-
-  it('reconocer invalida la consulta y refresca', async () => {
-    conPermisos(['VER_OPERACION', 'RECONOCER_ALERTAS'])
-    fetchMock
-      .mockResolvedValueOnce(respuestaJson(pagina([alerta('a1')])))
-      .mockResolvedValueOnce(respuestaJson(alerta('a1', 'ACKNOWLEDGED')))
-      .mockResolvedValueOnce(respuestaJson(pagina([alerta('a1', 'ACKNOWLEDGED')])))
-    pantalla()
-    fireEvent.click(await screen.findByRole('button', { name: 'Reconocer' }))
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
-    expect(fetchMock.mock.calls[1]?.[0]).toBe('http://localhost:8080/alerts/a1/acknowledge')
-    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe('POST')
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Reconocer' })).toBeNull())
-  })
-
-  it('un 409 avisa que ya fue reconocida y refresca', async () => {
-    conPermisos(['VER_OPERACION', 'RECONOCER_ALERTAS'])
-    fetchMock
-      .mockResolvedValueOnce(respuestaJson(pagina([alerta('a1')])))
-      .mockResolvedValueOnce(respuestaJson({ detail: 'no activa' }, 409))
-      .mockResolvedValueOnce(respuestaJson(pagina([])))
-    pantalla()
-    fireEvent.click(await screen.findByRole('button', { name: 'Reconocer' }))
-    expect(await screen.findByText('La alerta ya fue reconocida.')).toBeInTheDocument()
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
-  })
-
-  it('pide al servidor el tamaño y la página elegidos, con el paginador compartido', async () => {
-    conPermisos(['VER_OPERACION'])
-    fetchMock.mockImplementation(() =>
-      Promise.resolve(respuestaJson({ ...pagina([alerta('a1')]), total: 60 })),
-    )
-    const ultima = () => String(fetchMock.mock.calls.at(-1)?.[0])
-    pantalla()
-
-    expect(await screen.findByText('1–10 de 60')).toBeInTheDocument()
-    expect(ultima()).toContain('/alerts?page=0&size=10')
-    fireEvent.click(screen.getByRole('button', { name: 'Última página' }))
-    await waitFor(() => expect(ultima()).toContain('/alerts?page=5&size=10'))
-    fireEvent.change(screen.getByLabelText('Filas por página'), { target: { value: '25' } })
-    await waitFor(() => expect(ultima()).toContain('/alerts?page=2&size=25'))
     localStorage.clear()
   })
 
-  it('si la página queda fuera de rango pide la última válida', async () => {
-    conPermisos(['VER_OPERACION'])
-    fetchMock.mockImplementation((url) =>
-      Promise.resolve(
-        respuestaJson(
-          String(url).includes('page=1')
-            ? { ...pagina([]), total: 10 }
-            : { ...pagina([alerta('a1')]), total: 11 },
-        ),
-      ),
+  it('muestra los totales y una fila por vehículo en el orden del servidor', async () => {
+    conPermisos()
+    pantalla()
+
+    await screen.findByText('PBA-0091')
+    const lista = screen.getByRole('list', { name: 'Vehículos con alertas' })
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(2)
+    expect(
+      within(lista)
+        .getAllByText(/^[A-Z]{3}-\d{4}$/)
+        .map((e) => e.textContent),
+    ).toEqual(['PBA-0091', 'GYE-1234'])
+
+    const fila = resumen('PBA-0091')
+    expect(fila).toHaveTextContent('Alta')
+    expect(fila).toHaveTextContent('78 km/h en zona de 50 · Quito Norte y 2 más')
+    expect(fila).toHaveTextContent('2 sin reconocer')
+    expect(fila).toHaveTextContent(/Desde hace \d+/)
+    expect(fila).toHaveTextContent('Ana Ruiz')
+
+    const totales = screen.getByLabelText('Totales')
+    expect(totales).toHaveTextContent('Vehículos con alertas2')
+    expect(totales).toHaveTextContent('Alertas abiertas112')
+    expect(totales).toHaveTextContent('Sin reconocer97')
+  })
+
+  it('cada fila lleva al mapa, sin otro enlace', async () => {
+    conPermisos()
+    pantalla()
+
+    const enlace = await screen.findByRole('link', { name: 'Ver PBA-0091 en el mapa' })
+    expect(enlace).toHaveAttribute('href', '/flota?vehiculo=v1')
+    expect(screen.getAllByRole('link')).toHaveLength(2)
+  })
+
+  it('al expandir lista cada alerta, la más grave primero', async () => {
+    conPermisos()
+    pantalla()
+    await screen.findByText('PBA-0091')
+    const fila = resumen('PBA-0091')
+    expect(fila).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(fila)
+
+    expect(fila).toHaveAttribute('aria-expanded', 'true')
+    const detalle = document.getElementById(fila.getAttribute('aria-controls')!)!
+    const titulos = within(detalle)
+      .getAllByRole('heading')
+      .map((h) => h.textContent)
+    expect(titulos).toEqual(['Exceso de velocidad', 'Parada prolongada', 'Sin señal'])
+    expect(within(detalle).getByText('Reconocida')).toBeInTheDocument()
+    expect(within(detalle).getAllByText(/Lleva .+ abierta/)).toHaveLength(3)
+    expect(within(detalle).getAllByText(/21\/12\/26/)).toHaveLength(3)
+  })
+
+  it('lee filtros, búsqueda y página de la dirección', async () => {
+    conPermisos()
+    total = 42
+    pantalla('/alertas?tipo=SPEEDING&gravedad=HIGH&estado=ACTIVE&placa=PBA&pagina=3')
+
+    await screen.findByText('PBA-0091')
+    expect(ultimaConsulta()).toContain(
+      'type=SPEEDING&severity=HIGH&status=ACTIVE&q=PBA&page=2&size=10',
     )
-    pantalla()
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
-
-    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2))
-    expect(await screen.findByText(/^1–10 de/)).toBeInTheDocument()
-    expect(screen.getByText('Exceso de velocidad')).toBeInTheDocument()
+    expect(screen.getByLabelText('Buscar por placa')).toHaveValue('PBA')
+    expect(screen.getByLabelText('Tipo')).toHaveValue('SPEEDING')
+    expect(screen.getByRole('button', { name: 'Alta', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sin reconocer', pressed: true })).toBeInTheDocument()
+    expect(screen.getByText('21–30 de 42')).toBeInTheDocument()
   })
 
-  it('muestra vacío y error con el detail', async () => {
-    conPermisos(['VER_OPERACION'])
-    fetchMock.mockResolvedValueOnce(respuestaJson(pagina([])))
-    pantalla()
-    expect(await screen.findByText('No hay alertas abiertas.')).toBeInTheDocument()
+  it('escribe filtros y página en la dirección, y un filtro vuelve a la página 1', async () => {
+    conPermisos()
+    total = 42
+    const { router } = pantalla()
+    await screen.findByText('PBA-0091')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?pagina=2'))
+    await waitFor(() => expect(ultimaConsulta()).toContain('page=1&size=10'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Media' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?gravedad=MEDIUM'))
+    await waitFor(() => expect(ultimaConsulta()).toContain('severity=MEDIUM&page=0'))
+
+    await act(async () => {
+      await router.navigate(-1)
+    })
+    expect(router.state.location.search).toBe('?pagina=2')
+    expect(screen.queryByRole('button', { name: 'Media', pressed: true })).toBeNull()
+    await waitFor(() => expect(screen.getByText('11–20 de 42')).toBeInTheDocument())
   })
 
-  it('muestra el detail del ProblemDetail ante un error', async () => {
-    conPermisos(['VER_OPERACION'])
-    fetchMock.mockResolvedValue(respuestaJson({ detail: 'Sin acceso a alertas' }, 403))
+  it('busca por placa cuando se deja de teclear, y volver atrás restaura el campo', async () => {
+    conPermisos()
+    const { router } = pantalla('/alertas?pagina=2')
+    total = 42
+    await screen.findByText('PBA-0091')
+    const campo = screen.getByLabelText('Buscar por placa')
+
+    fireEvent.change(campo, { target: { value: 'P' } })
+    fireEvent.change(campo, { target: { value: 'PBA' } })
+    expect(consultas().some((u) => u.includes('q='))).toBe(false)
+
+    await waitFor(() => expect(router.state.location.search).toBe('?placa=PBA'))
+    await waitFor(() => expect(ultimaConsulta()).toContain('q=PBA&page=0'))
+    expect(consultas().some((u) => u.includes('q=P&'))).toBe(false)
+
+    await act(async () => {
+      await router.navigate('/alertas?placa=GYE')
+    })
+    expect(campo).toHaveValue('GYE')
+    await act(async () => {
+      await router.navigate(-1)
+    })
+    expect(campo).toHaveValue('PBA')
+    await act(() => new Promise((r) => setTimeout(r, 400)))
+    expect(router.state.location.search).toBe('?placa=PBA')
+  })
+
+  it('cambiar las filas por página conserva la primera fila visible', async () => {
+    conPermisos()
+    total = 60
+    const { router } = pantalla('/alertas?pagina=6')
+    await screen.findByText('PBA-0091')
+
+    fireEvent.change(screen.getByLabelText('Filas por página'), { target: { value: '25' } })
+
+    await waitFor(() => expect(router.state.location.search).toBe('?pagina=3'))
+    await waitFor(() => expect(ultimaConsulta()).toContain('page=2&size=25'))
+  })
+
+  it('una página más allá del final pasa a la última', async () => {
+    conPermisos()
+    total = 12
+    const { router } = pantalla('/alertas?pagina=9')
+
+    await waitFor(() => expect(router.state.location.search).toBe('?pagina=2'))
+    await waitFor(() => expect(ultimaConsulta()).toContain('page=1&size=10'))
+  })
+
+  it('reconoce una alerta, lo anuncia e invalida la torre y la ficha', async () => {
+    conPermisos('RECONOCER_ALERTAS')
+    const { client } = pantalla()
+    const invalidar = vi.spyOn(client, 'invalidateQueries')
+    client.setQueryData(['alertas', 0, 200], { items: [], page: 0, size: 200, total: 0 })
+    client.setQueryData(['vehiculo', 'v1', 'alertas'], [])
+    await desplegar('PBA-0091')
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Reconocer Exceso de velocidad de PBA-0091' }),
+    )
+
+    expect(await screen.findByText('1 alerta reconocida')).toBeInTheDocument()
+    expect(reconocidos).toEqual([['a2']])
+    expect(client.getQueryState(['alertas', 0, 200])?.isInvalidated).toBe(true)
+    expect(client.getQueryState(['vehiculo', 'v1', 'alertas'])?.isInvalidated).toBe(true)
+    expect(invalidar).toHaveBeenCalledWith({ queryKey: ['bandeja'] })
+    await waitFor(() => expect(consultas().length).toBeGreaterThan(1))
+  })
+
+  it('reconoce todas las pendientes de un vehículo', async () => {
+    conPermisos('RECONOCER_ALERTAS')
     pantalla()
-    expect(await screen.findByText('Sin acceso a alertas')).toBeInTheDocument()
+    await desplegar('PBA-0091')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reconocer las 2 de PBA-0091' }))
+
+    expect(await screen.findByText('2 alertas reconocidas')).toBeInTheDocument()
+    expect(reconocidos).toEqual([['a1', 'a2']])
+  })
+
+  it('reconoce las seleccionadas y cuenta las que ya no estaban pendientes', async () => {
+    conPermisos('RECONOCER_ALERTAS')
+    omitidas = ['b1']
+    pantalla()
+    await screen.findByText('PBA-0091')
+    const boton = screen.getByRole('button', { name: 'Reconocer seleccionadas' })
+    expect(boton).toBeDisabled()
+
+    fireEvent.click(casilla('Seleccionar PBA-0091'))
+    expect(casilla('Seleccionar toda la página')).toBePartiallyChecked()
+    fireEvent.click(casilla('Seleccionar toda la página'))
+    expect(casilla('Seleccionar GYE-1234')).toBeChecked()
+    expect(screen.getByText('2 vehículos seleccionados · 3 sin reconocer')).toBeInTheDocument()
+    fireEvent.click(boton)
+
+    expect(
+      await screen.findByText('2 alertas reconocidas; 1 ya no estaba pendiente'),
+    ).toBeInTheDocument()
+    expect(reconocidos).toEqual([['a1', 'a2', 'b1']])
+  })
+
+  it('más de 200 seleccionadas salen en varias peticiones', async () => {
+    conPermisos('RECONOCER_ALERTAS')
+    filas = [
+      vehiculo(
+        'v1',
+        'PBA-0091',
+        Array.from({ length: 230 }, (_, i) => alerta(`m${i}`)),
+      ),
+    ]
+    pantalla()
+    await screen.findByText('PBA-0091')
+
+    fireEvent.click(casilla('Seleccionar PBA-0091'))
+    fireEvent.click(screen.getByRole('button', { name: 'Reconocer seleccionadas' }))
+
+    expect(await screen.findByText('230 alertas reconocidas')).toBeInTheDocument()
+    expect(reconocidos.map((l) => l.length)).toEqual([200, 30])
+  })
+
+  it('cambiar de filtros limpia la selección', async () => {
+    conPermisos('RECONOCER_ALERTAS')
+    pantalla()
+    await screen.findByText('PBA-0091')
+    fireEvent.click(casilla('Seleccionar PBA-0091'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Media' }))
+    await waitFor(() => expect(casilla('Seleccionar PBA-0091')).not.toBeChecked())
+    const gravedad = screen.getByRole('group', { name: 'Filtrar por gravedad' })
+    fireEvent.click(within(gravedad).getByRole('button', { name: 'Todas' }))
+
+    // De vuelta a la vista de antes, la marca no reaparece.
+    expect(casilla('Seleccionar PBA-0091')).not.toBeChecked()
+  })
+
+  it('un refresco conserva lo expandido y la selección que sigue en pantalla', async () => {
+    conPermisos('RECONOCER_ALERTAS')
+    const { client } = pantalla()
+    await desplegar('PBA-0091')
+    fireEvent.click(casilla('Seleccionar PBA-0091'))
+    fireEvent.click(casilla('Seleccionar GYE-1234'))
+
+    filas = [uno()]
+    await act(() => client.refetchQueries({ queryKey: ['bandeja'] }))
+
+    await waitFor(() => expect(screen.queryByText('GYE-1234')).toBeNull())
+    expect(resumen('PBA-0091')).toHaveAttribute('aria-expanded', 'true')
+    expect(casilla('Seleccionar PBA-0091')).toBeChecked()
+    expect(screen.getByText('1 vehículo seleccionado · 2 sin reconocer')).toBeInTheDocument()
+
+    // Si el vehículo vuelve, no vuelve marcado.
+    filas = [uno(), dos()]
+    await act(() => client.refetchQueries({ queryKey: ['bandeja'] }))
+    await screen.findByText('GYE-1234')
+    expect(casilla('Seleccionar GYE-1234')).not.toBeChecked()
+  })
+
+  it('se refresca sola cada 60 segundos', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    conPermisos()
+    pantalla()
+    await screen.findByText('PBA-0091')
+    expect(consultas()).toHaveLength(1)
+
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+
+    expect(consultas()).toHaveLength(2)
+  })
+
+  it('sin permiso no hay casillas ni botones de reconocer', async () => {
+    conPermisos()
+    pantalla()
+    await desplegar('PBA-0091')
+
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Reconocer/ })).toBeNull()
+  })
+
+  it('sin alertas dice que todo está en orden', async () => {
+    conPermisos()
+    filas = []
+    pantalla()
+
+    expect(await screen.findByText('Todo en orden')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Quitar filtros' })).toBeNull()
+  })
+
+  it('sin resultados con filtros ofrece quitarlos', async () => {
+    conPermisos()
+    filas = []
+    const { router } = pantalla('/alertas?gravedad=LOW&placa=ZZZ')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar filtros' }))
+
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+    expect(screen.getByLabelText('Buscar por placa')).toHaveValue('')
+    expect(await screen.findByText('Todo en orden')).toBeInTheDocument()
+  })
+
+  it('muestra el error y permite reintentar', async () => {
+    conPermisos()
+    fetchMock.mockResolvedValueOnce(respuestaJson({ detail: 'Sin acceso a alertas' }, 403))
+    pantalla()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No pudimos cargar las alertas. Sin acceso a alertas',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+    expect(await screen.findByText('PBA-0091')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
