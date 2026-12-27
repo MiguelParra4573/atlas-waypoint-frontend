@@ -2,6 +2,8 @@
 .layout {
   height: 100vh;
   display: grid;
+  /* La columna no crece con el contenido: la cabecera nunca queda más ancha que la ventana. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 56px minmax(0, 1fr);
 }
 
@@ -19,16 +21,24 @@
   align-self: stretch;
   gap: 4px;
   margin-left: 8px;
+  min-width: 0;
+  overflow-x: auto;
 }
 
 .layout__nav a {
   display: flex;
   align-items: center;
   padding: 0 16px;
+  white-space: nowrap;
   color: var(--text);
   font-weight: 500;
   text-decoration: none;
   border-bottom: 2px solid transparent;
+}
+
+.layout__nav a:focus-visible {
+  /* La navegación se desplaza en pantallas estrechas: un contorno por fuera quedaría recortado. */
+  outline-offset: -2px;
 }
 
 .layout__nav a:hover {
@@ -59,15 +69,6 @@
   border-radius: 1px;
 }
 
-.layout__rol {
-  padding-left: 16px;
-  border-left: 1px solid var(--border);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-2);
-}
-
 .layout__content {
   min-height: 0;
   overflow: auto;
@@ -80,7 +81,32 @@
   padding: 24px 32px 48px;
 }
 
-.layout__enlace-clave {
-  color: var(--text-2);
-  font-size: 13px;
+/* Pantallas estrechas: la marca y el estado normal del stream quedan en su icono (el texto sigue
+   disponible para lectores de pantalla) y la navegación se desplaza si no cabe. */
+@media (max-width: 600px) {
+  .layout__header {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .layout__header .a-brand,
+  .layout__conexion {
+    gap: 0;
+    font-size: 0;
+  }
+  /* Un problema con el stream no se dice solo con color: conserva su texto. */
+  .layout__conexion.is-wa {
+    gap: 4px;
+    max-width: 96px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .layout__nav {
+    flex: 1;
+    margin-left: 0;
+    gap: 0;
+  }
+  .layout__nav a {
+    padding: 0 6px;
+    font-size: 13px;
+  }
 }

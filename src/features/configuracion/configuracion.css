@@ -17,6 +17,10 @@
   padding: 0 20px;
   background: var(--in-900);
   color: #fff;
+  --menuusr-fg: #fff;
+  --menuusr-fg-2: var(--in-200);
+  --menuusr-activo: var(--in-800);
+  --menuusr-borde: var(--in-400);
 }
 .cfg__cab .a-brand {
   color: #fff;
@@ -43,6 +47,7 @@
   color: #fff;
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
 }
 .cfg__volver:hover {
   background: var(--in-700);
@@ -54,20 +59,28 @@
   padding-left: 16px;
   border-left: 1px solid var(--in-700);
 }
-.cfg__rol {
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.cfg__salir {
-  color: #fff;
-}
-.cfg__salir:hover {
-  background: var(--in-800);
-  color: #fff;
-}
 .cfg__cab :focus-visible {
   outline-color: #fff;
+}
+
+@media (max-width: 600px) {
+  .cfg__cab {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .cfg__cab .a-brand {
+    gap: 0;
+    font-size: 0;
+  }
+  .cfg__etiqueta {
+    display: none;
+  }
+  .cfg__volver {
+    padding: 0 10px;
+  }
+  .cfg__usuario {
+    padding-left: 8px;
+  }
 }
 
 .cfg__menu {

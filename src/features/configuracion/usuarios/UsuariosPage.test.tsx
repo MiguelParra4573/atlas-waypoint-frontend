@@ -23,11 +23,11 @@ const LUIS = {
   role: 'DESPACHADOR',
 }
 const OLGA = { ...ANA, id: 'u3', email: 'olga@atlas.demo', fullName: 'Olga Ruiz', active: false }
-const ROLES = ['ADMIN', 'DESPACHADOR', 'SUPERVISOR'].map((code) => ({
-  code,
-  description: code,
-  permissions: [],
-}))
+const ROLES = [
+  ['ADMIN', 'Administrador'],
+  ['DESPACHADOR', 'Despachador'],
+  ['SUPERVISOR', 'Supervisor'],
+].map(([code, name]) => ({ code, name, description: code, permissions: [] }))
 
 let llamadas: { url: string; method: string; body: unknown }[]
 
@@ -72,6 +72,27 @@ describe('UsuariosPage', () => {
   afterEach(() => {
     fetchMock.mockReset()
     vi.unstubAllGlobals()
+  })
+
+  it('muestra un rol creado a mano por su nombre en la fila, el filtro y el alta', async () => {
+    const rol = { code: 'JEFE_BODEGA', name: 'Jefatura de bodega', description: 'x' }
+    servidor((url) =>
+      url.startsWith('/roles?')
+        ? respuestaJson({ items: [...ROLES, { ...rol, permissions: [] }], total: 4 })
+        : undefined,
+    )
+    montar()
+    await screen.findByText('Luis Paz')
+
+    const opcion = { name: 'Jefatura de bodega' }
+    const filtro = within(screen.getByLabelText('Filtrar por rol'))
+    expect(await filtro.findByRole('option', opcion)).toHaveValue('JEFE_BODEGA')
+    const fila = within(screen.getByLabelText('Rol de luis@atlas.demo'))
+    expect(fila.getByRole('option', opcion)).toHaveValue('JEFE_BODEGA')
+    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
+    expect(within(screen.getByRole('dialog')).getByRole('option', opcion)).toHaveValue(
+      'JEFE_BODEGA',
+    )
   })
 
   it('lista usuarios con rol en español y filtra por estado y búsqueda', async () => {

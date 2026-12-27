@@ -13,10 +13,10 @@ import {
   esRolDeSistema,
   listarPermisos,
   listarRoles,
-  nombreRol,
   type Permiso,
   type Rol,
 } from '../acceso/accesoApi'
+import { CLAVE_PERFIL } from '../../perfil/clavePerfil'
 import '../acceso/acceso.css'
 import {
   filtrarCodigo,
@@ -24,6 +24,7 @@ import {
   useErroresEnLinea,
   validarCodigoRol,
   validarNombre,
+  validarNombreRol,
 } from '../../../shared/validacion'
 import { CampoTexto } from '../acceso/campos'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
@@ -83,11 +84,12 @@ export function RolesPermisosPage() {
             onClick={() => setSeleccion({ tipo: 'rol', code: r.code })}
           >
             <span className="acc__tarjeta-cab">
-              <strong>{nombreRol(r.code)}</strong>
+              <strong>{r.name}</strong>
               <span className="a-badge is-ne">
                 {esRolDeSistema(r.code) ? 'Sistema' : 'Personalizado'}
               </span>
             </span>
+            <span className="acc__sub mono">{r.code}</span>
             <span className="acc__sub">{r.description}</span>
           </button>
         ))}
@@ -115,6 +117,7 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
   const { avisar } = useToast()
   const cliente = useQueryClient()
   const [code, setCode] = useState(rol?.code ?? '')
+  const [nombre, setNombre] = useState(rol?.name ?? '')
   const [descripcion, setDescripcion] = useState(rol?.description ?? '')
   const [marcados, setMarcados] = useState<Set<string>>(new Set(rol?.permissions))
   const [errores, setErrores] = useState<Record<string, string>>({})
@@ -126,13 +129,19 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
   const val = useErroresEnLinea(
     {
       code: rol ? null : validarCodigoRol(code),
+      name: validarNombreRol(nombre),
       description: validarNombre(descripcion, 'La descripción'),
       permissions: marcados.size === 0 ? 'Elige al menos un permiso para guardar' : null,
     },
     errores,
   )
   const sistema = rol !== null && esRolDeSistema(rol.code)
-  const refrescar = () => cliente.invalidateQueries({ queryKey: ['roles'] })
+  // El rol editado puede ser el propio: el menú de usuario muestra su nombre como cargo.
+  const refrescar = () =>
+    Promise.all([
+      cliente.invalidateQueries({ queryKey: ['roles'] }),
+      cliente.invalidateQueries({ queryKey: CLAVE_PERFIL }),
+    ])
 
   function alternar(permiso: string) {
     const nuevo = new Set(marcados)
@@ -147,16 +156,21 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
     const permissions = [...marcados].sort()
     try {
       if (rol) {
-        await editarRol(rol.code, { description: descripcion.trim(), permissions })
-        avisar(`Rol ${nombreRol(rol.code)} guardado`)
+        const guardado = await editarRol(rol.code, {
+          name: nombre.trim(),
+          description: descripcion.trim(),
+          permissions,
+        })
+        avisar(`Rol ${guardado.name} guardado`)
         alCerrar()
       } else {
         const creado = await crearRol({
           code: code.trim(),
+          name: nombre.trim(),
           description: descripcion.trim(),
           permissions,
         })
-        avisar(`Rol ${creado.code} creado`)
+        avisar(`Rol ${creado.name} creado`)
         alCerrar()
       }
       await refrescar()
@@ -174,7 +188,7 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
     setBorrando(true)
     try {
       await borrarRol(rol.code)
-      avisar(`Rol ${rol.code} eliminado`)
+      avisar(`Rol ${rol.name} eliminado`)
       alCerrar()
       await refrescar()
     } catch (e) {
@@ -191,7 +205,7 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
       <FormModal
         abierto
         seccion="Acceso · Roles y permisos"
-        titulo={rol ? `Editar ${nombreRol(rol.code)}` : 'Nuevo rol'}
+        titulo={rol ? `Editar ${rol.name}` : 'Nuevo rol'}
         textoGuardar="Guardar rol"
         nota={
           // El motivo del bloqueo va junto al botón apagado, sin desplazar la lista de permisos.
@@ -241,6 +255,17 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
           )}
         </Field>
         <CampoTexto
+          etiqueta="Nombre"
+          error={val.error('name')}
+          value={nombre}
+          maxLength={LARGO_MAXIMO.nombreRol}
+          contador={{ valor: nombre, maximo: LARGO_MAXIMO.nombreRol }}
+          placeholder="Jefe de bodega"
+          autoComplete="off"
+          onBlur={() => val.tocar('name')}
+          onChange={(e) => setNombre(e.target.value)}
+        />
+        <CampoTexto
           etiqueta="Descripción"
           error={val.error('description')}
           value={descripcion}
@@ -276,7 +301,7 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
       <ConfirmDialog
         abierto={confirmarBorrado}
         titulo="Eliminar rol"
-        mensaje={`Se eliminará el rol ${rol?.code ?? ''}. No se puede si hay usuarios con este rol.`}
+        mensaje={`Se eliminará el rol ${rol?.name ?? ''}. No se puede si hay usuarios con este rol.`}
         textoConfirmar="Eliminar"
         peligro
         procesando={borrando}

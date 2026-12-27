@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { PERMISSIONS } from '../../features/auth/permissions'
 import {
   etiquetaEstadoAlerta,
   etiquetaEstadoEntrega,
   etiquetaEstadoVehiculo,
+  etiquetaPermiso,
   etiquetaSeveridad,
   etiquetaTipoAlerta,
   nivelSeveridad,
@@ -28,6 +30,10 @@ describe('etiquetas en español', () => {
     expect(etiquetaEstadoAlerta('ACTIVE')).toBe('Sin reconocer')
     expect(etiquetaEstadoVehiculo('MAINTENANCE')).toBe('Mantenimiento')
     expect(etiquetaEstadoEntrega('IN_TRANSIT')).toBe('En tránsito')
+  })
+
+  it.each(PERMISSIONS)('el permiso %s tiene etiqueta en español', (permiso) => {
+    expect(etiquetaPermiso(permiso)).not.toBe(permiso)
   })
 
   it('un valor desconocido se muestra tal cual y uno ausente como raya', () => {

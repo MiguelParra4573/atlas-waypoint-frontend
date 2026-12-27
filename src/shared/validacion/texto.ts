@@ -24,6 +24,13 @@ export function validarNombrePersona(valor: string, etiqueta = 'El nombre'): str
     : `${etiqueta} admite solo letras, espacios, punto, guion y apóstrofo`
 }
 
+/** Nombre de un rol: hasta 60 caracteres y al menos una letra, como exige la API. */
+export function validarNombreRol(valor: string): string | null {
+  const error = validarTexto(valor, 'El nombre', LARGO_MAXIMO.nombreRol)
+  if (error) return error
+  return /\p{L}/u.test(valor) ? null : 'El nombre debe incluir alguna letra'
+}
+
 /** Texto obligatorio con un máximo de caracteres. */
 export function validarTexto(valor: string, etiqueta: string, maximo: number): string | null {
   const texto = valor.trim()

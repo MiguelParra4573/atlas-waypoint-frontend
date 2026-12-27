@@ -144,6 +144,8 @@
 /* Mapa central: teselas en gris, como el mapa del diseño, y controles sobre él */
 .torre__mapa {
   position: relative;
+  /* Las capas del mapa y sus controles no pasan por encima del menú ni de las ventanas. */
+  isolation: isolate;
   min-height: 0;
   background: var(--map-bg);
 }

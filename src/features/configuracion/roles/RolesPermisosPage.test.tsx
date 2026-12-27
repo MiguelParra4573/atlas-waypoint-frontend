@@ -7,8 +7,18 @@ import { SeccionContext } from '../seccionActual'
 import { RolesPermisosPage } from './RolesPermisosPage'
 
 const ROLES = [
-  { code: 'ADMIN', description: 'Acceso total', permissions: ['VER_OPERACION'] },
-  { code: 'BODEGA', description: 'Jefe de bodega', permissions: ['VER_OPERACION'] },
+  {
+    code: 'ADMIN',
+    name: 'Administrador',
+    description: 'Acceso total',
+    permissions: ['VER_OPERACION'],
+  },
+  {
+    code: 'BODEGA',
+    name: 'Bodega central',
+    description: 'Jefe de bodega',
+    permissions: ['VER_OPERACION'],
+  },
 ]
 const PERMISOS = [
   { code: 'VER_OPERACION', description: 'Ver mapa, flota y alertas' },
@@ -31,11 +41,9 @@ function servidor(extra: (url: string, method: string) => Response | undefined =
   })
 }
 
-function montar() {
+function montar(cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={cliente}>
       <ToastProvider>
         <SeccionContext
           value={{ etiqueta: 'Roles y permisos', grupo: 'Acceso', permiso: 'GESTIONAR_USUARIOS' }}
@@ -70,12 +78,78 @@ describe('RolesPermisosPage', () => {
     expect(screen.getByLabelText(/Gestionar vehículos/)).not.toBeChecked()
   })
 
+  it('la lista muestra el nombre del rol y su código en segundo plano', async () => {
+    servidor()
+    montar()
+
+    const tarjeta = await screen.findByRole('button', { name: /Bodega central/ })
+    expect(within(tarjeta).getByText('Bodega central').tagName).toBe('STRONG')
+    expect(within(tarjeta).getByText('BODEGA')).toHaveClass('acc__sub')
+  })
+
+  it('el nombre es obligatorio, lleva letras y admite 60 caracteres', async () => {
+    servidor()
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: /BODEGA/ }))
+    const nombre = screen.getByLabelText(/^Nombre/)
+    const guardar = screen.getByRole('button', { name: 'Guardar rol' })
+    expect(nombre).toHaveValue('Bodega central')
+    expect(nombre).toHaveAttribute('maxlength', '60')
+
+    fireEvent.change(nombre, { target: { value: '  ' } })
+    fireEvent.blur(nombre)
+    expect(screen.getByText('El nombre es obligatorio')).toBeInTheDocument()
+    expect(guardar).toBeDisabled()
+
+    fireEvent.change(nombre, { target: { value: '123' } })
+    expect(screen.getByText('El nombre debe incluir alguna letra')).toBeInTheDocument()
+
+    fireEvent.change(nombre, { target: { value: 'a'.repeat(61) } })
+    expect(screen.getByText('El nombre admite hasta 60 caracteres')).toBeInTheDocument()
+
+    fireEvent.change(nombre, { target: { value: 'a'.repeat(60) } })
+    expect(guardar).toBeEnabled()
+  })
+
+  it('el error 422 del nombre que manda el backend queda en su campo', async () => {
+    servidor((url, method) =>
+      url === '/roles/BODEGA' && method === 'PUT'
+        ? respuestaJson(
+            { status: 422, errors: [{ field: 'name', message: 'debe tener al menos una letra' }] },
+            422,
+          )
+        : undefined,
+    )
+    montar()
+
+    fireEvent.click(await screen.findByRole('button', { name: /BODEGA/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar rol' }))
+
+    expect(await screen.findByText('debe tener al menos una letra')).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Nombre/)).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('al guardar un rol da por viejo el perfil, que muestra su nombre como cargo', async () => {
+    servidor((url, method) =>
+      url === '/roles/BODEGA' && method === 'PUT' ? respuestaJson(ROLES[1]) : undefined,
+    )
+    const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    cliente.setQueryData(['perfil', '7'], { roleName: 'Antes' })
+    montar(cliente)
+
+    fireEvent.click(await screen.findByRole('button', { name: /BODEGA/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar rol' }))
+
+    await waitFor(() => expect(cliente.getQueryState(['perfil', '7'])?.isInvalidated).toBe(true))
+  })
+
   it('crea un rol con permisos', async () => {
     servidor((url, method) =>
       url === '/roles' && method === 'POST'
         ? respuestaJson(
             {
               code: 'NUEVO',
+              name: 'Rol recién creado',
               description: 'Rol nuevo',
               permissions: ['VER_OPERACION', 'GESTIONAR_FLOTA'],
             },
@@ -88,6 +162,7 @@ describe('RolesPermisosPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo rol' }))
     fireEvent.change(await screen.findByLabelText(/Código del rol/), { target: { value: 'nuevo' } })
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: '  Portería ' } })
     fireEvent.change(screen.getByLabelText(/Descripción/), { target: { value: 'Rol nuevo' } })
     fireEvent.click(await screen.findByLabelText(/Ver mapa/))
     fireEvent.click(screen.getByLabelText(/Gestionar vehículos/))
@@ -96,11 +171,12 @@ describe('RolesPermisosPage', () => {
     await waitFor(() =>
       expect(llamadas.find((l) => l.method === 'POST')?.body).toEqual({
         code: 'NUEVO',
+        name: 'Portería',
         description: 'Rol nuevo',
         permissions: ['GESTIONAR_FLOTA', 'VER_OPERACION'],
       }),
     )
-    expect(await screen.findByText('Rol NUEVO creado')).toBeInTheDocument()
+    expect(await screen.findByText('Rol Rol recién creado creado')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -119,6 +195,7 @@ describe('RolesPermisosPage', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(llamadas.find((l) => l.method === 'PUT')?.body).toEqual({
+      name: 'Bodega central',
       description: 'Jefa de bodega',
       permissions: ['VER_OPERACION'],
     })
@@ -139,7 +216,7 @@ describe('RolesPermisosPage', () => {
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Eliminar' }),
     )
 
-    expect(await screen.findByText('Rol BODEGA eliminado')).toBeInTheDocument()
+    expect(await screen.findByText('Rol Bodega central eliminado')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
@@ -169,6 +246,7 @@ describe('RolesPermisosPage', () => {
     await screen.findByText('Jefe de bodega')
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo rol' }))
     const codigo = await screen.findByLabelText(/Código del rol/)
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Rol nuevo' } })
     fireEvent.change(screen.getByLabelText(/Descripción/), { target: { value: 'Rol nuevo' } })
     fireEvent.click(await screen.findByLabelText(/Ver mapa/))
     fireEvent.change(codigo, { target: { value: 'a-' } })
@@ -205,6 +283,9 @@ describe('RolesPermisosPage', () => {
     const ventana = screen.getByRole('dialog')
     fireEvent.change(within(ventana).getByLabelText(/Código del rol/), {
       target: { value: 'nuevo' },
+    })
+    fireEvent.change(within(ventana).getByLabelText(/^Nombre/), {
+      target: { value: 'Rol nuevo' },
     })
     fireEvent.change(within(ventana).getByLabelText(/Descripción/), {
       target: { value: 'Rol nuevo' },

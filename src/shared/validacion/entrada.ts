@@ -8,6 +8,7 @@ export type Filtro = (texto: string, anterior: string) => string
 /** Máximos de caracteres, los mismos que admite la API. */
 export const LARGO_MAXIMO = {
   nombre: 120,
+  nombreRol: 60,
   geocerca: 100,
   correo: 254,
   modelo: 80,

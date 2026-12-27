@@ -83,7 +83,9 @@ export function UsuariosPage() {
   const [temporal, setTemporal] = useState<Temporal | null>(null)
 
   const lista = usuarios.data?.items ?? []
-  const codigosRol = (roles.data?.items ?? []).map((r) => r.code)
+  const catalogo = roles.data?.items ?? []
+  const codigosRol = catalogo.map((r) => r.code)
+  const nombreDe = (code: string) => nombreRol(catalogo, code)
   const val = useErroresEnLinea(
     {
       fullName: validarNombrePersona(form.fullName),
@@ -132,7 +134,7 @@ export function UsuariosPage() {
   async function cambiarRol(u: Usuario, role: string) {
     try {
       await cambiarRolUsuario(u.id, role)
-      avisar(`Rol de ${u.fullName} cambiado a ${nombreRol(role)}`)
+      avisar(`Rol de ${u.fullName} cambiado a ${nombreDe(role)}`)
     } catch (e) {
       avisar(mensaje(e), 'error')
     }
@@ -172,6 +174,7 @@ export function UsuariosPage() {
 
   const columnas = columnasUsuarios({
     codigosRol,
+    nombreDe,
     yoId,
     alCambiarRol: (u, role) => void cambiarRol(u, role),
     alPedirConfirmacion: setConfirmacion,
@@ -246,7 +249,7 @@ export function UsuariosPage() {
           <option value="">Todos los roles</option>
           {codigosRol.map((c) => (
             <option key={c} value={c}>
-              {nombreRol(c)}
+              {nombreDe(c)}
             </option>
           ))}
         </Select>
@@ -332,7 +335,7 @@ export function UsuariosPage() {
         >
           {codigosRol.map((c) => (
             <option key={c} value={c}>
-              {nombreRol(c)}
+              {nombreDe(c)}
             </option>
           ))}
         </CampoSelect>
@@ -358,6 +361,7 @@ export function UsuariosPage() {
 
 interface ContextoColumnas {
   codigosRol: string[]
+  nombreDe: (code: string) => string
   yoId: string | undefined
   alCambiarRol: (u: Usuario, role: string) => void
   alPedirConfirmacion: (c: Confirmacion) => void
@@ -365,6 +369,7 @@ interface ContextoColumnas {
 
 function columnasUsuarios({
   codigosRol,
+  nombreDe,
   yoId,
   alCambiarRol,
   alPedirConfirmacion,
@@ -395,7 +400,7 @@ function columnasUsuarios({
           >
             {opciones.map((c) => (
               <option key={c} value={c}>
-                {nombreRol(c)}
+                {nombreDe(c)}
               </option>
             ))}
           </Select>

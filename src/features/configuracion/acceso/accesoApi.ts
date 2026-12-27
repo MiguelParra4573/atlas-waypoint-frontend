@@ -17,6 +17,7 @@ export interface UsuarioConTemporal {
 
 export interface Rol {
   code: string
+  name: string
   description: string
   permissions: string[]
 }
@@ -70,7 +71,7 @@ export const reactivarUsuario = (id: string) =>
 
 export const crearRol = (cuerpo: Rol) => apiFetch<Rol>('/roles', { method: 'POST', json: cuerpo })
 
-export const editarRol = (code: string, cuerpo: { description: string; permissions: string[] }) =>
+export const editarRol = (code: string, cuerpo: Omit<Rol, 'code'>) =>
   apiFetch<Rol>(`/roles/${encodeURIComponent(code)}`, { method: 'PUT', json: cuerpo })
 
 export const borrarRol = (code: string) =>
@@ -79,12 +80,8 @@ export const borrarRol = (code: string) =>
 /** Roles que trae la migración inicial: el backend no marca "de sistema", se infiere por código. */
 export const ROLES_DE_SISTEMA: readonly string[] = ['ADMIN', 'DESPACHADOR', 'SUPERVISOR']
 
-const NOMBRES: Record<string, string> = {
-  ADMIN: 'Administrador',
-  DESPACHADOR: 'Despachador',
-  SUPERVISOR: 'Supervisor',
-}
-
 export const esRolDeSistema = (code: string) => ROLES_DE_SISTEMA.includes(code)
-/** Nombre en español de un rol de sistema; los personalizados se muestran por su código. */
-export const nombreRol = (code: string) => NOMBRES[code] ?? code
+
+/** El nombre del rol según el catálogo que ya se cargó; si no está ahí, su código. */
+export const nombreRol = (roles: readonly Rol[], code: string) =>
+  roles.find((r) => r.code === code)?.name ?? code
