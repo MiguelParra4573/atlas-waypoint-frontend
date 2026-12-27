@@ -378,6 +378,30 @@ describe('UsuariosPage', () => {
     expect(ventana().getByRole('button', { name: 'Guardar' })).toBeEnabled()
   })
 
+  it('tras un error, el foco va al campo señalado o al mensaje general', async () => {
+    let campo = true
+    servidor((url, method) => {
+      if (url !== '/users/u2') return undefined
+      if (method !== 'PUT') return respuestaJson(LUIS_DETALLE)
+      return respuestaJson(
+        { detail: 'Ese correo ya existe', ...(campo && { field: 'email' }) },
+        409,
+      )
+    })
+    await conLista()
+    await editar()
+    escribir(/Rol/, 'SUPERVISOR')
+    fireEvent.click(ventana().getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar y guardar' }))
+
+    await waitFor(() => expect(ventana().getByLabelText(/Correo/)).toHaveFocus())
+
+    campo = false
+    fireEvent.click(ventana().getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar y guardar' }))
+    await waitFor(() => expect(ventana().getByText('Ese correo ya existe')).toHaveFocus())
+  })
+
   it('señala al cargar los datos guardados que ya no son válidos', async () => {
     servidor((url) =>
       url === '/users/u2'

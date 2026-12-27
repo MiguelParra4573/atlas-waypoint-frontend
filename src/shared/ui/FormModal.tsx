@@ -70,8 +70,9 @@ export function FormModal({
       onEnviar={alEnviar}
     >
       <div className="modal__cuerpo">{children}</div>
+      {/* Enfocable solo por programa, para llevar ahí el foco tras un guardado fallido. */}
       {error && (
-        <p role="alert" className="modal__error">
+        <p role="alert" className="modal__error" tabIndex={-1}>
           {error}
         </p>
       )}

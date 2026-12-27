@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Boton } from '../../../shared/ui/Boton'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
@@ -133,6 +133,17 @@ export function UsuarioPanel({ usuario, roles, esPropio, onCerrar, onCreado, onE
     for (const [campo, error] of Object.entries(locales)) if (error) v.tocar(campo)
   }
 
+  // Tras un guardado fallido el foco va al primer campo señalado o, si no hay, al mensaje.
+  const nombre = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (errores.general === null && Object.keys(errores.campos).length === 0) return
+    const ventana = nombre.current?.form
+    const destino =
+      ventana?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)') ??
+      ventana?.querySelector<HTMLElement>('.modal__error')
+    destino?.focus()
+  }, [errores])
+
   const cambiar = (campo: keyof Formulario) => (valor: string) =>
     setCarga((c) => c && { ...c, form: { ...c.form, [campo]: valor } })
 
@@ -205,6 +216,7 @@ export function UsuarioPanel({ usuario, roles, esPropio, onCerrar, onCreado, onE
               {(p) => (
                 <InputFiltrado
                   {...p}
+                  ref={nombre}
                   value={form.fullName}
                   filtrar={filtrarNombrePersona}
                   onValor={cambiar('fullName')}
