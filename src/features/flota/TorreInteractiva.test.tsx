@@ -315,6 +315,25 @@ describe('tarjeta fijada', () => {
     expect(await screen.findByRole('heading', { name: 'Detalle' })).toBeInTheDocument()
   })
 
+  it('el estado y la entrega salen del detalle y no se contradicen', async () => {
+    const atender = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url, init) =>
+      String(url).includes('/detail')
+        ? Promise.resolve(
+            respuestaJson({ ...detalle(A), status: 'IDLE', deliveryStatus: 'DELIVERED' }),
+          )
+        : atender(url, init),
+    )
+    await pantalla()
+    fireEvent.click(circulo(LAT_A))
+    const t = within(tarjeta()!)
+
+    expect(t.getByText('Activo')).toBeInTheDocument()
+    expect(await t.findByText('Disponible')).toBeInTheDocument()
+    expect(t.queryByText('Activo')).not.toBeInTheDocument()
+    expect(t.getByText('Sin entrega en curso')).toBeInTheDocument()
+  })
+
   it('el tacómetro sigue cada lectura en vivo', async () => {
     await pantalla()
     fireEvent.click(circulo(LAT_A))

@@ -12,6 +12,8 @@ interface FlotaState {
   conexion: EstadoConexion
   /** Reemplaza el estado con el snapshot (se descartan los vehículos sin placa o estado). */
   cargar: (posiciones: UltimaPosicion[]) => void
+  /** Vuelve a aplicar el snapshot sin perder las posiciones más nuevas que ya llegaron en vivo. */
+  refrescar: (posiciones: UltimaPosicion[]) => void
   /** Aplica un evento del stream. Los tipos desconocidos y los vehículos ajenos se ignoran. */
   aplicarEvento: (evento: EventoDeFlota) => void
   setConexion: (conexion: EstadoConexion) => void
@@ -28,26 +30,39 @@ function esEstado(valor: string | null): valor is VehicleStatus {
   return valor !== null && ESTADOS.includes(valor)
 }
 
+function delSnapshot(posiciones: UltimaPosicion[]): Record<string, VehiculoEnVivo> {
+  const vehiculos: Record<string, VehiculoEnVivo> = {}
+  for (const p of posiciones) {
+    if (p.plate === null || !esEstado(p.status)) continue
+    vehiculos[p.vehicleId] = {
+      id: p.vehicleId,
+      plate: p.plate,
+      status: p.status,
+      lat: p.lat,
+      lon: p.lon,
+      speedKmh: p.speedKmh,
+      headingDeg: p.headingDeg,
+      ts: p.ts,
+    }
+  }
+  return vehiculos
+}
+
 export const useFlotaStore = create<FlotaState>((set) => ({
   vehiculos: {},
   conexion: 'conectando',
-  cargar: (posiciones) => {
-    const vehiculos: Record<string, VehiculoEnVivo> = {}
-    for (const p of posiciones) {
-      if (p.plate === null || !esEstado(p.status)) continue
-      vehiculos[p.vehicleId] = {
-        id: p.vehicleId,
-        plate: p.plate,
-        status: p.status,
-        lat: p.lat,
-        lon: p.lon,
-        speedKmh: p.speedKmh,
-        headingDeg: p.headingDeg,
-        ts: p.ts,
+  cargar: (posiciones) => set({ vehiculos: delSnapshot(posiciones) }),
+  refrescar: (posiciones) =>
+    set((s) => {
+      const vehiculos = delSnapshot(posiciones)
+      for (const [id, nuevo] of Object.entries(vehiculos)) {
+        const actual = s.vehiculos[id]
+        if (actual && Date.parse(actual.ts) > Date.parse(nuevo.ts)) {
+          vehiculos[id] = { ...actual, plate: nuevo.plate, status: nuevo.status }
+        }
       }
-    }
-    set({ vehiculos })
-  },
+      return { vehiculos }
+    }),
   aplicarEvento: (evento) => {
     if (evento.tipo !== 'position' && evento.tipo !== 'POSICION') return
     const lat = numero(evento.datos['lat'])

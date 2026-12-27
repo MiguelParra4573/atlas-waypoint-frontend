@@ -195,6 +195,8 @@ export function TarjetaVehiculo(props: Props) {
   if (!vehiculo) return null
   const conSenal = tieneSenal(vehiculo, ahora)
   const conductor = delDetalle(detalle, conductorDe)
+  // El detalle es más reciente que la instantánea, y es de donde sale la entrega que se muestra.
+  const estado = detalle.data?.status ?? vehiculo.status
   // La copia guardada al pulsarla vale mientras llega la lista; después manda la lista. De un
   // enlace llega solo el id: se muestra cuando la lista lo trae.
   const idElegida = idDeAlerta(seleccionada)
@@ -232,8 +234,8 @@ export function TarjetaVehiculo(props: Props) {
       </header>
       <div className="tarjeta__cuerpo" data-foco="bloque">
         <p className="tarjeta__estado">
-          <span className={`a-badge is-${tonoEstadoVehiculo(vehiculo.status)}`}>
-            {etiquetaEstadoVehiculo(vehiculo.status)}
+          <span className={`a-badge is-${tonoEstadoVehiculo(estado)}`}>
+            {etiquetaEstadoVehiculo(estado)}
           </span>
           {detalle.data && (
             <span className="muted">{detalle.data.typeName ?? detalle.data.type}</span>

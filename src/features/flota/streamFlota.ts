@@ -7,6 +7,7 @@ import { SesionCerrada } from '../../shared/api/entrePestanas'
 import { esFalloTransitorio, leerRetryAfter } from '../../shared/api/problem'
 import { refreshAccessToken } from '../../shared/api/http'
 import { aplicarEventoNombrado } from './eventosCache'
+import { pedirSnapshot } from './flotaApi'
 import { useFlotaStore } from './flotaStore'
 import type { EventoDeFlota } from './types'
 
@@ -62,6 +63,19 @@ export async function mantenerStream(
     () => void cliente.invalidateQueries({ queryKey: CLAVE_TOTALES }),
     senal,
   )
+  // Una entrega cambia el estado de su vehículo, y el evento no lo dice: hay que volver a leerlo.
+  const releerEstados = agrupar(() => {
+    void cliente.invalidateQueries({
+      predicate: ({ queryKey }) => queryKey[0] === 'vehiculo' && queryKey[2] === 'detalle',
+    })
+    pedirSnapshot().then(
+      (posiciones) => {
+        if (!senal.aborted) useFlotaStore.getState().refrescar(posiciones)
+      },
+      // Sin respuesta quedan los datos que había; el siguiente evento lo reintenta.
+      () => {},
+    )
+  }, senal)
   let ultimoId: string | null = null
   while (!senal.aborted) {
     try {
@@ -91,6 +105,7 @@ export async function mantenerStream(
           try {
             const datos: unknown = JSON.parse(mensaje.data)
             if (mensaje.event === 'alert') pedirTotales()
+            if (mensaje.event === 'delivery') releerEstados()
             if (aplicarEventoNombrado(cliente, mensaje.event, datos)) return
             aplicarEvento(datos as EventoDeFlota)
           } catch {
