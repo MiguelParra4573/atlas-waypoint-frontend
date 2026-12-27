@@ -193,8 +193,8 @@ describe('DispositivosPage', () => {
     pantalla()
     fireEvent.click(await screen.findByRole('button', { name: 'Asignar 356938035643809' }))
     expect(screen.getByRole('button', { name: 'Asignar' })).toBeDisabled()
-    await screen.findByRole('option', { name: 'PCD-5678' })
-    fireEvent.change(screen.getByLabelText(/Vehículo/), { target: { value: 'v2' } })
+    fireEvent.click(screen.getByRole('combobox', { name: /Vehículo/ }))
+    fireEvent.click(await screen.findByRole('option', { name: /^PCD-5678/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Asignar' }))
 
     expect(await screen.findByText('Vehículo retirado')).toBeInTheDocument()
