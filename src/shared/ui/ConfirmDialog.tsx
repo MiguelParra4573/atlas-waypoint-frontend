@@ -1,6 +1,14 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
 import './primitivas.css'
 import { refSalida } from './movimiento'
+import { retenerFoco } from './retenerFoco'
 import { useDevolverFoco } from './useDevolverFoco'
 import { Boton } from './Boton'
 import type { NombreIcono } from './iconos'
@@ -51,15 +59,25 @@ export function ConfirmDialog({
       e.stopPropagation()
       onCancelar()
     }
+    // Sin esto, Tab pasa a la ventana de debajo, donde Escape la cerraría.
+    const dialogo = e.currentTarget.querySelector<HTMLElement>('[role="alertdialog"]')
+    if (e.key === 'Tab' && dialogo) retenerFoco(e, dialogo)
+  }
+
+  /** Un clic en el velo no debe sacar el foco del diálogo. */
+  function alPulsarVelo(e: MouseEvent) {
+    if (e.target === e.currentTarget) e.preventDefault()
   }
 
   return (
-    <div ref={refSalida} className="dialogo__velo" onKeyDown={alTeclear}>
+    <div ref={refSalida} className="dialogo__velo" onKeyDown={alTeclear} onMouseDown={alPulsarVelo}>
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={idTitulo}
         aria-describedby={idMensaje}
+        // Un clic en el texto deja el foco en el diálogo y no en la página.
+        tabIndex={-1}
         className="dialogo a-card"
       >
         <h2 id={idTitulo} className="a-h2">

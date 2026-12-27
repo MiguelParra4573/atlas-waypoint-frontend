@@ -98,3 +98,16 @@ describe('ConfirmDialog', () => {
     expect(origen).toHaveFocus()
   })
 })
+
+describe('ConfirmDialog · foco retenido', () => {
+  it('Tab y Shift+Tab no salen del diálogo', () => {
+    dialogo()
+    const cancelar = screen.getByRole('button', { name: 'Cancelar' })
+    const confirmar = screen.getByRole('button', { name: 'Dar de baja' })
+
+    fireEvent.keyDown(cancelar, { key: 'Tab', shiftKey: true })
+    expect(confirmar).toHaveFocus()
+    fireEvent.keyDown(confirmar, { key: 'Tab' })
+    expect(cancelar).toHaveFocus()
+  })
+})
