@@ -194,7 +194,9 @@ describe('Pico y placa en Reglas de alerta', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sábado, dígito 5' }))
     fireEvent.click(screen.getByRole('button', { name: 'Sábado, dígito 0' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Moto' }))
-    fireEvent.change(screen.getByLabelText('Gravedad'), { target: { value: 'HIGH' } })
+    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText('Gravedad'), {
+      target: { value: 'HIGH' },
+    })
     fireEvent.click(guardar())
 
     expect(await screen.findByText('Pico y placa guardado')).toBeInTheDocument()

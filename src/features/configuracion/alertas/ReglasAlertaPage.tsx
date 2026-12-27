@@ -1,15 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
 import { Boton } from '../../../shared/ui/Boton'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable } from '../../../shared/ui/DataTable'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
+import { SinResultados } from '../../../shared/ui/SinResultados'
+import { useFiltros } from '../../../shared/ui/useFiltros'
 import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { columnasReglas } from './columnasReglas'
 import { mensajeDeDesactivar, mensajeDeEliminar } from './confirmaciones'
 import { filasDe, type Fila } from './filas'
+import { FILTROS_REGLAS, filtrarFilas } from './filtrosReglas'
 import { PicoYPlacaPanel } from './PicoYPlacaPanel'
 import { CLAVE_PICO_CONFIG, leerPicoYPlaca } from './picoYPlacaApi'
 import { ReglaGeneralPanel } from './ReglaGeneralPanel'
@@ -38,7 +41,17 @@ export function ReglasAlertaPage() {
 
   const filas = filasDe(reglas.data ?? [], pico.data, { zonas, nombreDe })
   const hayDatos = reglas.data !== undefined || pico.data !== undefined
-  const pag = usePaginaEnPantalla(hayDatos ? filas : undefined)
+  const vista = useFiltros(FILTROS_REGLAS)
+  const { tamano, irA } = vista
+  const filtradas = filtrarFilas(filas, vista.valores)
+  // Si la página quedó más allá del final (se eliminó su última fila), pasa a la última.
+  const ultima = Math.max(0, Math.ceil(filtradas.length / tamano) - 1)
+  const pagina = Math.min(vista.pagina, ultima)
+  const fueraDeRango = hayDatos && !reglas.isPending && !pico.isPending && vista.pagina > ultima
+  useEffect(() => {
+    if (fueraDeRango) irA(ultima, true)
+  }, [fueraDeRango, ultima, irA])
+  const sinCoincidencias = hayDatos && vista.hayFiltros && filtradas.length === 0
   const sinPropias = reglas.data?.every((r) => r.deFabrica !== false) ?? false
 
   function alternar(fila: Fila) {
@@ -104,22 +117,38 @@ export function ReglasAlertaPage() {
           umbral distinto del de fábrica; por ejemplo, motos a más de 60 km/h.
         </p>
       )}
-      {(hayDatos || reglas.isPending) && (
-        <div className="reglas-tabla">
-          <DataTable
-            etiqueta="Reglas de alerta"
-            columnas={columnasReglas({
-              onEditar: setEditando,
-              onAlternar: alternar,
-              onEliminar: (fila) => setConfirmacion({ accion: 'eliminar', fila }),
-            })}
-            filas={pag.visibles}
-            clave={(f) => f.clave}
-            cargando={reglas.isPending}
-          />
-        </div>
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar reglas de alerta"
+        resultados={reglas.isPending || !hayDatos ? undefined : filtradas.length}
+        unidad={['regla', 'reglas']}
+      />
+      {sinCoincidencias ? (
+        <SinResultados
+          filtrado
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ninguna regla coincide con los filtros"
+        >
+          {null}
+        </SinResultados>
+      ) : (
+        (hayDatos || reglas.isPending) && (
+          <div className="reglas-tabla">
+            <DataTable
+              etiqueta="Reglas de alerta"
+              columnas={columnasReglas({
+                onEditar: setEditando,
+                onAlternar: alternar,
+                onEliminar: (fila) => setConfirmacion({ accion: 'eliminar', fila }),
+              })}
+              filas={filtradas.slice(pagina * tamano, (pagina + 1) * tamano)}
+              clave={(f) => f.clave}
+              cargando={reglas.isPending}
+            />
+          </div>
+        )
       )}
-      <Paginador pagina={pag.pagina} total={pag.total} onCambio={pag.irA} />
+      <Paginador pagina={pagina} total={filtradas.length} onCambio={irA} />
       {ventana()}
       <ConfirmDialog
         abierto={confirmacion !== null}
