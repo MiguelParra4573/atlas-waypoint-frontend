@@ -118,8 +118,8 @@ interface Apertura {
 }
 
 /**
- * Lista con búsqueda, según el patrón «combobox» de WAI-ARIA con selección manual: el foco no sale
- * del campo y `aria-activedescendant` señala la opción que se está recorriendo.
+ * Lista con búsqueda, según el patrón «combobox» de WAI-ARIA: el foco no sale del campo y
+ * `aria-activedescendant` señala la opción que Enter elegiría. Salir sin Enter no elige nada.
  */
 export function Combobox<O extends Opcion<string | number>>(props: ComboboxProps<O>) {
   const {
@@ -178,12 +178,15 @@ export function Combobox<O extends Opcion<string | number>>(props: ComboboxProps
   const fuera = filtradas.findIndex((o) => o.valor === valor)
   if (fuera >= MAXIMO) visibles[MAXIMO - 1] = filtradas[fuera] as O
 
-  const posActiva = visibles.findIndex((o) => o.valor === activo)
+  const cargando = props.buscar ? busqueda.cargando : (props.cargando ?? false)
+  // Al escribir queda señalada la primera coincidencia: Enter la elige sin pasar por las flechas.
+  // Mientras se busca no, porque lo que se ve todavía es de lo escrito antes.
+  const sugerir = activo === null && !cargando && (escrito ?? '').trim() !== ''
+  const posActiva = visibles.findIndex((o) => (sugerir ? !o.deshabilitada : o.valor === activo))
   const posMarcada =
     posActiva >= 0 || escrito !== null ? posActiva : visibles.findIndex((o) => o.valor === valor)
   const palabras = palabrasDe(escrito ?? '')
   const limpiable = !requerido && !deshabilitado && valor !== null && valor !== ''
-  const cargando = props.buscar ? busqueda.cargando : (props.cargando ?? false)
   let error = props.buscar ? null : props.error
   if (busqueda.fallo) error = 'No se pudo buscar.'
   const conError = Boolean(error)
@@ -234,7 +237,7 @@ export function Combobox<O extends Opcion<string | number>>(props: ComboboxProps
 
   function mover(paso: 1 | -1) {
     const posibles = visibles.filter((o) => !o.deshabilitada)
-    const actual = posibles.findIndex((o) => o.valor === activo)
+    const actual = posibles.findIndex((o) => o === visibles[posActiva])
     const desde = actual < 0 && paso < 0 ? 0 : actual
     const siguiente = posibles.at((desde + paso) % posibles.length)
     if (siguiente) setActivo(siguiente.valor)

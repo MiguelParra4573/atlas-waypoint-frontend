@@ -236,21 +236,41 @@ describe('Combobox · teclado', () => {
     expect(activa()).toContain('PBA-0001')
   })
 
-  it('al escribir no elige por su cuenta; con flecha y Enter sí', () => {
+  it('al escribir señala la primera coincidencia y Enter la elige', () => {
     const { alCambiar } = montar()
     enfocar(campo())
 
     escribir('gye')
-    expect(activa()).toBeNull()
-    expect(tecla('Enter')).toBe(false)
+    expect(activa()).not.toBeNull()
     expect(alCambiar).not.toHaveBeenCalled()
-    tecla('ArrowDown')
     expect(tecla('Enter')).toBe(false)
 
     expect(alCambiar).toHaveBeenCalledExactlyOnceWith(PLACAS[3])
     expect(campo()).toHaveValue('GYE-1234')
     expect(abierta()).toBe(false)
     expect(campo()).toHaveFocus()
+  })
+
+  it('escribir y salir con Tab no elige la coincidencia señalada', () => {
+    const { alCambiar } = montar()
+    enfocar(campo())
+
+    escribir('gye')
+    tecla('Tab')
+
+    expect(alCambiar).not.toHaveBeenCalled()
+    expect(campo()).toHaveValue('')
+  })
+
+  it('con solo espacios no señala nada, y Enter ni elige ni envía', () => {
+    const { alCambiar } = montar()
+    enfocar(campo())
+
+    escribir('  ')
+
+    expect(activa()).toBeNull()
+    expect(tecla('Enter')).toBe(false)
+    expect(alCambiar).not.toHaveBeenCalled()
   })
 
   it.each(['Enter', 'Escape'])(
@@ -744,6 +764,23 @@ describe('Combobox · búsqueda en el servidor', () => {
     expect(alCambiar).toHaveBeenCalledExactlyOnceWith(-0.2)
     expect(campoLugar()).toHaveValue('Avenida Amazonas')
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('mientras busca, Enter no elige un resultado de lo escrito antes', async () => {
+    const { pedido, alCambiar } = montarBusqueda()
+    teclear('ama')
+    esperar()
+    await pedido().responder([AMAZONAS])
+    teclear('amer')
+
+    pulsar('Enter')
+    expect(alCambiar).not.toHaveBeenCalled()
+    esperar()
+    await pedido().responder([AMERICA])
+    pulsar('Enter')
+
+    expect(alCambiar).toHaveBeenCalledOnce()
+    expect(campoLugar()).toHaveValue('Avenida América')
   })
 
   it('sin resultados lo dice', async () => {
