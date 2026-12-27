@@ -16,7 +16,7 @@ import {
   type ReglaAlerta,
   type SeveridadRegla,
 } from './reglasApi'
-import { useTiposDeVehiculo } from './useTiposDeVehiculo'
+import { opcionesDeTipos, useTiposDeVehiculo } from './useTiposDeVehiculo'
 
 const SEVERIDADES: SeveridadRegla[] = ['LOW', 'MEDIUM', 'HIGH']
 
@@ -73,15 +73,7 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
     onError: (e) => setErrores(erroresDeFormulario(e)),
   })
 
-  // Activos más los ya elegidos, que pueden estar de baja o no venir en el catálogo.
-  const opciones = [
-    ...catalogo.tipos
-      .filter((t) => t.active || elegidos.includes(t.code))
-      .map((t) => ({ code: t.code, texto: t.active ? t.name : `${t.name} (de baja)` })),
-    ...(regla?.vehicleTypes ?? [])
-      .filter((codigo) => !catalogo.tipos.some((t) => t.code === codigo))
-      .map((codigo) => ({ code: codigo, texto: codigo })),
-  ]
+  const opciones = opcionesDeTipos(catalogo.tipos, elegidos, regla?.vehicleTypes ?? [])
   const errorTipos = v.error('vehicleTypes')
 
   function marcar(codigo: string, marcado: boolean) {

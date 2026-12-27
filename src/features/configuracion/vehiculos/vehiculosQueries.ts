@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CLAVE_AVISO_PICO } from '../../flota/picoYPlacaApi'
 import {
   cambiarEstadoVehiculo,
   consultarVehiculos,
@@ -29,7 +30,12 @@ export function usePaginaVehiculos(consulta: ConsultaVehiculos) {
 
 function useInvalidar() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: CLAVE_VEHICULOS })
+  // El aviso de pico y placa depende de la placa, el tipo, la exención y la baja.
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: CLAVE_VEHICULOS }),
+      queryClient.invalidateQueries({ queryKey: CLAVE_AVISO_PICO }),
+    ])
 }
 
 export function useCrearVehiculo() {

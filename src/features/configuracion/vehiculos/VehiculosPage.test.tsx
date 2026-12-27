@@ -382,6 +382,23 @@ describe('VehiculosPage', () => {
     expect(enviado('PUT').picoPlacaExemption).toEqual(EXENTO.picoPlacaExemption)
   })
 
+  it('quitar la exención refresca el aviso de pico y placa de la torre', async () => {
+    const invalidar = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+    const exento = { ...veh('1', 'PBA-1234'), picoPlacaExemption: { reason: 'Salud' } }
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(respuestaJson(init?.method === 'PUT' ? exento : pagina([exento]))),
+    )
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar PBA-1234' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Exento de pico y placa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() =>
+      expect(invalidar).toHaveBeenCalledWith({ queryKey: ['pico-y-placa', 'aviso'] }),
+    )
+    invalidar.mockRestore()
+  })
+
   it('al desmarcar la casilla envía null', async () => {
     servidorExento([EXENTO], () => respuestaJson(veh('1', 'PBA-1234')))
     pantalla()

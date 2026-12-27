@@ -66,6 +66,14 @@ describe('AlertasPage', () => {
     expect(screen.getByText('1 sin reconocer')).toBeInTheDocument()
   })
 
+  it('una alerta de pico y placa se ve con su nombre, no con el código', async () => {
+    conPermisos(['VER_OPERACION'])
+    fetchMock.mockResolvedValue(respuestaJson(pagina([{ ...alerta('a1'), type: 'PICO_Y_PLACA' }])))
+    pantalla()
+    expect(await screen.findByText('Pico y placa')).toBeInTheDocument()
+    expect(screen.queryByText('PICO_Y_PLACA')).not.toBeInTheDocument()
+  })
+
   it('sin permiso no hay botón Reconocer', async () => {
     conPermisos(['VER_OPERACION'])
     fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1')])))

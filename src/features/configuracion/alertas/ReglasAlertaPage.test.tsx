@@ -5,6 +5,7 @@ import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { SeccionContext } from '../seccionActual'
 import { ReglasAlertaPage } from './ReglasAlertaPage'
+import { PICO_INICIAL } from './testing'
 
 const base = { enabled: true, severity: 'MEDIUM', updatedAt: null, updatedBy: null }
 const nulos = {
@@ -37,6 +38,15 @@ function pantalla() {
   )
 }
 
+/** La página lee además el pico y placa: esa ruta se contesta aparte en todas las pruebas. */
+function servidor(reglas: () => unknown, escritura?: () => Response) {
+  fetchMock.mockImplementation((url, init) => {
+    if (String(url).includes('/pico-y-placa')) return Promise.resolve(respuestaJson(PICO_INICIAL))
+    if (init?.method === 'PUT' && escritura) return Promise.resolve(escritura())
+    return Promise.resolve(respuestaJson(reglas()))
+  })
+}
+
 const puts = () => fetchMock.mock.calls.filter(([, i]) => i?.method === 'PUT')
 
 describe('ReglasAlertaPage', () => {
@@ -47,7 +57,7 @@ describe('ReglasAlertaPage', () => {
   })
 
   it('muestra las cinco reglas con sus parámetros y la fecha de actualización', async () => {
-    fetchMock.mockResolvedValue(respuestaJson(REGLAS))
+    servidor(() => REGLAS)
     pantalla()
 
     const parada = await screen.findByRole('region', { name: 'Parada prolongada' })
@@ -59,13 +69,20 @@ describe('ReglasAlertaPage', () => {
     expect(within(salida).getByLabelText('Severidad')).toHaveValue('HIGH')
   })
 
+  it('la regla de pico y placa no tiene tarjeta genérica', async () => {
+    servidor(() => [...REGLAS, { ...base, ...nulos, type: 'PICO_Y_PLACA', enabled: false }])
+    pantalla()
+
+    await screen.findByRole('region', { name: 'Parada prolongada' })
+    expect(screen.getAllByRole('region')).toHaveLength(5)
+    expect(screen.queryByRole('region', { name: 'Pico y placa' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Guardar regla Pico y placa' })).toBeNull()
+  })
+
   it('guarda una regla con PUT solo con los parámetros de su tipo', async () => {
-    fetchMock.mockImplementation((_u, init) =>
-      Promise.resolve(
-        init?.method === 'PUT'
-          ? respuestaJson({ ...REGLAS[0], limiteGlobalKmh: 90, severity: 'HIGH' })
-          : respuestaJson(REGLAS),
-      ),
+    servidor(
+      () => REGLAS,
+      () => respuestaJson({ ...REGLAS[0], limiteGlobalKmh: 90, severity: 'HIGH' }),
     )
     pantalla()
     const card = await screen.findByRole('region', { name: 'Exceso de velocidad' })
@@ -87,7 +104,7 @@ describe('ReglasAlertaPage', () => {
   })
 
   it('valida los rangos y bloquea Guardar', async () => {
-    fetchMock.mockResolvedValue(respuestaJson(REGLAS))
+    servidor(() => REGLAS)
     pantalla()
     const card = await screen.findByRole('region', { name: 'Sin señal' })
 
@@ -101,15 +118,13 @@ describe('ReglasAlertaPage', () => {
   })
 
   it('muestra el 422 del backend bajo el campo', async () => {
-    fetchMock.mockImplementation((_u, init) =>
-      Promise.resolve(
-        init?.method === 'PUT'
-          ? respuestaJson(
-              { status: 422, errors: [{ field: 'paradaMinimaS', message: 'Fuera de rango' }] },
-              422,
-            )
-          : respuestaJson(REGLAS),
-      ),
+    servidor(
+      () => REGLAS,
+      () =>
+        respuestaJson(
+          { status: 422, errors: [{ field: 'paradaMinimaS', message: 'Fuera de rango' }] },
+          422,
+        ),
     )
     pantalla()
     const card = await screen.findByRole('region', { name: 'Parada prolongada' })
@@ -120,7 +135,7 @@ describe('ReglasAlertaPage', () => {
   })
 
   it('los parámetros ignoran lo que no es un entero', async () => {
-    fetchMock.mockResolvedValue(respuestaJson(REGLAS))
+    servidor(() => REGLAS)
     pantalla()
     const card = await screen.findByRole('region', { name: 'Sin señal' })
     const campo = within(card).getByLabelText(/Tiempo sin señal/)

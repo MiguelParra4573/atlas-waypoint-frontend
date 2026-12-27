@@ -7,6 +7,7 @@ import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { etiquetaClaseFeriado } from '../../../shared/ui/etiquetas'
 import { Field, Select } from '../../../shared/ui/Field'
 import { useToast } from '../../../shared/ui/useToast'
+import { CLAVE_AVISO_PICO } from '../../flota/picoYPlacaApi'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { FeriadoPanel } from './FeriadoPanel'
 import { borrarFeriado, CLAVE_FERIADOS, listarFeriados, type Feriado } from './feriadosApi'
@@ -84,7 +85,10 @@ export function FeriadosPage() {
   const borrar = useMutation({
     mutationFn: (f: Feriado) => borrarFeriado(f.id),
     onSuccess: async (_, f) => {
-      await cliente.invalidateQueries({ queryKey: CLAVE_FERIADOS })
+      await Promise.all([
+        cliente.invalidateQueries({ queryKey: CLAVE_FERIADOS }),
+        cliente.invalidateQueries({ queryKey: CLAVE_AVISO_PICO }),
+      ])
       avisar(`«${f.name}» borrado`)
     },
     onError: (e) => avisar(erroresDeFormulario(e).general ?? 'No se pudo borrar', 'error'),

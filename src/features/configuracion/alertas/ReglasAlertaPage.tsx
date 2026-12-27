@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
+import { PicoYPlacaBloque } from './PicoYPlacaBloque'
 import { ReglaAlertaCard } from './ReglaAlertaCard'
 import { CLAVE_REGLAS, listarReglas, type ReglaAlerta } from './reglasApi'
 import { ReglaPropiaPanel } from './ReglaPropiaPanel'
@@ -13,7 +14,9 @@ export function ReglasAlertaPage() {
   const { avisar } = useToast()
   // `undefined` = ventana cerrada; `null` = alta; con regla = edición.
   const [editando, setEditando] = useState<ReglaAlerta | null | undefined>(undefined)
-  const generales = reglas.data?.filter((r) => r.deFabrica !== false) ?? []
+  // Pico y placa también es de fábrica, pero tiene su propio bloque y formulario.
+  const generales =
+    reglas.data?.filter((r) => r.deFabrica !== false && r.type !== 'PICO_Y_PLACA') ?? []
   const propias = reglas.data?.filter((r) => r.deFabrica === false) ?? []
 
   return (
@@ -46,6 +49,7 @@ export function ReglasAlertaPage() {
           <ReglasPorTipo reglas={propias} onEditar={setEditando} />
         </>
       )}
+      <PicoYPlacaBloque />
       {editando !== undefined && (
         <ReglaPropiaPanel
           key={editando?.id ?? 'nueva'}

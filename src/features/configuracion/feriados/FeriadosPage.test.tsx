@@ -176,6 +176,34 @@ describe('FeriadosPage', () => {
     expect(await screen.findByText('Muy largo')).toBeInTheDocument()
   })
 
+  it('borrar un feriado refresca el aviso de pico y placa de la torre', async () => {
+    const invalidar = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+    servidor(ANIOS, () => new Response(null, { status: 204 }))
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Navidad' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar' }))
+
+    await waitFor(() =>
+      expect(invalidar).toHaveBeenCalledWith({ queryKey: ['pico-y-placa', 'aviso'] }),
+    )
+    invalidar.mockRestore()
+  })
+
+  it('crear un feriado refresca el aviso de pico y placa de la torre', async () => {
+    const invalidar = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+    servidor(ANIOS, () => respuestaJson(feriado('9', '2027-03-26', 'Viernes Santo'), 201))
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo feriado' }))
+    escribir(/Fecha/, '2027-03-26')
+    escribir(/Nombre/, 'Viernes Santo')
+    fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
+
+    await waitFor(() =>
+      expect(invalidar).toHaveBeenCalledWith({ queryKey: ['pico-y-placa', 'aviso'] }),
+    )
+    invalidar.mockRestore()
+  })
+
   it('borra solo tras confirmar', async () => {
     servidor(ANIOS, () => new Response(null, { status: 204 }))
     pantalla()

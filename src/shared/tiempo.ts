@@ -70,6 +70,12 @@ export function diaSemana(fecha: string): string {
   return DIAS[(a + bisiestos + (DESPLAZAMIENTOS[mes - 1] ?? 0) + dia) % 7] ?? ''
 }
 
+/** La fecha `dias` después (o antes, si es negativo). Solo calendario: sin zonas ni horas. */
+export function sumarDias(fecha: string, dias: number): string {
+  const [anio = 0, mes = 1, dia = 1] = fecha.split('-').map(Number)
+  return new Date(Date.UTC(anio, mes - 1, dia + dias)).toISOString().slice(0, 10)
+}
+
 const formatoDia = new Intl.DateTimeFormat('en-US', {
   timeZone: ZONA_OPERACION,
   year: 'numeric',

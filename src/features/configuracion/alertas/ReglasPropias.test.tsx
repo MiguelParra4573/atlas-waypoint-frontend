@@ -6,6 +6,7 @@ import { useSessionStore } from '../../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
 import { SeccionContext } from '../seccionActual'
 import { ReglasAlertaPage } from './ReglasAlertaPage'
+import { PICO_INICIAL } from './testing'
 
 const base = {
   enabled: true,
@@ -47,6 +48,7 @@ function servidor(reglas: unknown[], escritura?: () => Response) {
       return Promise.resolve(
         respuestaJson({ items: TIPOS, page: 0, size: 200, total: TIPOS.length }),
       )
+    if (String(url).includes('/pico-y-placa')) return Promise.resolve(respuestaJson(PICO_INICIAL))
     if (init?.method && escritura) return Promise.resolve(escritura())
     return Promise.resolve(respuestaJson(reglas))
   })
@@ -230,14 +232,25 @@ describe('Reglas por tipo de vehículo', () => {
     expect(await screen.findByText('No es una regla propia')).toBeInTheDocument()
   })
 
-  it('sin permiso de flota no consulta los tipos, muestra códigos y avisa', async () => {
+  it('con solo el permiso de alertas consulta los tipos y muestra sus nombres', async () => {
     servidor([PROPIA])
     pantalla(['GESTIONAR_ALERTAS'])
     const regla = await screen.findByRole('article', { name: 'Motos despacio' })
 
+    expect(await within(regla).findByText('Moto')).toBeInTheDocument()
+    const dialogo = await abrirNueva()
+    expect(within(dialogo).getByRole('checkbox', { name: 'Camión' })).toBeInTheDocument()
+    expect(within(dialogo).queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('sin permiso para leer tipos no los consulta, muestra códigos y avisa', async () => {
+    servidor([PROPIA])
+    pantalla([])
+    const regla = await screen.findByRole('article', { name: 'Motos despacio' })
+
     expect(within(regla).getByText('MOTO')).toBeInTheDocument()
     const dialogo = await abrirNueva()
-    expect(within(dialogo).getByRole('status')).toHaveTextContent('gestión de flota')
+    expect(within(dialogo).getByRole('status')).toHaveTextContent('No tienes permiso')
     expect(within(dialogo).queryByRole('checkbox', { name: 'MOTO' })).not.toBeInTheDocument()
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))
 
@@ -251,7 +264,7 @@ describe('Reglas por tipo de vehículo', () => {
       Promise.resolve(
         String(url).includes('/vehicle-types')
           ? respuestaJson({ status: 500, detail: 'x' }, 500)
-          : respuestaJson([PROPIA]),
+          : respuestaJson(String(url).includes('/pico-y-placa') ? PICO_INICIAL : [PROPIA]),
       ),
     )
     pantalla()
