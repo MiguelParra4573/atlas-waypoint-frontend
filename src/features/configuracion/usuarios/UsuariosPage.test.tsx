@@ -410,6 +410,51 @@ describe('UsuariosPage', () => {
     )
   })
 
+  it('restablece tras confirmar y muestra la temporal una sola vez, con su vencimiento', async () => {
+    servidor((url, method) =>
+      url === '/users/u2/reset-password' && method === 'POST'
+        ? respuestaJson({
+            user: { ...LUIS, temporaryPasswordExpiresAt: '2026-12-30T15:00:00Z' },
+            temporaryPassword: 'Nueva-77',
+          })
+        : undefined,
+    )
+    await conLista()
+
+    elegirEnMas('luis@atlas.demo', 'Restablecer contraseña')
+    const confirmacion = screen.getByRole('alertdialog', { name: 'Restablecer contraseña' })
+    expect(confirmacion).toHaveAccessibleDescription(/se cerrarán sus sesiones/)
+    expect(enviados('POST')).toHaveLength(0)
+    fireEvent.click(within(confirmacion).getByRole('button', { name: 'Restablecer' }))
+
+    const aviso = await screen.findByRole('status', { name: 'Contraseña temporal' })
+    expect(within(aviso).getByText('Nueva-77')).toBeInTheDocument()
+    expect(within(aviso).getByText(/Vence el 30\/12\/26/)).toBeInTheDocument()
+    expect(cliente.getMutationCache().getAll()).toHaveLength(0)
+    expect(
+      JSON.stringify(
+        cliente
+          .getQueryCache()
+          .getAll()
+          .map((q) => q.state.data),
+      ),
+    ).not.toContain('Nueva-77')
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.queryByText('Nueva-77')).not.toBeInTheDocument()
+  })
+
+  it('no ofrece restablecer a un usuario inactivo', async () => {
+    servidor()
+    await conLista()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones de olga@atlas.demo' }))
+
+    expect(
+      screen.queryByRole('menuitem', { name: 'Restablecer contraseña' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Reactivar' })).toBeInTheDocument()
+  })
+
   it('reactivar muestra la temporal nueva', async () => {
     servidor((url, method) =>
       url.startsWith('/users/u3/reactivate') && method === 'POST'

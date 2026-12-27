@@ -87,6 +87,10 @@ export const editarUsuario = (id: string, cuerpo: DatosUsuario) =>
 export const desactivarUsuario = (id: string) =>
   apiFetch<Usuario>(`/users/${id}/deactivate`, { method: 'POST' })
 
+/** Genera una temporal, que sale una sola vez, y cierra las sesiones del usuario. */
+export const restablecerContrasena = (id: string) =>
+  apiFetch<UsuarioConTemporal>(`/users/${id}/reset-password`, { method: 'POST' })
+
 /** Con `newPassword` el backend genera una temporal nueva y la devuelve una vez. */
 export const reactivarUsuario = (id: string) =>
   apiFetch<UsuarioConTemporal>(`/users/${id}/reactivate?newPassword=true`, { method: 'POST' })

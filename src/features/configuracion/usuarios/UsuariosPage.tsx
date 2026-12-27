@@ -18,6 +18,7 @@ import {
   listarRoles,
   nombreRol,
   reactivarUsuario,
+  restablecerContrasena,
   type Usuario,
 } from '../acceso/accesoApi'
 import '../acceso/acceso.css'
@@ -31,9 +32,36 @@ import './usuarios.css'
 type Filtro = 'todos' | 'activos' | 'inactivos'
 
 interface Confirmacion {
-  accion: 'desactivar' | 'reactivar'
+  accion: Exclude<AccionDeFila, 'editar'>
   usuario: Usuario
 }
+
+/** Lo que se le pregunta a quien administra antes de cada acción. */
+const CONFIRMACIONES = {
+  desactivar: {
+    titulo: 'Desactivar usuario',
+    mensaje: (u: Usuario) => `${u.fullName} (${u.email}) ya no podrá iniciar sesión.`,
+    texto: 'Desactivar',
+    icono: 'darDeBaja',
+    peligro: true,
+  },
+  reactivar: {
+    titulo: 'Reactivar usuario',
+    mensaje: (u: Usuario) =>
+      `${u.fullName} podrá iniciar sesión de nuevo con una contraseña temporal nueva.`,
+    texto: 'Reactivar',
+    icono: 'reintentar',
+    peligro: false,
+  },
+  restablecer: {
+    titulo: 'Restablecer contraseña',
+    mensaje: (u: Usuario) =>
+      `La contraseña actual de ${u.fullName} (${u.email}) dejará de servir, se cerrarán sus sesiones y recibirás una temporal para entregarle.`,
+    texto: 'Restablecer',
+    icono: 'contrasena',
+    peligro: false,
+  },
+} as const
 
 export function UsuariosPage() {
   const { avisar } = useToast()
@@ -78,7 +106,10 @@ export function UsuariosPage() {
     const { accion, usuario } = confirmacion
     setProcesando(true)
     try {
-      if (accion === 'desactivar') {
+      if (accion === 'restablecer') {
+        setTemporal(temporalDe(await restablecerContrasena(usuario.id)))
+        avisar(`Contraseña de ${usuario.fullName} restablecida`)
+      } else if (accion === 'desactivar') {
         await desactivarUsuario(usuario.id)
         avisar(`${usuario.fullName} desactivado`)
       } else {
@@ -100,6 +131,7 @@ export function UsuariosPage() {
   }
 
   const columnas = columnasUsuarios({ nombreDe, yoId, onAccion: alElegir })
+  const pregunta = confirmacion && CONFIRMACIONES[confirmacion.accion]
 
   return (
     <PaginaConfiguracion
@@ -187,15 +219,11 @@ export function UsuariosPage() {
 
       <ConfirmDialog
         abierto={confirmacion !== null}
-        titulo={confirmacion?.accion === 'desactivar' ? 'Desactivar usuario' : 'Reactivar usuario'}
-        mensaje={
-          confirmacion?.accion === 'desactivar'
-            ? `${confirmacion.usuario.fullName} (${confirmacion.usuario.email}) ya no podrá iniciar sesión.`
-            : `${confirmacion?.usuario.fullName ?? ''} podrá iniciar sesión de nuevo con una contraseña temporal nueva.`
-        }
-        textoConfirmar={confirmacion?.accion === 'desactivar' ? 'Desactivar' : 'Reactivar'}
-        iconoConfirmar={confirmacion?.accion === 'desactivar' ? 'darDeBaja' : 'reintentar'}
-        peligro={confirmacion?.accion === 'desactivar'}
+        titulo={pregunta?.titulo ?? ''}
+        mensaje={confirmacion && pregunta?.mensaje(confirmacion.usuario)}
+        textoConfirmar={pregunta?.texto}
+        iconoConfirmar={pregunta?.icono ?? 'confirmar'}
+        peligro={pregunta?.peligro ?? false}
         procesando={procesando}
         onConfirmar={() => void confirmar()}
         onCancelar={() => setConfirmacion(null)}

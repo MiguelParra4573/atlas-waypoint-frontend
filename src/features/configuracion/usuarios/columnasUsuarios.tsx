@@ -4,7 +4,7 @@ import type { Columna } from '../../../shared/ui/DataTable'
 import { MenuAcciones, type Accion } from '../../../shared/ui/MenuAcciones'
 import type { Usuario } from '../acceso/accesoApi'
 
-export type AccionDeFila = 'editar' | 'desactivar' | 'reactivar'
+export type AccionDeFila = 'editar' | 'restablecer' | 'desactivar' | 'reactivar'
 
 interface Contexto {
   nombreDe: (code: string) => string
@@ -31,6 +31,12 @@ function accionesSecundarias(u: Usuario, { yoId, onAccion }: Contexto): Accion[]
       onElegir: () => onAccion('reactivar', u),
     })
   } else if (u.id !== yoId) {
+    // La propia se cambia en «Cambiar contraseña»; la de un inactivo, al reactivarlo.
+    acciones.push({
+      texto: 'Restablecer contraseña',
+      icono: 'contrasena',
+      onElegir: () => onAccion('restablecer', u),
+    })
     acciones.push({
       texto: 'Desactivar',
       icono: 'darDeBaja',
