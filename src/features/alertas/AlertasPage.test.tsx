@@ -151,6 +151,43 @@ describe('AlertasPage', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
   })
 
+  it('pide al servidor el tamaño y la página elegidos, con el paginador compartido', async () => {
+    conPermisos(['VER_OPERACION'])
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(respuestaJson({ ...pagina([alerta('a1')]), total: 60 })),
+    )
+    const ultima = () => String(fetchMock.mock.calls.at(-1)?.[0])
+    pantalla()
+
+    expect(await screen.findByText('1–10 de 60')).toBeInTheDocument()
+    expect(ultima()).toContain('/alerts?page=0&size=10')
+    fireEvent.click(screen.getByRole('button', { name: 'Última página' }))
+    await waitFor(() => expect(ultima()).toContain('/alerts?page=5&size=10'))
+    fireEvent.change(screen.getByLabelText('Filas por página'), { target: { value: '25' } })
+    await waitFor(() => expect(ultima()).toContain('/alerts?page=2&size=25'))
+    localStorage.clear()
+  })
+
+  it('si la página queda fuera de rango pide la última válida', async () => {
+    conPermisos(['VER_OPERACION'])
+    fetchMock.mockImplementation((url) =>
+      Promise.resolve(
+        respuestaJson(
+          String(url).includes('page=1')
+            ? { ...pagina([]), total: 10 }
+            : { ...pagina([alerta('a1')]), total: 11 },
+        ),
+      ),
+    )
+    pantalla()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
+
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2))
+    expect(await screen.findByText(/^1–10 de/)).toBeInTheDocument()
+    expect(screen.getByText('Exceso de velocidad')).toBeInTheDocument()
+  })
+
   it('muestra vacío y error con el detail', async () => {
     conPermisos(['VER_OPERACION'])
     fetchMock.mockResolvedValueOnce(respuestaJson(pagina([])))

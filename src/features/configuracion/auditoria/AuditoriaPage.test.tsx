@@ -105,9 +105,9 @@ describe('AuditoriaPage', () => {
     })
 
     const siguiente = screen.getByRole('button', { name: 'Siguiente' })
-    await waitFor(() => expect(siguiente).toBeEnabled())
+    await waitFor(() => expect(siguiente).toHaveAttribute('aria-disabled', 'false'))
     fireEvent.click(siguiente)
-    await waitFor(() => expect(urls().at(-1)).toContain('page=1'))
+    await waitFor(() => expect(urls().at(-1)).toContain('page=1&size=10'))
   })
 
   it('ofrece filtrar por feriados', async () => {

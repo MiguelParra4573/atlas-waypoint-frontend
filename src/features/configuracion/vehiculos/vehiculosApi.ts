@@ -48,13 +48,12 @@ export const listarVehiculos = () => listarTodas<Vehiculo>('/vehicles')
 export const crearVehiculo = (datos: DatosVehiculo) =>
   apiFetch<Vehiculo>('/vehicles', { method: 'POST', json: datos })
 
-export const TAMANO_PAGINA_VEHICULOS = 25
-
 export interface ConsultaVehiculos {
   /** Sin estado el backend devuelve los operativos (sin retirados). */
   status?: EstadoVehiculo
   q?: string
   page: number
+  size: number
 }
 
 export interface PaginaVehiculos {
@@ -65,8 +64,8 @@ export interface PaginaVehiculos {
 }
 
 /** Una página filtrada en el servidor (estado y búsqueda por placa), ordenada por placa. */
-export function consultarVehiculos({ status, q, page }: ConsultaVehiculos) {
-  const params = new URLSearchParams({ page: String(page), size: String(TAMANO_PAGINA_VEHICULOS) })
+export function consultarVehiculos({ status, q, page, size }: ConsultaVehiculos) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) })
   if (status) params.set('status', status)
   if (q?.trim()) params.set('q', q.trim())
   return apiFetch<PaginaVehiculos>(`/vehicles?${params}`)

@@ -35,18 +35,17 @@ interface Pagina<T> {
 /** El backend recorta el tamaño de página a 200. */
 const TODOS = '?page=0&size=200'
 
-export const TAMANO_PAGINA_USUARIOS = 25
-
 export interface ConsultaUsuarios {
   role?: string
   active?: boolean
   q?: string
   page: number
+  size: number
 }
 
 /** Una página filtrada en el servidor por rol, estado y texto (correo o nombre). */
-export function consultarUsuarios({ role, active, q, page }: ConsultaUsuarios) {
-  const params = new URLSearchParams({ page: String(page), size: String(TAMANO_PAGINA_USUARIOS) })
+export function consultarUsuarios({ role, active, q, page, size }: ConsultaUsuarios) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) })
   if (role) params.set('role', role)
   if (active !== undefined) params.set('active', String(active))
   if (q?.trim()) params.set('q', q.trim())

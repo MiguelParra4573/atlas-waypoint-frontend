@@ -340,11 +340,59 @@
 /* ── Paginador ────────────────────────────────────────────────── */
 .paginador {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 8px 16px;
   margin-top: 12px;
+  /* Los botones se compactan según el ancho disponible, no el de la ventana. */
+  container-type: inline-size;
 }
 .paginador__texto {
   color: var(--text-2);
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.paginador__botones {
+  display: flex;
+  gap: 8px;
+}
+.paginador .a-btn {
+  height: 40px;
+  min-width: 40px;
+}
+.paginador .a-btn__texto:empty {
+  display: none;
+}
+/* `aria-disabled` en lugar de `disabled`: el botón recién pulsado no pierde el foco. */
+.paginador .a-btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.paginador__tamano {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.paginador__tamano .a-select {
+  width: auto;
+  min-width: 76px;
+}
+/* Sin sitio para los cuatro con texto: quedan solo los iconos; el nombre sigue para el lector. */
+@container (max-width: 340px) {
+  .paginador__botones .a-btn {
+    position: relative;
+    width: 40px;
+    padding: 0;
+  }
+  .paginador__botones .a-btn__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }

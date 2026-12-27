@@ -17,6 +17,7 @@ import {
 } from '../../../shared/validacion'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginacion } from '../../../shared/ui/usePaginacion'
 import { useToast } from '../../../shared/ui/useToast'
 import { useValorDiferido } from '../../../shared/ui/useValorDiferido'
 import { useSessionStore } from '../../auth/sessionStore'
@@ -26,7 +27,6 @@ import {
   desactivarUsuario,
   listarRoles,
   consultarUsuarios,
-  TAMANO_PAGINA_USUARIOS,
   nombreRol,
   reactivarUsuario,
   type Usuario,
@@ -58,13 +58,14 @@ export function UsuariosPage() {
   const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [rolFiltro, setRolFiltro] = useState('')
-  const [pagina, setPagina] = useState(0)
   const q = useValorDiferido(busqueda.trim())
+  const paginacion = usePaginacion(JSON.stringify([rolFiltro, filtro, q]))
   const consulta = {
     ...(rolFiltro && { role: rolFiltro }),
     ...(filtro !== 'todos' && { active: filtro === 'activos' }),
     q,
-    page: pagina,
+    page: paginacion.pagina,
+    size: paginacion.tamano,
   }
   const usuarios = useQuery({
     queryKey: ['usuarios', consulta],
@@ -72,6 +73,7 @@ export function UsuariosPage() {
     placeholderData: keepPreviousData,
   })
   const roles = useQuery({ queryKey: ['roles'], queryFn: listarRoles })
+  const pagina = paginacion.limitar(usuarios.isFetching ? undefined : usuarios.data?.total)
 
   const [panel, setPanel] = useState(false)
   const [form, setForm] = useState(FORM_VACIO)
@@ -216,19 +218,13 @@ export function UsuariosPage() {
             aria-label="Buscar nombre o correo"
             placeholder="Buscar nombre o correo"
             value={busqueda}
-            onChange={(e) => {
-              setBusqueda(e.target.value)
-              setPagina(0)
-            }}
+            onChange={(e) => setBusqueda(e.target.value)}
           />
         </div>
         <FilterChips<Filtro>
           etiqueta="Filtrar por estado"
           valor={filtro}
-          onCambio={(f) => {
-            setFiltro(f)
-            setPagina(0)
-          }}
+          onCambio={setFiltro}
           opciones={[
             { valor: 'todos', etiqueta: 'Todos' },
             { valor: 'activos', etiqueta: 'Activos' },
@@ -238,10 +234,7 @@ export function UsuariosPage() {
         <Select
           aria-label="Filtrar por rol"
           value={rolFiltro}
-          onChange={(e) => {
-            setRolFiltro(e.target.value)
-            setPagina(0)
-          }}
+          onChange={(e) => setRolFiltro(e.target.value)}
         >
           <option value="">Todos los roles</option>
           {codigosRol.map((c) => (
@@ -266,9 +259,8 @@ export function UsuariosPage() {
       )}
       <Paginador
         pagina={pagina}
-        tamano={TAMANO_PAGINA_USUARIOS}
-        total={usuarios.data?.total ?? 0}
-        onCambio={setPagina}
+        total={usuarios.isError ? 0 : (usuarios.data?.total ?? 0)}
+        onCambio={paginacion.irA}
       />
 
       <FormModal

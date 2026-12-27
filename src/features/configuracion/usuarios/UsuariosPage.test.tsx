@@ -106,7 +106,7 @@ describe('UsuariosPage', () => {
     ).toBeInTheDocument()
 
     const ultima = () => llamadas.filter((l) => l.url.startsWith('/users?')).at(-1)?.url ?? ''
-    expect(ultima()).toContain('page=0&size=25')
+    expect(ultima()).toContain('page=0&size=10')
 
     fireEvent.click(screen.getByRole('button', { name: /Inactivos/ }))
     await waitFor(() => expect(ultima()).toContain('active=false'))

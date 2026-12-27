@@ -7,6 +7,7 @@ import { Field, Input, Select } from '../../../shared/ui/Field'
 import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginacion } from '../../../shared/ui/usePaginacion'
 import {
   filtrarKilos,
   leerNumero,
@@ -29,7 +30,6 @@ import {
   crearEntrega,
   listarPendientes,
   listarPorEstado,
-  TAMANO_PAGINA_ENTREGAS,
   listarVehiculosElegibles,
   type Entrega,
   type EstadoEntrega,
@@ -141,16 +141,23 @@ export function EntregasPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
   const [filtro, setFiltro] = useState<Filtro>('SIN_VEHICULO')
-  const [pagina, setPagina] = useState(0)
+  const paginacion = usePaginacion(filtro)
+  // Los pendientes llegan todos y se paginan en pantalla; el resto, página a página del servidor.
+  const enPantalla = filtro === 'SIN_VEHICULO'
+  const delServidor = enPantalla ? null : [paginacion.pagina, paginacion.tamano]
   const entregas = useQuery({
-    queryKey: [...CLAVE_ENTREGAS, filtro, filtro === 'SIN_VEHICULO' ? 0 : pagina],
+    queryKey: [...CLAVE_ENTREGAS, filtro, delServidor],
     queryFn: async (): Promise<PaginaEntregas> => {
-      if (filtro !== 'SIN_VEHICULO') return listarPorEstado(filtro, pagina)
+      if (filtro !== 'SIN_VEHICULO') {
+        return listarPorEstado(filtro, paginacion.pagina, paginacion.tamano)
+      }
       const items = await listarPendientes()
       return { items, page: 0, size: items.length, total: items.length }
     },
     placeholderData: keepPreviousData,
   })
+  const total = entregas.data?.total ?? 0
+  const pagina = paginacion.limitar(entregas.isFetching ? undefined : entregas.data?.total)
   const puntosConsulta = useQuery({ queryKey: CLAVE_PUNTOS, queryFn: () => listarPuntos() })
   const vehiculosConsulta = useQuery({
     queryKey: CLAVE_VEHICULOS_ELEGIBLES,
@@ -254,7 +261,8 @@ export function EntregasPage() {
     setForm((f) => ({ ...f, [campo]: valor }))
   }
 
-  const filas = entregas.data?.items ?? []
+  const desde = enPantalla ? pagina * paginacion.tamano : 0
+  const filas = (entregas.data?.items ?? []).slice(desde, desde + paginacion.tamano)
   const opcionesPunto = puntos.map((p) => (
     <option key={p.id} value={p.id}>
       {p.name}
@@ -263,7 +271,7 @@ export function EntregasPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${entregas.data?.total ?? 0} entregas.`}
+      subtitulo={`${total} entregas.`}
       acciones={
         <Boton icono="crear" variante="primaria" onClick={abrirNueva}>
           Nueva entrega
@@ -274,10 +282,7 @@ export function EntregasPage() {
         <FilterChips<Filtro>
           etiqueta="Filtrar por estado"
           valor={filtro}
-          onCambio={(f) => {
-            setFiltro(f)
-            setPagina(0)
-          }}
+          onCambio={setFiltro}
           opciones={FILTROS}
         />
       </div>
@@ -290,12 +295,7 @@ export function EntregasPage() {
         cargando={entregas.isPending}
         vacio="No hay entregas en este estado."
       />
-      <Paginador
-        pagina={pagina}
-        tamano={TAMANO_PAGINA_ENTREGAS}
-        total={filtro === 'SIN_VEHICULO' ? 0 : (entregas.data?.total ?? 0)}
-        onCambio={setPagina}
-      />
+      <Paginador pagina={pagina} total={total} onCambio={paginacion.irA} />
 
       <FormModal
         abierto={nueva}

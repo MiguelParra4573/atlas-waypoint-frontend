@@ -6,15 +6,11 @@ import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { etiquetaEstadoVehiculo, tonoEstadoVehiculo } from '../../../shared/ui/etiquetas'
 import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginacion } from '../../../shared/ui/usePaginacion'
 import { useToast } from '../../../shared/ui/useToast'
 import { useValorDiferido } from '../../../shared/ui/useValorDiferido'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
-import {
-  puedeDarseDeBaja,
-  TAMANO_PAGINA_VEHICULOS,
-  type EstadoVehiculo,
-  type Vehiculo,
-} from './vehiculosApi'
+import { puedeDarseDeBaja, type EstadoVehiculo, type Vehiculo } from './vehiculosApi'
 import { useDarDeBajaVehiculo, usePaginaVehiculos } from './vehiculosQueries'
 import { VehiculoPanel } from './VehiculoPanel'
 import { Boton } from '../../../shared/ui/Boton'
@@ -98,13 +94,15 @@ export function VehiculosPage() {
   const { avisar } = useToast()
   const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('OPERATIVOS')
-  const [pagina, setPagina] = useState(0)
   const q = useValorDiferido(busqueda.trim())
-  const { data, isPending, isError } = usePaginaVehiculos({
+  const paginacion = usePaginacion(JSON.stringify([filtro, q]))
+  const { data, isPending, isError, isFetching } = usePaginaVehiculos({
     ...(filtro !== 'OPERATIVOS' && { status: filtro }),
     q,
-    page: pagina,
+    page: paginacion.pagina,
+    size: paginacion.tamano,
   })
+  const pagina = paginacion.limitar(isFetching ? undefined : data?.total)
   // `undefined` = panel cerrado; `null` = alta; con vehículo = edición.
   const [editando, setEditando] = useState<Vehiculo | null | undefined>(undefined)
   const [aBaja, setABaja] = useState<Vehiculo | null>(null)
@@ -145,20 +143,14 @@ export function VehiculosPage() {
             aria-label="Buscar por placa"
             placeholder="Buscar por placa"
             value={busqueda}
-            onChange={(e) => {
-              setBusqueda(e.target.value)
-              setPagina(0)
-            }}
+            onChange={(e) => setBusqueda(e.target.value)}
           />
         </div>
         <FilterChips
           etiqueta="Filtrar por estado"
           opciones={opciones}
           valor={filtro}
-          onCambio={(f) => {
-            setFiltro(f)
-            setPagina(0)
-          }}
+          onCambio={setFiltro}
         />
       </div>
       {isError ? (
@@ -175,9 +167,8 @@ export function VehiculosPage() {
       )}
       <Paginador
         pagina={pagina}
-        tamano={TAMANO_PAGINA_VEHICULOS}
-        total={data?.total ?? 0}
-        onCambio={setPagina}
+        total={isError ? 0 : (data?.total ?? 0)}
+        onCambio={paginacion.irA}
       />
       {editando !== undefined && (
         <VehiculoPanel

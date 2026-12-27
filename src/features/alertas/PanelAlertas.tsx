@@ -1,11 +1,11 @@
-import { useState } from 'react'
 import { esApiError } from '../../shared/api/problem'
 import { useTienePermiso } from '../auth/sessionStore'
-import { TAMANO_PAGINA } from './alertasApi'
+import { TAMANO_TORRE } from './alertasApi'
 import { contarSinReconocer, useAlertas, useReconocerAlerta } from './alertasQueries'
 import './alertas.css'
 import { TarjetaAlerta } from './TarjetaAlerta'
-import { Boton } from '../../shared/ui/Boton'
+import { Paginador } from '../../shared/ui/Paginador'
+import { usePaginacion } from '../../shared/ui/usePaginacion'
 
 function mensaje(error: unknown): string {
   return error instanceof Error
@@ -22,13 +22,16 @@ interface Props {
 
 /** Alertas abiertas con el botón Reconocer, que exige el permiso RECONOCER_ALERTAS. */
 export function PanelAlertas({ paginado = false, placas }: Props) {
-  const [page, setPage] = useState(0)
+  const paginacion = usePaginacion()
   const puedeReconocer = useTienePermiso('RECONOCER_ALERTAS')
-  const consulta = useAlertas(page)
+  const consulta = useAlertas(
+    paginado ? paginacion.pagina : 0,
+    paginado ? paginacion.tamano : TAMANO_TORRE,
+  )
   const reconocer = useReconocerAlerta()
 
   const datos = consulta.data
-  const paginas = datos ? Math.max(1, Math.ceil(datos.total / TAMANO_PAGINA)) : 1
+  const pagina = paginacion.limitar(consulta.isFetching ? undefined : datos?.total)
   const yaReconocida = esApiError(reconocer.error) && reconocer.error.status === 409
 
   return (
@@ -69,23 +72,10 @@ export function PanelAlertas({ paginado = false, placas }: Props) {
           ))}
         </ul>
       )}
-      {paginado && datos && paginas > 1 && (
-        <nav className="alertas__paginas" aria-label="Paginación">
-          <Boton icono="volver" tamano="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
-            Anterior
-          </Boton>
-          <span className="muted">
-            Página {page + 1} de {paginas}
-          </span>
-          <Boton
-            icono="siguiente"
-            tamano="sm"
-            disabled={page + 1 >= paginas}
-            onClick={() => setPage(page + 1)}
-          >
-            Siguiente
-          </Boton>
-        </nav>
+      {paginado && datos && datos.total > 0 && (
+        <div className="alertas__paginas">
+          <Paginador pagina={pagina} total={datos.total} onCambio={paginacion.irA} />
+        </div>
       )}
     </section>
   )
