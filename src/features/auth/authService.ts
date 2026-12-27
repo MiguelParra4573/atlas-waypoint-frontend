@@ -1,5 +1,5 @@
 import {
-  apiFetch,
+  apiFetchConTurno,
   configureHttp,
   refreshAccessToken,
   type AccessTokenResponse,
@@ -17,7 +17,7 @@ configureHttp({
 })
 
 export async function login(email: string, password: string): Promise<void> {
-  const respuesta = await apiFetch<AccessTokenResponse>('/auth/login', {
+  const respuesta = await apiFetchConTurno<AccessTokenResponse>('/auth/login', {
     method: 'POST',
     json: { email, password },
     auth: false,
@@ -30,14 +30,17 @@ export async function login(email: string, password: string): Promise<void> {
  * hay que volver a iniciar sesión con la nueva.
  */
 export async function cambiarContrasena(currentPassword: string, newPassword: string) {
-  await apiFetch<void>('/auth/password', { method: 'POST', json: { currentPassword, newPassword } })
+  await apiFetchConTurno<void>('/auth/password', {
+    method: 'POST',
+    json: { currentPassword, newPassword },
+  })
   useSessionStore.getState().clear()
 }
 
 /** Cierra la sesión en el backend (borra la cookie) y siempre la limpia en local. */
 export async function logout(): Promise<void> {
   try {
-    await apiFetch<void>('/auth/logout', { method: 'POST' })
+    await apiFetchConTurno<void>('/auth/logout', { method: 'POST' })
   } catch {
     // Sin red o con la sesión ya vencida igual se cierra en local.
   } finally {

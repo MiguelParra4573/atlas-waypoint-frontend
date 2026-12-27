@@ -1,4 +1,5 @@
 import { API_URL } from './config'
+import { enTurno } from './entrePestanas'
 import { ApiError, esFalloTransitorio, leerProblema, leerRetryAfter } from './problem'
 
 /** Respuesta de `POST /auth/login` y `POST /auth/refresh`. */
@@ -33,6 +34,9 @@ const sinSesion: SessionHooks = {
   onSessionExpired: () => undefined,
 }
 
+/** Tope de cada petición hecha con el turno de sesión tomado: una colgada no puede retenerlo. */
+const LIMITE_MS = 15_000
+
 let hooks: SessionHooks = sinSesion
 let refrescoEnCurso: Promise<AccessTokenResponse> | null = null
 
@@ -40,18 +44,50 @@ export function configureHttp(nuevos: SessionHooks): void {
   hooks = nuevos
 }
 
+async function conLimite<T>(tarea: (senal: AbortSignal) => Promise<T>): Promise<T> {
+  const control = new AbortController()
+  const reloj = setTimeout(
+    () => control.abort(new DOMException('El servidor tardó demasiado.', 'TimeoutError')),
+    LIMITE_MS,
+  )
+  try {
+    return await tarea(control.signal)
+  } finally {
+    clearTimeout(reloj)
+  }
+}
+
+/** La petición de refresh en sí. Solo se llama con el turno de sesión ya tomado. */
+function pedirRefresco(): Promise<AccessTokenResponse> {
+  return conLimite((signal) =>
+    pedir<AccessTokenResponse>(
+      '/auth/refresh',
+      { method: 'POST', auth: false, signal },
+      pedirRefresco,
+    ),
+  )
+}
+
 /**
- * Pide un access token nuevo con la cookie de refresh. Las llamadas concurrentes comparten una
- * sola petición: el refresh rota la cookie y un segundo intento con la cookie vieja la invalidaría.
+ * Pide un access token nuevo con la cookie de refresh, que el backend rota en cada uso: presentar
+ * dos veces la misma revoca la sesión. Las llamadas de una pestaña comparten una sola petición, y
+ * las de distintas pestañas salen de una en una, cada una ya con la cookie que dejó la anterior.
+ * Toda renovación pasa por aquí.
  */
 export function refreshAccessToken(): Promise<AccessTokenResponse> {
-  refrescoEnCurso ??= apiFetch<AccessTokenResponse>('/auth/refresh', {
-    method: 'POST',
-    auth: false,
-  }).finally(() => {
+  refrescoEnCurso ??= enTurno(pedirRefresco).finally(() => {
     refrescoEnCurso = null
   })
   return refrescoEnCurso
+}
+
+/**
+ * {@link apiFetch} para las peticiones que escriben la cookie de sesión (login, logout y cambio de
+ * contraseña): esperan el mismo turno que las renovaciones.
+ */
+export function apiFetchConTurno<T>(path: string, init: ApiRequestInit): Promise<T> {
+  // Con el turno ya tomado, un 401 renueva sin volver a pedirlo: se quedaría esperándose a sí mismo.
+  return enTurno(() => conLimite((signal) => pedir<T>(path, { ...init, signal }, pedirRefresco)))
 }
 
 async function enviar(
@@ -91,10 +127,18 @@ async function leerCuerpo<T>(respuesta: Response): Promise<T> {
  * refresh se cierra la sesión; si el fallo es pasajero la sesión se conserva y sale ese error. Las
  * respuestas de error salen como {@link ApiError}.
  */
-export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
+export function apiFetch<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
+  return pedir<T>(path, init, refreshAccessToken)
+}
+
+async function pedir<T>(
+  path: string,
+  init: ApiRequestInit,
+  renovar: () => Promise<AccessTokenResponse>,
+): Promise<T> {
   let respuesta = await enviar(path, init, hooks.getAccessToken())
   if (respuesta.status === 401 && init.auth !== false) {
-    const nuevo = await refreshAccessToken().catch((error: unknown) => {
+    const nuevo = await renovar().catch((error: unknown) => {
       if (esFalloTransitorio(error)) throw error
       return null
     })
