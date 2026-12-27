@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useReducer, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { MarcaDeZona } from '../../../shared/mapa/MarcaDeZona'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
 import { codigosDe, entradaDe } from '../../../shared/ui/catalogo'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
@@ -8,7 +9,7 @@ import { EtiquetaDeEstado } from '../../../shared/ui/EtiquetaDeEstado'
 import { useToast } from '../../../shared/ui/useToast'
 import { useTienePermiso } from '../../auth/sessionStore'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
+import { useFiltros } from '../../../shared/ui/useFiltros'
 import { BuscadorDeLugares } from '../lugares/BuscadorDeLugares'
 import { useLugarElegido } from '../lugares/useLugarElegido'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
@@ -19,6 +20,7 @@ import {
   validarPoligono,
   type Vertice,
 } from './editorPoligono'
+import { filtrarGeocercas, FILTROS_GEOCERCAS } from './filtrosGeocercas'
 import { FormularioGeocerca } from './FormularioGeocerca'
 import {
   desactivarGeocerca,
@@ -89,10 +91,21 @@ export function GeocercasPage() {
   const [buscado, setBuscado] = useLugarElegido()
 
   const lista = geocercas.data ?? []
-  const pag = usePaginaEnPantalla(geocercas.data, '')
-  const seleccionada = lista.find((g) => g.id === seleccionadaId) ?? null
+  const vista = useFiltros(FILTROS_GEOCERCAS)
+  const { tamano, irA } = vista
+  const filtradas = filtrarGeocercas(lista, vista.valores)
+  // Si la página quedó más allá del final (la lista cambió), pasa a la última.
+  const ultima = Math.max(0, Math.ceil(filtradas.length / tamano) - 1)
+  const pagina = Math.min(vista.pagina, ultima)
+  const fueraDeRango = geocercas.data !== undefined && vista.pagina > ultima
+  useEffect(() => {
+    if (fueraDeRango) irA(ultima, true)
+  }, [fueraDeRango, ultima, irA])
+  const seleccionada = filtradas.find((g) => g.id === seleccionadaId) ?? null
   const dibujando = modo.tipo !== 'ver'
   const editada = modo.tipo === 'editar' ? (lista.find((g) => g.id === modo.id) ?? null) : null
+  // La que se edita sigue en el mapa aunque los filtros la dejen fuera.
+  const enMapa = editada && !filtradas.includes(editada) ? [...filtradas, editada] : filtradas
 
   const desactivar = useMutation({
     mutationFn: desactivarGeocerca,
@@ -116,7 +129,8 @@ export function GeocercasPage() {
   /** Elegida en el mapa: la tabla salta a la página donde está. */
   function elegirEnMapa(id: string) {
     setSeleccionadaId(id)
-    pag.irAFila(lista.findIndex((g) => g.id === id))
+    const posicion = filtradas.findIndex((g) => g.id === id)
+    if (posicion >= 0) irA(Math.floor(posicion / tamano), true)
   }
 
   function nueva() {
@@ -151,6 +165,8 @@ export function GeocercasPage() {
   }
 
   function alGuardar(g: Geocerca) {
+    // Que no desaparezca recién guardada porque un filtro puesto no la admite.
+    if (filtrarGeocercas([g], vista.valores).length === 0) vista.limpiar()
     setSeleccionadaId(g.id)
     terminar()
   }
@@ -165,6 +181,12 @@ export function GeocercasPage() {
       }
     >
       {geocercas.isError && <p role="alert">No se pudieron cargar las geocercas.</p>}
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar geocercas"
+        resultados={geocercas.data ? filtradas.length : undefined}
+        unidad={['geocerca', 'geocercas']}
+      />
       <div className="geo">
         <div className="geo__mapa">
           <div className="geo__buscador">
@@ -210,7 +232,7 @@ export function GeocercasPage() {
           )}
           <div className="geo__lienzo">
             <GeocercasMapa
-              geocercas={lista}
+              geocercas={enMapa}
               seleccionadaId={seleccionadaId}
               editadaId={editada?.id ?? null}
               dibujando={dibujando}
@@ -243,18 +265,18 @@ export function GeocercasPage() {
           <DataTable
             etiqueta="Geocercas"
             columnas={columnas}
-            filas={pag.visibles}
+            filas={filtradas.slice(pagina * tamano, (pagina + 1) * tamano)}
             clave={(g) => g.id}
             seleccionada={seleccionadaId}
             {...(!dibujando && { onSeleccionar: (g: Geocerca) => setSeleccionadaId(g.id) })}
             cargando={geocercas.isPending}
-            vacio="Aún no hay geocercas. Crea la primera con «Nueva geocerca»."
+            vacio={
+              vista.hayFiltros && lista.length > 0
+                ? 'Ninguna geocerca coincide con los filtros.'
+                : 'Aún no hay geocercas. Crea la primera con «Nueva geocerca».'
+            }
           />
-          <Paginador
-            pagina={pag.pagina}
-            total={geocercas.isError && !geocercas.data ? 0 : pag.total}
-            onCambio={pag.irA}
-          />
+          <Paginador pagina={pagina} total={filtradas.length} onCambio={irA} />
           {seleccionada && !dibujando && (
             <section className="a-card geo__detalle" aria-label={`Detalle de ${seleccionada.name}`}>
               <h2 className="a-h2">{seleccionada.name}</h2>

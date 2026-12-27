@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
@@ -111,7 +112,7 @@ function cuerpo(metodo: string, trozo: string): unknown {
   return JSON.parse(String(init?.body))
 }
 
-function abrir(permisos = ['GESTIONAR_GEOCERCAS', 'GESTIONAR_FLOTA']) {
+function abrir(permisos = ['GESTIONAR_GEOCERCAS', 'GESTIONAR_FLOTA'], ruta = '/') {
   useSessionStore.getState().setAccessToken(jwtDePrueba(permisos, 'ADMIN'))
   render(
     <QueryClientProvider
@@ -121,7 +122,9 @@ function abrir(permisos = ['GESTIONAR_GEOCERCAS', 'GESTIONAR_FLOTA']) {
         <SeccionContext
           value={{ etiqueta: 'Geocercas', grupo: 'Zonas', permiso: 'GESTIONAR_GEOCERCAS' }}
         >
-          <GeocercasPage />
+          <MemoryRouter initialEntries={[ruta]}>
+            <GeocercasPage />
+          </MemoryRouter>
         </SeccionContext>
       </ToastProvider>
     </QueryClientProvider>,
@@ -175,6 +178,29 @@ describe('GeocercasPage', () => {
     expect(screen.getByRole('list', { name: 'Leyenda del mapa' })).toHaveTextContent(
       'Velocidad reducida',
     )
+  })
+
+  it('filtra por texto, propósito y estado, en la tabla y en el mapa', async () => {
+    simular((url) =>
+      url.includes('/geofences?') ? pagina([{ ...ORIENTE, purpose: 'RISK' }, CENTRO]) : undefined,
+    )
+    abrir(['GESTIONAR_GEOCERCAS'], '/?proposito=RISK')
+
+    await screen.findByRole('row', { name: /Zona Oriente/ })
+    expect(screen.queryByRole('row', { name: /Centro histórico/ })).not.toBeInTheDocument()
+    expect(screen.getByText('1 polígonos')).toBeInTheDocument()
+    expect(screen.getByText('1 geocerca')).toBeInTheDocument()
+    clic('Quitar filtro Propósito: Riesgo')
+    expect(screen.getByText('2 polígonos')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'inactiva' } })
+    expect(screen.queryByRole('row', { name: /Zona Oriente/ })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar geocercas' }), {
+      target: { value: 'nada' },
+    })
+    expect(
+      await screen.findByText('Ninguna geocerca coincide con los filtros.'),
+    ).toBeInTheDocument()
   })
 
   it('lista las geocercas con límite y estado y las pinta en el mapa', async () => {
