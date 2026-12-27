@@ -86,6 +86,32 @@ describe('AuditoriaPage', () => {
     expect(screen.getByText('Sistema')).toBeInTheDocument()
   })
 
+  it('el reconocimiento en lote sale en español aunque no traiga entidad concreta', async () => {
+    const lote = {
+      ...ENTRADAS[1],
+      id: 'a3',
+      action: 'RECONOCER',
+      entityType: 'alerts',
+      path: '/alerts/acknowledge',
+    }
+    fetchMock.mockImplementation((url) =>
+      Promise.resolve(
+        String(url).includes('/users')
+          ? respuestaJson({ items: USUARIOS, page: 0, size: 200, total: 1 })
+          : respuestaJson({ items: [lote], page: 0, size: 50, total: 1 }),
+      ),
+    )
+    pantalla()
+
+    const fila = within(await screen.findByRole('row', { name: /Reconocer/ }))
+    expect(fila.getByText('Alertas')).toBeInTheDocument()
+    expect(fila.getByText('POST /alerts/acknowledge · 200')).toBeInTheDocument()
+    expect(fila.getByText('—')).toBeInTheDocument()
+    expect(
+      within(screen.getByLabelText('Entidad')).getByRole('option', { name: 'Alertas' }),
+    ).toHaveValue('alerts')
+  })
+
   it('filtra por entidad, actor y rango en hora de Quito, y pagina', async () => {
     pantalla()
     await screen.findByText('Crear')
