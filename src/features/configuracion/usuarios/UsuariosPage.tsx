@@ -25,6 +25,7 @@ import '../acceso/acceso.css'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { AvisoTemporal } from './AvisoTemporal'
 import { columnasUsuarios, type AccionDeFila } from './columnasUsuarios'
+import { SesionesModal } from './SesionesModal'
 import { temporalDe, type Temporal } from './temporal'
 import { UsuarioPanel } from './UsuarioPanel'
 import './usuarios.css'
@@ -32,7 +33,7 @@ import './usuarios.css'
 type Filtro = 'todos' | 'activos' | 'inactivos'
 
 interface Confirmacion {
-  accion: Exclude<AccionDeFila, 'editar'>
+  accion: Exclude<AccionDeFila, 'editar' | 'sesiones'>
   usuario: Usuario
 }
 
@@ -89,6 +90,7 @@ export function UsuariosPage() {
 
   /** `undefined`: cerrado; `null`: alta; con un usuario, edición. */
   const [editando, setEditando] = useState<Usuario | null | undefined>(undefined)
+  const [viendoSesiones, setViendoSesiones] = useState<Usuario | null>(null)
   const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null)
   const [procesando, setProcesando] = useState(false)
   // La contraseña temporal vive solo en este estado: se pierde al cerrar el aviso o la pantalla.
@@ -127,6 +129,7 @@ export function UsuariosPage() {
 
   function alElegir(accion: AccionDeFila, usuario: Usuario) {
     if (accion === 'editar') setEditando(usuario)
+    else if (accion === 'sesiones') setViendoSesiones(usuario)
     else setConfirmacion({ accion, usuario })
   }
 
@@ -217,6 +220,13 @@ export function UsuariosPage() {
         />
       )}
 
+      {viendoSesiones && (
+        <SesionesModal
+          usuario={viendoSesiones}
+          esPropio={viendoSesiones.id === yoId}
+          onCerrar={() => setViendoSesiones(null)}
+        />
+      )}
       <ConfirmDialog
         abierto={confirmacion !== null}
         titulo={pregunta?.titulo ?? ''}

@@ -4,7 +4,7 @@ import type { Columna } from '../../../shared/ui/DataTable'
 import { MenuAcciones, type Accion } from '../../../shared/ui/MenuAcciones'
 import type { Usuario } from '../acceso/accesoApi'
 
-export type AccionDeFila = 'editar' | 'restablecer' | 'desactivar' | 'reactivar'
+export type AccionDeFila = 'editar' | 'restablecer' | 'sesiones' | 'desactivar' | 'reactivar'
 
 interface Contexto {
   nombreDe: (code: string) => string
@@ -23,28 +23,22 @@ function temporalVencida(u: Usuario): boolean {
 
 /** Lo que va tras «Más»: depende de si la fila es la propia y de si el usuario está activo. */
 function accionesSecundarias(u: Usuario, { yoId, onAccion }: Contexto): Accion[] {
-  const acciones: Accion[] = []
-  if (!u.active) {
-    acciones.push({
-      texto: 'Reactivar',
-      icono: 'reintentar',
-      onElegir: () => onAccion('reactivar', u),
-    })
-  } else if (u.id !== yoId) {
-    // La propia se cambia en «Cambiar contraseña»; la de un inactivo, al reactivarlo.
-    acciones.push({
-      texto: 'Restablecer contraseña',
-      icono: 'contrasena',
-      onElegir: () => onAccion('restablecer', u),
-    })
-    acciones.push({
-      texto: 'Desactivar',
-      icono: 'darDeBaja',
-      peligro: true,
-      onElegir: () => onAccion('desactivar', u),
-    })
-  }
-  return acciones
+  const accion = (
+    cual: AccionDeFila,
+    texto: string,
+    icono: Accion['icono'],
+    peligro = false,
+  ): Accion => ({ texto, icono, peligro, onElegir: () => onAccion(cual, u) })
+  const sesiones = accion('sesiones', 'Sesiones', 'sesiones')
+
+  if (!u.active) return [sesiones, accion('reactivar', 'Reactivar', 'reintentar')]
+  // La contraseña propia se cambia en «Cambiar contraseña», y nadie se desactiva a sí mismo.
+  if (u.id === yoId) return [sesiones]
+  return [
+    accion('restablecer', 'Restablecer contraseña', 'contrasena'),
+    sesiones,
+    accion('desactivar', 'Desactivar', 'darDeBaja', true),
+  ]
 }
 
 export function columnasUsuarios(contexto: Contexto): Columna<Usuario>[] {
@@ -87,24 +81,22 @@ export function columnasUsuarios(contexto: Contexto): Columna<Usuario>[] {
       id: 'acciones',
       encabezado: 'Acciones',
       alinear: 'derecha',
-      celda: (u) => {
-        const secundarias = accionesSecundarias(u, contexto)
-        return (
-          <div className="acc__fila-acciones cfgacciones">
-            <Boton
-              icono="editar"
-              tamano="sm"
-              aria-label={`Editar ${u.email}`}
-              onClick={() => onAccion('editar', u)}
-            >
-              Editar
-            </Boton>
-            {secundarias.length > 0 && (
-              <MenuAcciones etiqueta={`Más acciones de ${u.email}`} acciones={secundarias} />
-            )}
-          </div>
-        )
-      },
+      celda: (u) => (
+        <div className="acc__fila-acciones cfgacciones">
+          <Boton
+            icono="editar"
+            tamano="sm"
+            aria-label={`Editar ${u.email}`}
+            onClick={() => onAccion('editar', u)}
+          >
+            Editar
+          </Boton>
+          <MenuAcciones
+            etiqueta={`Más acciones de ${u.email}`}
+            acciones={accionesSecundarias(u, contexto)}
+          />
+        </div>
+      ),
     },
   ]
 }

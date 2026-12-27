@@ -19,6 +19,16 @@ export interface UsuarioDetalle extends Usuario {
   document: string | null
 }
 
+/** Una sesión vigente. La IP y el navegador faltan en las abiertas antes de registrarlos. */
+export interface Sesion {
+  id: string
+  startedAt: string
+  lastActivityAt: string
+  expiresAt: string
+  ip: string | null
+  userAgent: string | null
+}
+
 /** Cuerpo de crear y editar. Lo que no se registra viaja como `null`. */
 export interface DatosUsuario {
   email: string
@@ -90,6 +100,15 @@ export const desactivarUsuario = (id: string) =>
 /** Genera una temporal, que sale una sola vez, y cierra las sesiones del usuario. */
 export const restablecerContrasena = (id: string) =>
   apiFetch<UsuarioConTemporal>(`/users/${id}/reset-password`, { method: 'POST' })
+
+/** La más reciente primero. */
+export const listarSesiones = (id: string) => apiFetch<Sesion[]>(`/users/${id}/sessions`)
+
+export const cerrarSesionDeUsuario = (id: string, sesionId: string) =>
+  apiFetch<void>(`/users/${id}/sessions/${sesionId}`, { method: 'DELETE' })
+
+export const cerrarSesionesDeUsuario = (id: string) =>
+  apiFetch<void>(`/users/${id}/sessions`, { method: 'DELETE' })
 
 /** Con `newPassword` el backend genera una temporal nueva y la devuelve una vez. */
 export const reactivarUsuario = (id: string) =>

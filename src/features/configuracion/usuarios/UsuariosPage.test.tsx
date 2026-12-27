@@ -397,9 +397,8 @@ describe('UsuariosPage', () => {
     )
     await conLista()
 
-    expect(
-      screen.queryByRole('button', { name: 'Más acciones de ana@atlas.demo' }),
-    ).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones de ana@atlas.demo' }))
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Sesiones'])
     elegirEnMas('luis@atlas.demo', 'Desactivar')
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Desactivar' }),
@@ -485,5 +484,116 @@ describe('UsuariosPage', () => {
     expect(nombre).toHaveAttribute('maxlength', '120')
     expect(correo).toHaveValue('juan@atlas.demo')
     expect(correo).toHaveAttribute('maxlength', '254')
+  })
+})
+
+describe('UsuariosPage · sesiones', () => {
+  const SESION = {
+    id: 's1',
+    startedAt: '2026-12-26T13:00:00Z',
+    lastActivityAt: '2026-12-27T13:00:00Z',
+    expiresAt: '2027-01-02T13:00:00Z',
+    ip: '10.0.0.5',
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/141.0 Safari/537.36',
+  }
+  const RARA = { ...SESION, id: 's2', ip: null, userAgent: null }
+
+  beforeEach(() => {
+    llamadas = []
+    vi.stubGlobal('fetch', fetchMock)
+    useSessionStore.getState().setAccessToken(jwtDePrueba(['GESTIONAR_USUARIOS'], 'ADMIN', 'u1'))
+  })
+  afterEach(() => {
+    fetchMock.mockReset()
+    vi.unstubAllGlobals()
+  })
+
+  /** Un servidor que olvida las sesiones que se le mandan cerrar. */
+  function conSesiones(iniciales = [SESION, RARA], usuario = 'u2') {
+    let abiertas = iniciales
+    servidor((url, method) => {
+      const base = `/users/${usuario}/sessions`
+      if (!url.startsWith(base)) return undefined
+      if (method === 'GET') return respuestaJson(abiertas)
+      abiertas = url === base ? [] : abiertas.filter((s) => url !== `${base}/${s.id}`)
+      return new Response(null, { status: 204 })
+    })
+  }
+
+  async function abrir(correo = 'luis@atlas.demo') {
+    await conLista()
+    const mas = screen.getByRole('button', { name: `Más acciones de ${correo}` })
+    mas.focus()
+    elegirEnMas(correo, 'Sesiones')
+    return mas
+  }
+
+  it('muestra dispositivo, IP y fechas, también si el navegador no se reconoce', async () => {
+    conSesiones()
+    await abrir()
+
+    const lista = await screen.findByRole('list', { name: 'Sesiones abiertas' })
+    expect(within(lista).getByText('Chrome en Windows')).toBeInTheDocument()
+    expect(within(lista).getByText('Dispositivo desconocido')).toBeInTheDocument()
+    expect(within(lista).getByText('10.0.0.5')).toBeInTheDocument()
+    expect(within(lista).getByText('Sin registrar')).toBeInTheDocument()
+    expect(ventana().getByText(/hasta 15 minutos/)).toBeInTheDocument()
+    expect(ventana().queryByText(/incluye esta/)).not.toBeInTheDocument()
+  })
+
+  it('cierra una sesión con confirmación y el foco sigue en la ventana', async () => {
+    conSesiones()
+    await abrir()
+    const boton = await screen.findByRole('button', { name: /Cerrar sesión de Chrome en Windows/ })
+    boton.focus()
+    fireEvent.click(boton)
+    expect(enviados('DELETE')).toHaveLength(0)
+
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cerrar sesión' }),
+    )
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(enviados('DELETE').map((l) => l.url)).toEqual(['/users/u2/sessions/s1'])
+    expect(screen.queryByText('Chrome en Windows')).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement)
+  })
+
+  it('cierra todas y lo dice cuando no queda ninguna', async () => {
+    conSesiones()
+    await abrir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar todas' }))
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cerrar todas' }),
+    )
+
+    expect(await screen.findByText('No tiene sesiones abiertas.')).toBeInTheDocument()
+    expect(enviados('DELETE').map((l) => l.url)).toEqual(['/users/u2/sessions'])
+    expect(screen.queryByRole('button', { name: 'Cerrar todas' })).not.toBeInTheDocument()
+  })
+
+  it('avisa de que cerrar todas las propias incluye la actual', async () => {
+    conSesiones([SESION], 'u1')
+    await abrir('ana@atlas.demo')
+
+    expect(await ventana().findByText(/«Cerrar todas» incluye esta/)).toBeInTheDocument()
+  })
+
+  it('si no cargan permite reintentar, y al cerrar devuelve el foco a «Más»', async () => {
+    let falla = true
+    servidor((url) => {
+      if (url !== '/users/u2/sessions') return undefined
+      return falla ? respuestaJson({ detail: 'caído' }, 500) : respuestaJson([])
+    })
+    const mas = await abrir()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar')
+    falla = false
+    fireEvent.click(ventana().getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('No tiene sesiones abiertas.')).toBeInTheDocument()
+
+    fireEvent.click(ventana().getByRole('button', { name: 'Entendido' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(mas).toHaveFocus()
   })
 })
