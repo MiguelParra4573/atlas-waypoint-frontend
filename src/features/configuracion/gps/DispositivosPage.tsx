@@ -68,7 +68,7 @@ function columnasGps({
       celda: (d) => (
         <>
           {d.model}
-          <span className="acc__sub">
+          <span className="gps__sub">
             {d.tieneToken ? 'Con dirección de celular' : 'Sin dirección de celular'}
           </span>
         </>

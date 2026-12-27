@@ -1,4 +1,9 @@
 /* Dispositivos GPS: señal en la lista y ventana para conectar. */
+.gps__sub {
+  display: block;
+  font-size: 12px;
+  color: var(--text-2);
+}
 .gps__senal {
   display: flex;
   flex-direction: column;
