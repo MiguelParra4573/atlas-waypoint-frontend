@@ -1,5 +1,6 @@
 import { API_URL } from './config'
 import { cierresDeSesion, enTurno, enTurnoSiSigueAbierta, SesionCerrada } from './entrePestanas'
+import { MENSAJE_SIN_CONEXION } from './mensajeSeguro'
 import { ApiError, esFalloTransitorio, leerProblema, leerRetryAfter } from './problem'
 
 /** Respuesta de `POST /auth/login` y `POST /auth/refresh`. */
@@ -103,12 +104,19 @@ async function enviar(
   cabeceras.set('Accept', 'application/json, application/problem+json')
   if (json !== undefined) cabeceras.set('Content-Type', 'application/json')
   if (auth && token) cabeceras.set('Authorization', `Bearer ${token}`)
-  return fetch(`${API_URL}${path}`, {
-    ...resto,
-    headers: cabeceras,
-    credentials: 'include',
-    ...(json !== undefined && { body: JSON.stringify(json) }),
-  })
+  try {
+    return await fetch(`${API_URL}${path}`, {
+      ...resto,
+      headers: cabeceras,
+      credentials: 'include',
+      ...(json !== undefined && { body: JSON.stringify(json) }),
+    })
+  } catch (error) {
+    // `fetch` rechaza con TypeError cuando no hay red. Se conserva el tipo: así `esFalloTransitorio`
+    // lo reconoce y no cierra la sesión. Una cancelación sigue igual.
+    if (error instanceof TypeError) throw new TypeError(MENSAJE_SIN_CONEXION, { cause: error })
+    throw error
+  }
 }
 
 async function leerCuerpo<T>(respuesta: Response): Promise<T> {

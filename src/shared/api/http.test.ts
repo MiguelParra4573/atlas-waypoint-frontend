@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiFetch, configureHttp, refreshAccessToken, type SessionHooks } from './http'
+import { MENSAJE_SIN_CONEXION } from './mensajeSeguro'
 import { ApiError } from './problem'
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -101,7 +102,7 @@ describe('apiFetch', () => {
   })
 
   it.each([
-    ['sin red', () => Promise.reject(new TypeError('Failed to fetch')), 'Failed to fetch'],
+    ['sin red', () => Promise.reject(new TypeError('Failed to fetch')), MENSAJE_SIN_CONEXION],
     [
       'con un 503',
       () => Promise.resolve(json({ detail: 'en mantenimiento' }, 503)),

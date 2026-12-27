@@ -19,14 +19,17 @@ function esObjeto(valor: unknown): valor is Record<string, unknown> {
 export function erroresDeFormulario(error: unknown): ErroresDeFormulario {
   const campos: Record<string, string> = {}
   if (!esApiError(error)) {
-    return { campos, general: error instanceof Error ? error.message : 'Error inesperado' }
+    return {
+      campos,
+      general: error instanceof Error ? error.message : 'No pudimos guardar. Inténtalo de nuevo.',
+    }
   }
   const problema = error.problem
   const lista = problema?.errors
   if (Array.isArray(lista)) {
     for (const item of lista) {
       if (esObjeto(item) && typeof item.field === 'string') {
-        campos[item.field] ??= typeof item.message === 'string' ? item.message : 'Valor inválido'
+        campos[item.field] ??= typeof item.message === 'string' ? item.message : 'Revisa este valor'
       }
     }
   }

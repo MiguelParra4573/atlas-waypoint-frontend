@@ -40,11 +40,11 @@ describe('erroresDeFormulario', () => {
   it('una entrada de errors sin message usa un texto por defecto', () => {
     const error = new ApiError(422, { errors: [{ field: 'x' }] })
 
-    expect(erroresDeFormulario(error).campos).toEqual({ x: 'Valor inválido' })
+    expect(erroresDeFormulario(error).campos).toEqual({ x: 'Revisa este valor' })
   })
 
   it('un error que no es de la API sale como general', () => {
     expect(erroresDeFormulario(new Error('sin red'))).toEqual({ campos: {}, general: 'sin red' })
-    expect(erroresDeFormulario('raro').general).toBe('Error inesperado')
+    expect(erroresDeFormulario('raro').general).toBe('No pudimos guardar. Inténtalo de nuevo.')
   })
 })

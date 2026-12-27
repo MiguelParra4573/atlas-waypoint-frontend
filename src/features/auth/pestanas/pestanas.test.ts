@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MENSAJE_SIN_CONEXION } from '../../../shared/api/mensajeSeguro'
 import { abrirPestana, crearCanales, crearServidor, crearTurnos, type Pestana } from './testing'
 
 let servidor: ReturnType<typeof crearServidor>
@@ -119,7 +120,7 @@ describe('varias pestañas renovando', () => {
     servidor.caducar(p!.sesion().accessToken)
     servidor.caida.add('/auth/refresh')
 
-    await expect(p!.apiFetch('/datos')).rejects.toThrow('Failed to fetch')
+    await expect(p!.apiFetch('/datos')).rejects.toThrow(MENSAJE_SIN_CONEXION)
     expect(p!.sesion().status).toBe('authenticated')
 
     servidor.caida.clear()

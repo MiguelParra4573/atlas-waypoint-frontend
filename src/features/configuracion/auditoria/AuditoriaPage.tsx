@@ -16,6 +16,7 @@ import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import {
   TAMANO_AUDITORIA,
   listarAuditoria,
+  rutaLegible,
   textoDetalle,
   type EntradaAuditoria,
 } from './auditoriaApi'
@@ -32,7 +33,7 @@ const COLUMNAS: Columna<EntradaAuditoria>[] = [
     encabezado: 'Solicitud',
     celda: (e) => (
       <code>
-        {e.httpMethod} {e.path} · {e.status}
+        {e.httpMethod} {rutaLegible(e.path)} · {e.status}
       </code>
     ),
   },
