@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { duracionEnMinutos, fechaHora, hora, sumarDias } from './tiempo'
+import { duracionEnMinutos, fechaHora, hora, instantesDeDias, sumarDias } from './tiempo'
 
 describe('tiempo', () => {
   it.each([
@@ -35,5 +35,18 @@ describe('tiempo', () => {
     ['2027-04-30', 1, '2027-05-01'],
   ])('sumar a %s %i día(s) da %s', (fecha, dias, esperada) => {
     expect(sumarDias(fecha, dias)).toBe(esperada)
+  })
+})
+
+describe('instantesDeDias', () => {
+  it('abarca los días completos de Quito, también el último', () => {
+    expect(instantesDeDias('2026-12-30', '2026-12-31')).toEqual({
+      desde: '2026-12-30T00:00:00-05:00',
+      hasta: '2027-01-01T00:00:00-05:00',
+    })
+  })
+
+  it('lo que no se pide queda vacío', () => {
+    expect(instantesDeDias(null, null)).toEqual({ desde: null, hasta: null })
   })
 })

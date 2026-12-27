@@ -104,3 +104,18 @@ export function hoyEnQuito(): string {
   )
   return `${partes.year}-${partes.month}-${partes.day}`
 }
+
+/** Ecuador no cambia de hora: Quito está siempre cinco horas detrás de UTC. */
+const DESFASE_QUITO = '-05:00'
+
+/**
+ * Los instantes que abarcan esos días de Quito, ambos incluidos: desde la medianoche del primero
+ * hasta la medianoche que sigue al último (excluida). Lo que no se pide queda en `null`.
+ */
+export function instantesDeDias(desde: string | null, hasta: string | null) {
+  const medianoche = (dia: string) => `${dia}T00:00:00${DESFASE_QUITO}`
+  return {
+    desde: desde ? medianoche(desde) : null,
+    hasta: hasta ? medianoche(sumarDias(hasta, 1)) : null,
+  }
+}
