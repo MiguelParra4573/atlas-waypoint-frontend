@@ -110,3 +110,17 @@
     font-size: 13px;
   }
 }
+
+/* Teléfonos: se aprieta la cabecera para que las tres entradas quepan sin desplazar. */
+@media (max-width: 400px) {
+  .layout__header {
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .layout__usuario {
+    gap: 8px;
+  }
+  .layout__nav a {
+    padding: 0 4px;
+  }
+}
