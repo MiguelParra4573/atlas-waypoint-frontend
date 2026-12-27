@@ -1,6 +1,7 @@
 import { useTienePermiso } from '../auth/sessionStore'
 import { useKpis, type Kpis } from './kpisApi'
 import { Boton } from '../../shared/ui/Boton'
+import { Cifra } from '../../shared/ui/Cifra'
 
 interface Props {
   conSenal: number
@@ -13,12 +14,20 @@ interface Props {
   alertasParciales?: boolean
 }
 
-function Kpi({ titulo, valor, nota }: { titulo: string; valor: string; nota: string }) {
+interface Tarjeta {
+  titulo: string
+  valor: string
+  nota: string
+  realzar?: boolean
+}
+
+function Kpi({ titulo, valor, nota, realzar = true }: Tarjeta) {
   return (
     <div className="kpi">
       <span className="a-cap">{titulo}</span>
       <p>
-        <span className="kpi__valor num">{valor}</span> <span className="muted">{nota}</span>
+        <Cifra className="kpi__valor num" valor={valor} realzar={realzar} />{' '}
+        <span className="muted">{nota}</span>
       </p>
     </div>
   )
@@ -45,7 +54,7 @@ function duracion(minutos: number): string {
  * "Sin datos" no es 0: con `entregasCerradas = 0` (o sin vehículos operativos) el backend manda
  * 0 % porque no hay nada que medir, y eso no es lo mismo que "todas llegaron tarde".
  */
-function tarjetasKpis(k: Kpis): { titulo: string; valor: string; nota: string }[] {
+function tarjetasKpis(k: Kpis): Tarjeta[] {
   return [
     {
       titulo: 'Entregas a tiempo',
@@ -53,8 +62,14 @@ function tarjetasKpis(k: Kpis): { titulo: string; valor: string; nota: string }[
       nota:
         k.entregasCerradas === 0 ? 'sin entregas cerradas' : `de ${k.entregasCerradas} cerradas`,
     },
-    { titulo: 'Km recorridos', valor: k.kmRecorridos.toFixed(1), nota: 'hoy' },
-    { titulo: 'Tiempo detenido', valor: duracion(k.minutosDetenido), nota: 'hoy' },
+    // Crecen mientras la flota anda: realzarlas sería un parpadeo sin noticia.
+    { titulo: 'Km recorridos', valor: k.kmRecorridos.toFixed(1), nota: 'hoy', realzar: false },
+    {
+      titulo: 'Tiempo detenido',
+      valor: duracion(k.minutosDetenido),
+      nota: 'hoy',
+      realzar: false,
+    },
     {
       titulo: 'Utilización de flota',
       valor: k.vehiculosOperativos === 0 ? SIN_DATOS : porcentaje(k.utilizacion),

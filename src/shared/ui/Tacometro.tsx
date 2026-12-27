@@ -53,7 +53,12 @@ function Marcas({ tope }: { tope: number }) {
               x2={fuera.x}
               y2={fuera.y}
             />
-            <text className="tacometro__rotulo" x={rotulo.x} y={rotulo.y}>
+            <text
+              // En tamaños chicos los intermedios se ocultan para poder agrandar el resto.
+              className={`tacometro__rotulo${valor % 40 ? ' tacometro__rotulo--intermedio' : ''}`}
+              x={rotulo.x}
+              y={rotulo.y}
+            >
               {valor}
             </text>
           </g>
@@ -99,7 +104,7 @@ export function Tacometro({ velocidad, enVivo }: Props) {
           km/h
         </text>
         {!enVivo && (
-          <text className="tacometro__aviso" x={CENTRO.x} y={150}>
+          <text className="tacometro__aviso" x={CENTRO.x} y={147}>
             última velocidad
           </text>
         )}

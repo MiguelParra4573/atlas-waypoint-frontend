@@ -51,3 +51,40 @@ describe('explicarAlerta con motivo', () => {
     expect(explicarAlerta(alerta)).toBe(frase)
   })
 })
+
+describe('explicarAlerta con el paso del tiempo', () => {
+  const triggeredAt = '2026-12-21T10:00:00Z'
+  const ahora = Date.parse('2026-12-21T11:30:00Z')
+
+  it.each([
+    ['LONG_STOP', 'Detenido 1 h 45 min'],
+    ['NO_SIGNAL', '1 h 45 min sin enviar señal'],
+    ['DELIVERY_DELAYED', 'Entrega con 1 h 45 min de retraso'],
+  ])('%s abierta suma lo que lleva desde que se abrió', (type, frase) => {
+    expect(explicarAlerta({ type, measuredValue: 15, triggeredAt }, ahora)).toBe(frase)
+  })
+
+  it('resuelta dice el total hasta que se resolvió', () => {
+    const alerta = {
+      type: 'LONG_STOP',
+      measuredValue: 15,
+      triggeredAt,
+      resolvedAt: '2026-12-21T10:25:00Z',
+    }
+    expect(explicarAlerta(alerta, ahora)).toBe('Detenido 40 min')
+  })
+
+  it('el exceso de velocidad no cambia', () => {
+    expect(explicarAlerta({ type: 'SPEEDING', measuredValue: 80, triggeredAt }, ahora)).toBe(
+      '80 km/h',
+    )
+  })
+
+  it('sin fecha válida o con el reloj atrasado queda lo medido', () => {
+    const alerta = { type: 'NO_SIGNAL', measuredValue: 15 }
+    expect(explicarAlerta({ ...alerta, triggeredAt: '' }, ahora)).toBe('15 min sin enviar señal')
+    expect(explicarAlerta({ ...alerta, triggeredAt }, Date.parse(triggeredAt) - 60_000)).toBe(
+      '15 min sin enviar señal',
+    )
+  })
+})

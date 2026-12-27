@@ -1,0 +1,95 @@
+/* Transiciones de todo el sistema: explican qué cambió, sin hacer esperar. Las duraciones se
+   definen solo aquí (lo comprueba movimiento.test.ts) y se animan solo `opacity` y `transform`. */
+:root {
+  --dur-realce: 120ms;
+  --dur-media: 200ms;
+  --dur-panel: 300ms;
+  /* La espera del esqueleto de carga, que se repite. */
+  --dur-pulso: 1200ms;
+  --curva: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes desvanecer {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes entrar-desde-arriba {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes entrar-desde-abajo {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes entrar-desde-derecha {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes destello {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Cambio de pantalla. Solo opacidad: un `transform` aquí descolocaría el mapa y lo fijo. */
+.layout__content > :not(.avisos),
+.cfg__contenido > * {
+  animation: aparecer var(--dur-media) var(--curva);
+}
+
+/* Filas que aparecen al buscar, filtrar o cambiar de página (ver `useFilasNuevas`). */
+.fila-nueva {
+  animation: aparecer var(--dur-media) var(--curva);
+}
+
+/* Cifra de un indicador que acaba de cambiar (ver `Cifra`). */
+.cifra {
+  position: relative;
+}
+.cifra--cambio::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4px;
+  border-radius: var(--r-2);
+  background: var(--brand);
+  opacity: 0;
+  pointer-events: none;
+  animation: destello var(--dur-panel) var(--curva);
+}
+
+/* Copia de algo que ya se cerró, mientras se desvanece (ver `refSalida`). */
+.saliendo,
+.saliendo.saliendo * {
+  pointer-events: none !important;
+  animation: none;
+}
+.saliendo.saliendo {
+  animation: desvanecer var(--dur-media) var(--curva) forwards;
+}
+
+/* Único mecanismo de «reducir movimiento»: todo cambia al instante. Las salidas lo notan porque
+   no queda ninguna animación que esperar. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

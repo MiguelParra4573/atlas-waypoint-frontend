@@ -35,6 +35,12 @@ describe('Tacometro', () => {
     expect(rotulos()).toEqual([0, 40, 80, 120, 160, 200])
   })
 
+  it('marca los rótulos intermedios, que en tamaños chicos se ocultan', () => {
+    render(<Tacometro velocidad={60} enVivo />)
+    const intermedios = document.querySelectorAll('.tacometro__rotulo--intermedio')
+    expect([...intermedios].map((t) => t.textContent)).toEqual(['20', '60', '100'])
+  })
+
   it('sin señal queda gris y dice que es la última velocidad', () => {
     render(<Tacometro velocidad={40} enVivo={false} />)
     const dial = screen.getByRole('img', {

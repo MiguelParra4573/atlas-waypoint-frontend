@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { useEffect } from 'react'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../auth/sessionStore'
 import { rutaEnMapa } from './enlaceMapa'
@@ -8,7 +9,7 @@ import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
 import { FlotaPage } from './FlotaPage'
 import { useFlotaStore } from './flotaStore'
 import { mapaFalso } from './mapaDePrueba'
-import { MARGEN_SALIR_MS, RETARDO_APARECER_MS } from './seleccionStore'
+import { MARGEN_SALIR_MS, RETARDO_APARECER_MS, useSeleccionStore } from './seleccionStore'
 import { avisoDe } from './testing'
 
 vi.mock('@microsoft/fetch-event-source', () => ({
@@ -58,6 +59,8 @@ let alertasDelVehiculo: unknown[] = []
 let alertasDeLaTorre: unknown[] = []
 let totalDeAlertas: number | null = null
 let instantanea: unknown[] = []
+/** `null`: la petición de los totales falla. */
+let totales: { openAlerts: number; unacknowledgedAlerts: number } | null = null
 
 function servidor() {
   fetchMock.mockImplementation((url) => {
@@ -73,6 +76,10 @@ function servidor() {
           avisoDe(ruta.split('date=')[1] ?? '', { vehicles: [{ id: A, plate: 'PBA-0091' }] }),
         ),
       )
+    if (ruta.includes('/alerts/inbox'))
+      return Promise.resolve(
+        totales ? respuestaJson(totales) : respuestaJson({ detail: 'sin totales' }, 500),
+      )
     const total = totalDeAlertas ?? alertasDeLaTorre.length
     return Promise.resolve(respuestaJson({ items: alertasDeLaTorre, page: 0, size: 200, total }))
   })
@@ -81,6 +88,23 @@ function servidor() {
 function Ubicacion() {
   const { pathname, search } = useLocation()
   return <output data-testid="url">{pathname + search}</output>
+}
+
+/** Lo que la ficha de verdad hace al abrirse, y las dos formas de salir de ella. */
+function Ficha() {
+  const navegar = useNavigate()
+  useEffect(() => useSeleccionStore.getState().recordar(A), [])
+  return (
+    <>
+      <h1>Detalle</h1>
+      <button type="button" onClick={() => void navegar(-1)}>
+        Atrás
+      </button>
+      <button type="button" onClick={() => void navegar('/flota')}>
+        Menú Torre
+      </button>
+    </>
+  )
 }
 
 async function pantalla(entrada = '/flota') {
@@ -92,7 +116,7 @@ async function pantalla(entrada = '/flota') {
         <Ubicacion />
         <Routes>
           <Route path="/flota" element={<FlotaPage />} />
-          <Route path="/vehiculos/:id" element={<h1>Detalle</h1>} />
+          <Route path="/vehiculos/:id" element={<Ficha />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -128,6 +152,7 @@ beforeEach(() => {
   alertasDelVehiculo = []
   alertasDeLaTorre = []
   totalDeAlertas = null
+  totales = null
   localStorage.clear()
   instantanea = [vehiculo(A, 'PBA-0091', LAT_A), vehiculo(B, 'PBB-0002', LAT_B)]
   servidor()
@@ -142,6 +167,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   useFlotaStore.getState().reiniciar()
   useSessionStore.getState().clear()
+  useSeleccionStore.setState({ busqueda: '', filtro: 'TODOS', visto: null })
 })
 
 describe('tarjeta con el puntero', () => {
@@ -161,6 +187,43 @@ describe('tarjeta con el puntero', () => {
     fireEvent.mouseOut(circuloDe(LAT_A))
     await avanzar(MARGEN_SALIR_MS + 10)
     expect(tarjeta()).toBeNull()
+  })
+
+  async function previaDeA() {
+    await pantalla()
+    await avanzar(0)
+    fireEvent.mouseOver(circulo(LAT_A))
+    await avanzar(RETARDO_APARECER_MS)
+    return within(tarjeta()!)
+  }
+
+  it('dice cuántas alertas abiertas hay y explica la peor, sin pedir nada más', async () => {
+    alertasDeLaTorre = [
+      { ...alertaDeVehiculo('p1'), vehicleId: A },
+      {
+        ...alertaDeVehiculo('p2', { type: 'SPEEDING', severity: 'HIGH', measuredValue: 90 }),
+        vehicleId: A,
+      },
+      { ...alertaDeVehiculo('p3'), vehicleId: B },
+    ]
+    const t = await previaDeA()
+
+    expect(t.getByText('2 alertas abiertas')).toBeInTheDocument()
+    expect(t.getByText('90 km/h')).toBeInTheDocument()
+    expect(t.getByText('Alta')).toBeInTheDocument()
+    expect(pedidas(ALERTAS)).toHaveLength(0)
+    expect(pedidas(/\/alerts\?/)).toHaveLength(1)
+  })
+
+  it('dice cuando no hay ninguna', async () => {
+    const t = await previaDeA()
+    expect(t.getByText('Sin alertas abiertas.')).toBeInTheDocument()
+  })
+
+  it('si la torre no las tiene todas, no afirma que no haya', async () => {
+    totalDeAlertas = 636
+    const t = await previaDeA()
+    expect(t.queryByText('Sin alertas abiertas.')).not.toBeInTheDocument()
   })
 
   it('rozar un círculo no pide nada', async () => {
@@ -252,6 +315,25 @@ describe('tarjeta fijada', () => {
     expect(await screen.findByRole('heading', { name: 'Detalle' })).toBeInTheDocument()
   })
 
+  it('el estado y la entrega salen del detalle y no se contradicen', async () => {
+    const atender = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url, init) =>
+      String(url).includes('/detail')
+        ? Promise.resolve(
+            respuestaJson({ ...detalle(A), status: 'IDLE', deliveryStatus: 'DELIVERED' }),
+          )
+        : atender(url, init),
+    )
+    await pantalla()
+    fireEvent.click(circulo(LAT_A))
+    const t = within(tarjeta()!)
+
+    expect(t.getByText('Activo')).toBeInTheDocument()
+    expect(await t.findByText('Disponible')).toBeInTheDocument()
+    expect(t.queryByText('Activo')).not.toBeInTheDocument()
+    expect(t.getByText('Sin entrega en curso')).toBeInTheDocument()
+  })
+
   it('el tacómetro sigue cada lectura en vivo', async () => {
     await pantalla()
     fireEvent.click(circulo(LAT_A))
@@ -298,7 +380,10 @@ describe('tarjeta fijada', () => {
     fireEvent.click(circulo(LAT_A))
 
     const lista = within(within(tarjeta()!).getByRole('region', { name: 'Alertas abiertas' }))
-    expect(await lista.findByText('y 2 más')).toBeInTheDocument()
+    expect(await lista.findByRole('link', { name: 'y 2 más' })).toHaveAttribute(
+      'href',
+      `/vehiculos/${A}`,
+    )
     const filas = lista.getAllByRole('button')
     expect(filas).toHaveLength(3)
     expect(filas[0]).toHaveTextContent('78 km/h en zona de 50 · Quito Norte')
@@ -319,11 +404,61 @@ describe('tarjeta fijada', () => {
     expect(within(tarjeta()!).getAllByText('Ana Pérez')).toHaveLength(1)
 
     alertasDelVehiculo = [alertaDeVehiculo('a1', { status: 'ACKNOWLEDGED' })]
-    fireEvent.click(foco.getByRole('button', { name: 'Reconocer' }))
+    fireEvent.click(foco.getByRole('button', { name: 'Reconocer Parada prolongada de PBA-0091' }))
 
     expect(await foco.findByText('Reconocida')).toBeInTheDocument()
-    expect(foco.queryByRole('button', { name: 'Reconocer' })).not.toBeInTheDocument()
+    expect(foco.queryByRole('button', { name: /^Reconocer/ })).not.toBeInTheDocument()
     expect(pedidas(/\/alerts\/a1\/acknowledge$/)).toHaveLength(1)
+  })
+})
+
+describe('foco al reconocer y al cerrar', () => {
+  beforeEach(() => {
+    useSessionStore.getState().setAccessToken(jwtDePrueba(['RECONOCER_ALERTAS']))
+  })
+
+  it('reconocer en la tarjeta avisa y lleva el foco a la siguiente alerta', async () => {
+    alertasDelVehiculo = [alertaDeVehiculo('a1'), alertaDeVehiculo('a2', { type: 'NO_SIGNAL' })]
+    await pantalla(rutaEnMapa(A, 'a1'))
+    const boton = await screen.findByRole('button', {
+      name: 'Reconocer Parada prolongada de PBA-0091',
+    })
+
+    alertasDelVehiculo = [
+      alertaDeVehiculo('a1', { status: 'ACKNOWLEDGED' }),
+      alertaDeVehiculo('a2', { type: 'NO_SIGNAL' }),
+    ]
+    act(() => boton.focus())
+    fireEvent.click(boton)
+
+    expect(await screen.findByText('Alerta reconocida')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(within(tarjeta()!).getByRole('button', { name: /Dejó de enviar/ })).toHaveFocus(),
+    )
+  })
+
+  it('sin otra alerta, el foco va al título del bloque', async () => {
+    alertasDelVehiculo = [alertaDeVehiculo('a1')]
+    await pantalla(rutaEnMapa(A, 'a1'))
+    const boton = await screen.findByRole('button', { name: /^Reconocer Parada/ })
+
+    alertasDelVehiculo = [alertaDeVehiculo('a1', { status: 'ACKNOWLEDGED' })]
+    act(() => boton.focus())
+    fireEvent.click(boton)
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Parada prolongada' })).toHaveFocus(),
+    )
+  })
+
+  it('al cerrar, si lo que la abrió ya no está, el foco va a la lista', async () => {
+    await pantalla()
+    act(() => fila('PBA-0091').focus())
+    fireEvent.click(fila('PBA-0091'))
+    fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'pbb' } })
+    fireEvent.click(within(tarjeta()!).getByRole('button', { name: 'Cerrar' }))
+
+    expect(screen.getByRole('list', { name: 'Vehículos' })).toHaveFocus()
   })
 })
 
@@ -404,6 +539,12 @@ describe('alertas operativas', () => {
     alertasDelVehiculo = [exceso]
   })
 
+  it('lo que ya estaba al abrir la torre no se anima', async () => {
+    await pantalla()
+    await panel().findByRole('button', { name: /^PBA-0091/ })
+    expect(document.querySelector('.op__fila--resaltada, .op__fila--entra')).toBeNull()
+  })
+
   it('pulsar una ubica el vehículo y despliega esa alerta en su tarjeta', async () => {
     await pantalla()
     expect(pedidas(/\/alerts\?page=0&size=200$/)).toHaveLength(1)
@@ -420,7 +561,7 @@ describe('alertas operativas', () => {
     expect(foco.getByText(/hace 4 min/)).toBeInTheDocument()
     expect(await foco.findByText('Ana Pérez')).toBeInTheDocument()
     // Sin permiso no se ofrece reconocer, y la desplegada no se repite en la lista.
-    expect(foco.queryByRole('button', { name: 'Reconocer' })).not.toBeInTheDocument()
+    expect(foco.queryByRole('button', { name: /^Reconocer/ })).not.toBeInTheDocument()
     expect(await within(tarjeta()!).findByText('No hay más.')).toBeInTheDocument()
   })
 
@@ -442,6 +583,38 @@ describe('alertas operativas', () => {
     await pantalla()
     fireEvent.click(panel().getByRole('button', { name: 'Mostrar alertas' }))
     expect(await panel().findByRole('button', { name: /^PBA-0091/ })).toBeInTheDocument()
+  })
+
+  const indicador = () =>
+    within(screen.getByRole('region', { name: 'Indicadores' })).getByText('Alertas sin reconocer')
+      .nextElementSibling
+
+  it('el indicador muestra los totales reales, no los de lo cargado', async () => {
+    totales = { openAlerts: 636, unacknowledgedAlerts: 410 }
+    totalDeAlertas = 636
+    await pantalla()
+
+    await waitFor(() => expect(indicador()).toHaveTextContent('410 de 636 abiertas'))
+    expect(indicador()).not.toHaveTextContent('entre las más recientes')
+    expect(pedidas(/\/alerts\/inbox\?page=0&size=1$/)).toHaveLength(1)
+  })
+
+  it('si los totales fallan usa lo cargado', async () => {
+    await pantalla()
+    await waitFor(() => expect(indicador()).toHaveTextContent('1 de 1 abiertas'))
+  })
+
+  it.each([
+    [1, 'Además hay 1 alerta de un vehículo sin posición en el mapa: revísala en'],
+    [2, 'Además hay 2 alertas de vehículos sin posición en el mapa: revísalas en'],
+  ])('avisa de %i sin posición', async (cuantas, texto) => {
+    alertasDeLaTorre = Array.from({ length: cuantas }, (_, i) => ({
+      ...exceso,
+      id: `s${i}`,
+      vehicleId: `sin-${i}`,
+    }))
+    await pantalla()
+    expect(await panel().findByText((t) => t.startsWith(texto))).toBeInTheDocument()
   })
 
   it('avisa cuando no alcanza a revisar todas', async () => {
@@ -531,7 +704,8 @@ describe('torre abierta para un vehículo', () => {
   })
 
   it.each([
-    ['inexistente', 'no-existe'],
+    ['con un id mal escrito', 'no-existe'],
+    ['con un id que es una propiedad de objeto', '__proto__'],
     ['de baja', B],
   ])('ignora un vehículo %s y quita el parámetro', async (_, id) => {
     instantanea = [
@@ -542,5 +716,97 @@ describe('torre abierta para un vehículo', () => {
     await waitFor(() => expect(url()).toBe('/flota'))
     expect(tarjeta()).not.toBeInTheDocument()
     expect(mapaFalso.flyTo).not.toHaveBeenCalled()
+  })
+})
+
+describe('ver en el mapa desde la bandeja', () => {
+  const SIN = '33333333-3333-3333-3333-333333333333'
+
+  it('despliega explicada la alerta que trae el enlace y limpia la dirección', async () => {
+    alertasDelVehiculo = [
+      alertaDeVehiculo('a1'),
+      alertaDeVehiculo('a2', { type: 'SPEEDING', severity: 'HIGH', measuredValue: 78 }),
+    ]
+    await pantalla(rutaEnMapa(A, 'a1'))
+
+    const foco = await screen.findByRole('region', { name: 'Alerta seleccionada' })
+    expect(within(foco).getByText('Parada prolongada')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent(/^\/flota$/))
+  })
+
+  it('una alerta que no existe deja la tarjeta sin desplegar', async () => {
+    alertasDelVehiculo = [alertaDeVehiculo('a1')]
+    await pantalla(rutaEnMapa(A, 'no-existe'))
+
+    expect(
+      await within(tarjeta()!).findByRole('button', { name: /Estuvo detenido/ }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Alerta seleccionada' })).not.toBeInTheDocument()
+  })
+
+  it('sin posición lo dice, con enlace a la ficha, y se puede cerrar', async () => {
+    const atender = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url, init) =>
+      String(url).includes(`${SIN}/detail`)
+        ? Promise.resolve(respuestaJson({ ...detalle(SIN), plate: 'PBA-0031' }))
+        : atender(url, init),
+    )
+    await pantalla(rutaEnMapa(SIN, 'a1'))
+
+    expect(await screen.findByText('PBA-0031 no tiene posición en el mapa.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver su ficha' })).toHaveAttribute(
+      'href',
+      `/vehiculos/${SIN}`,
+    )
+    expect(tarjeta()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.queryByText(/no tiene posición/)).not.toBeInTheDocument()
+  })
+
+  it('un vehículo que no existe no dice nada', async () => {
+    const atender = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url, init) =>
+      String(url).includes(`${SIN}/detail`)
+        ? Promise.resolve(respuestaJson({ detail: 'no existe' }, 404))
+        : atender(url, init),
+    )
+    await pantalla(rutaEnMapa(SIN))
+
+    await waitFor(() => expect(pedidas(DETALLE)).toHaveLength(1))
+    expect(screen.queryByText(/no tiene posición/)).not.toBeInTheDocument()
+  })
+})
+
+describe('volver de la ficha', () => {
+  const irALaFicha = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Ver detalle de PBA-0091' }))
+    await screen.findByRole('heading', { name: 'Detalle' })
+  }
+
+  async function conBusquedaYFiltro() {
+    await pantalla()
+    fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'pba' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Activo 2' }))
+    await irALaFicha()
+  }
+
+  it('atrás conserva búsqueda y filtro y devuelve la tarjeta, sin tocar la dirección', async () => {
+    await conBusquedaYFiltro()
+    fireEvent.click(screen.getByRole('button', { name: 'Atrás' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Vehículo PBA-0091' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Buscar placa')).toHaveValue('pba')
+    expect(screen.getByRole('button', { name: 'Activo 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('url')).toHaveTextContent(/^\/flota$/)
+  })
+
+  it('por el menú conserva búsqueda y filtro, sin abrir ninguna tarjeta', async () => {
+    await conBusquedaYFiltro()
+    fireEvent.click(screen.getByRole('button', { name: 'Menú Torre' }))
+
+    await screen.findByRole('complementary')
+    expect(screen.getByLabelText('Buscar placa')).toHaveValue('pba')
+    await waitFor(() => expect(pedidas(/\/fleet\/snapshot$/)).toHaveLength(2))
+    expect(tarjeta()).toBeNull()
   })
 })

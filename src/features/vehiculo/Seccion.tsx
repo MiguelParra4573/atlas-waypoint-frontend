@@ -14,11 +14,14 @@ export function Seccion({
     <section
       className={`ficha__tarjeta a-bp${className ? ` ${className}` : ''}`}
       aria-label={titulo}
+      data-foco="bloque"
     >
       {['tl', 'tr', 'bl', 'br'].map((esquina) => (
         <span key={esquina} className={`corner ${esquina}`} aria-hidden="true" />
       ))}
-      <h2 className="a-h2">{titulo}</h2>
+      <h2 className="a-h2" data-foco="titulo" tabIndex={-1}>
+        {titulo}
+      </h2>
       {children}
     </section>
   )

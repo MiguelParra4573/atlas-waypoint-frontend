@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import './primitivas.css'
+import { refSalida } from './movimiento'
 import { useDevolverFoco } from './useDevolverFoco'
 
 const ENFOCABLES = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]'
@@ -100,7 +101,7 @@ export function Modal({ abierto, titulo, seccion, onCerrar, onEnviar, ancha, chi
   )
 
   return (
-    <div className="modal__velo" onMouseDown={alPulsarVelo}>
+    <div ref={refSalida} className="modal__velo" onMouseDown={alPulsarVelo}>
       {onEnviar ? (
         <form
           {...atributos}

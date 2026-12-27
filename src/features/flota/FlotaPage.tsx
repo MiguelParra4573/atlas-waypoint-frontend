@@ -1,13 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useNavigate, useNavigationType, useSearchParams } from 'react-router'
 import { hoyEnQuito, sumarDias } from '../../shared/tiempo'
 import { coincide, CONSULTA_ESTRECHA, CONSULTA_MENOS_MOVIMIENTO } from '../../shared/ui/medios'
+import { ToastProvider } from '../../shared/ui/Toast'
 import { AlertasOperativas } from '../alertas/AlertasOperativas'
-import { useAlertas } from '../alertas/alertasQueries'
-import { resumirOperativas } from '../alertas/operativas'
+import { useAlertas, useTotalesAlertas } from '../alertas/alertasQueries'
 import { usePanelContraido } from '../alertas/usePanelContraido'
-import { PARAM_VEHICULO } from './enlaceMapa'
+import { useResumenOperativo } from '../alertas/useResumenOperativo'
+import { AvisoSinPosicion } from './AvisoSinPosicion'
+import { PARAM_ALERTA, PARAM_VEHICULO } from './enlaceMapa'
 import { FlotaMapa } from './FlotaMapa'
 import { pedirSnapshot } from './flotaApi'
 import { useFlotaStore } from './flotaStore'
@@ -29,11 +31,16 @@ import { TarjetaFlotante } from './TarjetaFlotante'
 import './torre.css'
 import { useAhora } from './useAhora'
 
-export function FlotaPage() {
+/** Lo que llega escrito en la dirección no se usa si no es un identificador. */
+const ES_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function Torre() {
   const navigate = useNavigate()
   const cliente = useQueryClient()
-  const [busqueda, setBusqueda] = useState('')
-  const [estado, setEstado] = useState<FiltroEstado>('TODOS')
+  const busqueda = useSeleccionStore((s) => s.busqueda)
+  const estado = useSeleccionStore((s) => s.filtro)
+  const buscar = useSeleccionStore((s) => s.buscar)
+  const filtrar = useSeleccionStore((s) => s.filtrar)
   // Solo lo que cambia con un clic: pasar el puntero no repinta la torre.
   const fijadoId = useSeleccionStore((s) => s.fijado?.id ?? null)
   const enfoque = useSeleccionStore((s) => s.enfoque)
@@ -41,6 +48,7 @@ export function FlotaPage() {
   const vehiculos = useFlotaStore((s) => s.vehiculos)
   const ahora = useAhora()
   const alertas = useAlertas(0)
+  const totales = useTotalesAlertas()
   const panel = usePanelContraido()
   // `useAhora` repinta cada pocos segundos: al pasar la medianoche cambian las fechas solas.
   const hoy = hoyEnQuito()
@@ -69,20 +77,40 @@ export function FlotaPage() {
   // quedó en caché de una visita anterior.
   const [parametros, setParametros] = useSearchParams()
   const pedido = parametros.get(PARAM_VEHICULO)
+  const alertaPedida = parametros.get(PARAM_ALERTA)
+  const sinPosicion = useSeleccionStore((s) => s.sinPosicion)
+  const avisarSinPosicion = useSeleccionStore((s) => s.avisarSinPosicion)
   const flotaAlDia = carga.isFetchedAfterMount ? carga.data : undefined
   useEffect(() => {
     if (pedido === null || !flotaAlDia) return
-    // Sin posición o de baja no está en el mapa: se ignora.
-    const vehiculo = useFlotaStore.getState().vehiculos[pedido]
-    if (vehiculo && esOperativo(vehiculo)) useSeleccionStore.getState().ubicar(vehiculo.id)
+    if (ES_ID.test(pedido)) {
+      const vehiculo = useFlotaStore.getState().vehiculos[pedido]
+      // De baja no está en el mapa: se ignora. Sin posición, se avisa.
+      if (vehiculo && esOperativo(vehiculo)) {
+        useSeleccionStore.getState().ubicar(vehiculo.id, alertaPedida)
+      }
+      if (!vehiculo) useSeleccionStore.getState().avisarSinPosicion(pedido)
+    }
     setParametros(
       (actuales) => {
         actuales.delete(PARAM_VEHICULO)
+        actuales.delete(PARAM_ALERTA)
         return actuales
       },
       { replace: true },
     )
-  }, [pedido, flotaAlDia, setParametros])
+  }, [pedido, alertaPedida, flotaAlDia, setParametros])
+
+  // Al volver con «atrás» desde una ficha, su vehículo reaparece en el mapa con la tarjeta.
+  const navegacion = useNavigationType()
+  useEffect(() => {
+    if (!flotaAlDia) return
+    const { visto, recordar, ubicar } = useSeleccionStore.getState()
+    if (visto === null) return
+    recordar(null)
+    const vehiculo = useFlotaStore.getState().vehiculos[visto]
+    if (navegacion === 'POP' && vehiculo && esOperativo(vehiculo)) ubicar(vehiculo.id)
+  }, [flotaAlDia, navegacion])
 
   // En el celular la lista y las alertas están lejos del mapa: hay que ir a verlo.
   useEffect(() => {
@@ -94,10 +122,7 @@ export function FlotaPage() {
   const todos = useMemo(() => Object.values(vehiculos), [vehiculos])
   const lista = useMemo(() => filtrarVehiculos(todos, busqueda, estado), [todos, busqueda, estado])
   const conteos = useMemo(() => contarPorEstado(todos), [todos])
-  const resumen = useMemo(
-    () => (alertas.data ? resumirOperativas(alertas.data.items, vehiculos) : null),
-    [alertas.data, vehiculos],
-  )
+  const resumen = useResumenOperativo(alertas.data?.items)
   const operativos = conteos.TODOS
   const conSenal = todos.filter((v) => esOperativo(v) && tieneSenal(v, ahora)).length
   const verVehiculo = useCallback((id: string) => void navigate(`/vehiculos/${id}`), [navigate])
@@ -111,7 +136,7 @@ export function FlotaPage() {
     if (fijado && !esOperativo(fijado) && nuevo !== 'DECOMMISSIONED') {
       useSeleccionStore.getState().cerrar()
     }
-    setEstado(nuevo)
+    filtrar(nuevo)
   }
   // Una sola consulta para toda la lista: cada fila solo mira si su id está en el conjunto.
   const restringidosHoy = useMemo(
@@ -141,6 +166,10 @@ export function FlotaPage() {
     alertas.data && alertas.data.total > alertas.data.items.length
       ? alertas.data.items.length
       : null
+  // Las cifras reales; si no se pueden pedir, las que salen de lo que hay en la torre.
+  const reales = totales.isError ? undefined : totales.data
+  const abiertasEnTorre =
+    soloRecientes === null ? (resumen?.abiertas ?? null) : (alertas.data?.total ?? null)
   return (
     <div className="torre">
       <h1 className="sr">Torre de control</h1>
@@ -149,11 +178,9 @@ export function FlotaPage() {
         total={operativos}
         activos={conteos.ACTIVE}
         disponibles={conteos.IDLE}
-        alertasSinReconocer={resumen ? resumen.pendientes.length : null}
-        alertasAbiertas={
-          soloRecientes === null ? (resumen?.abiertas ?? null) : (alertas.data?.total ?? null)
-        }
-        alertasParciales={soloRecientes !== null}
+        alertasSinReconocer={reales?.unacknowledgedAlerts ?? resumen?.pendientes.length ?? null}
+        alertasAbiertas={reales?.openAlerts ?? abiertasEnTorre}
+        alertasParciales={!reales && soloRecientes !== null}
       />
       <div className={`torre__cuerpo${panel.contraido ? ' torre__cuerpo--ancho' : ''}`}>
         <PanelVehiculos
@@ -163,11 +190,14 @@ export function FlotaPage() {
           estado={estado}
           ahora={ahora}
           restringidosHoy={restringidosHoy}
-          onBusqueda={setBusqueda}
+          onBusqueda={buscar}
           onEstado={cambiarEstado}
           onVerDetalle={verVehiculo}
         />
         <div className="torre__centro">
+          {sinPosicion !== null && fijadoId === null && (
+            <AvisoSinPosicion id={sinPosicion} onCerrar={() => avisarSinPosicion(null)} />
+          )}
           <ResumenPicoYPlaca hoy={picoHoy} manana={picoManana} />
           <div className="torre__lienzo" ref={lienzo}>
             <div className="torre__mapa">
@@ -184,10 +214,12 @@ export function FlotaPage() {
             <TarjetaFlotante
               restringidosHoy={restringidosHoy}
               franjasHoy={picoHoy.data?.timeRanges ?? []}
+              torre={{ items: alertas.data?.items, parcial: soloRecientes !== null }}
             />
           </div>
         </div>
         <AlertasOperativas
+          enVivo={alertas.isFetchedAfterMount && resumen !== null && todos.length > 0}
           resumen={resumen}
           error={alertas.error}
           soloRecientes={soloRecientes}
@@ -197,5 +229,13 @@ export function FlotaPage() {
         />
       </div>
     </div>
+  )
+}
+
+export function FlotaPage() {
+  return (
+    <ToastProvider>
+      <Torre />
+    </ToastProvider>
   )
 }

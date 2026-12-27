@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
 const CLAVE = 'waypoint.torre.alertas-contraidas'
 
@@ -13,7 +13,7 @@ function leer(): boolean {
 /** Si el panel de alertas de la torre está plegado; el navegador recuerda la elección. */
 export function usePanelContraido() {
   const [contraido, setContraido] = useState(leer)
-  const alternar = () => {
+  const alternar = useCallback(() => {
     const nuevo = !contraido
     setContraido(nuevo)
     try {
@@ -21,6 +21,6 @@ export function usePanelContraido() {
     } catch {
       // Sin almacenamiento la elección dura lo que la pantalla.
     }
-  }
+  }, [contraido])
   return { contraido, alternar }
 }

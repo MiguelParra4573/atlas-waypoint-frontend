@@ -2,7 +2,24 @@ import { duracionEnMinutos as duracion } from '../../shared/tiempo'
 import { etiquetaTipoAlerta } from '../../shared/ui/etiquetas'
 import type { MotivoDeAlerta } from './alertasApi'
 
-export type AlertaExplicable = MotivoDeAlerta & { type: string }
+export type AlertaExplicable = MotivoDeAlerta & {
+  type: string
+  triggeredAt?: string | null
+  resolvedAt?: string | null
+}
+
+/** Los tipos cuyo dato es un tiempo, que sigue corriendo mientras la alerta está abierta. */
+const DE_TIEMPO: ReadonlySet<string> = new Set(['LONG_STOP', 'NO_SIGNAL', 'DELIVERY_DELAYED'])
+
+/**
+ * El motivo trae los minutos del momento en que se abrió: se les suma lo que lleva abierta o, si
+ * ya se resolvió, lo que estuvo.
+ */
+function minutosHasta(alerta: AlertaExplicable, medido: number, ahora: number): number {
+  const fin = alerta.resolvedAt ? Date.parse(alerta.resolvedAt) : ahora
+  const ms = fin - Date.parse(alerta.triggeredAt ?? '')
+  return ms > 0 ? medido + Math.floor(ms / 60_000) : medido
+}
 
 /** El tipo y, si la alerta salió de una regla propia, su nombre. */
 export function tituloDeAlerta(alerta: { type: string; ruleName?: string | null }): string {
@@ -61,14 +78,17 @@ const FRASE_CON_ZONA: Record<string, (zona: string) => string> = {
 
 /**
  * Qué pasó, en una frase para quien no es técnico. Con el motivo dice las cifras y la zona
- * («78 km/h en zona de 50 · Quito Norte»); sin él, una frase general del tipo.
+ * («78 km/h en zona de 50 · Quito Norte»); sin él, una frase general del tipo. Los tiempos se
+ * cuentan hasta `ahora`, o hasta que se resolvió.
  */
-export function explicarAlerta(alerta: AlertaExplicable): string {
+export function explicarAlerta(alerta: AlertaExplicable, ahora = Date.now()): string {
   const zona = alerta.zoneName || null
   const enFrase = FRASE_CON_ZONA[alerta.type]
   if (zona && enFrase) return enFrase(zona)
+  let medido = alerta.measuredValue ?? null
+  if (medido !== null && DE_TIEMPO.has(alerta.type)) medido = minutosHasta(alerta, medido, ahora)
   const texto =
-    concreto(alerta.type, alerta.measuredValue ?? null, alerta.thresholdValue ?? null, zona) ??
+    concreto(alerta.type, medido, alerta.thresholdValue ?? null, zona) ??
     SIN_MOTIVO[alerta.type] ??
     etiquetaTipoAlerta(alerta.type)
   return zona ? `${texto} · ${zona}` : texto

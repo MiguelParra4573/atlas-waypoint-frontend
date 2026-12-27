@@ -162,6 +162,10 @@
     right: -8px;
     left: auto;
   }
+  /* Los avisos van por encima de la barra, no sobre ella. */
+  .layout .avisos {
+    bottom: calc(var(--alto-barra) + env(safe-area-inset-bottom, 0px) + 12px);
+  }
 }
 
 @media (max-width: 600px) {

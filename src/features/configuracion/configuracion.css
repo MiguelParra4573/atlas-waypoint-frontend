@@ -179,19 +179,11 @@
 .cfg__grupo[aria-expanded='false'] .cfg__grupo-flecha {
   transform: rotate(-90deg);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .cfg__grupo-flecha {
-    transition: transform 0.12s ease-out;
-  }
-  .cfg__opciones {
-    animation: cfg-desplegar 0.12s ease-out;
-  }
+.cfg__grupo-flecha {
+  transition: transform var(--dur-media) var(--curva);
 }
-@keyframes cfg-desplegar {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
+.cfg__opciones {
+  animation: entrar-desde-arriba var(--dur-media) var(--curva);
 }
 .cfg__item:focus-visible {
   outline-offset: -2px;
@@ -386,14 +378,17 @@
 }
 
 /* `visibility` solo se retrasa al cerrar: al abrir, el panel debe poder recibir el foco ya. */
-@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 900px) {
   .cfg__menu {
     transition:
-      transform 0.16s ease-out,
-      visibility 0s 0.16s;
+      transform var(--dur-panel) var(--curva),
+      visibility 0s var(--dur-panel);
   }
   .cfg__menu--abierto {
-    transition: transform 0.16s ease-out;
+    transition: transform var(--dur-panel) var(--curva);
+  }
+  .cfg__velo {
+    animation: aparecer var(--dur-panel) var(--curva);
   }
 }
 

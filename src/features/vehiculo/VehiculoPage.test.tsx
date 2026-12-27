@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../auth/testing'
+import { useSeleccionStore } from '../flota/seleccionStore'
 import { REFRESCO_FICHA_MS, VehiculoPage } from './VehiculoPage'
 
 vi.mock('react-leaflet', () => ({
@@ -141,7 +142,7 @@ it('cambiar el rango pide /track con otros parámetros', async () => {
     return Promise.resolve(respuestaJson([]))
   })
   montar()
-  await screen.findByText('Sin telemetría en el rango.')
+  await screen.findByText('No hay posiciones en este periodo.')
   const antes = urls().filter((u) => u.includes('/track'))
   expect(antes).toHaveLength(1)
   fireEvent.change(screen.getByLabelText(/Rango/), { target: { value: '24' } })
@@ -166,7 +167,8 @@ it('si el recorrido viene truncado avisa y el selector no pasa de 24 h', async (
     return Promise.resolve(respuestaJson(alertas))
   })
   montar()
-  expect(await screen.findByText(/Recorrido simplificado/)).toHaveTextContent(`de 5000 puntos`)
+  expect(await screen.findByText(/recorrido resumido/)).toBeInTheDocument()
+  expect(screen.queryByText(/5000/)).not.toBeInTheDocument()
   const horas = screen
     .getAllByRole('option')
     .map((o) => Number((o as HTMLOptionElement).value))
@@ -205,7 +207,7 @@ it('avisa cuando la última señal es vieja', async () => {
   expect(screen.getByRole('img', { name: /^Sin señal/ })).toBeInTheDocument()
 })
 
-it('sin telemetría lo dice y no ofrece el mapa', async () => {
+it('sin posiciones lo dice y no ofrece el mapa', async () => {
   servidor({
     lat: null,
     lon: null,
@@ -217,11 +219,28 @@ it('sin telemetría lo dice y no ofrece el mapa', async () => {
   })
   montar()
   await placa()
-  expect(screen.getByText('Sin telemetría')).toBeInTheDocument()
+  expect(screen.getByText('Sin posiciones')).toBeInTheDocument()
   expect(screen.getByText('Sin conductor asignado')).toBeInTheDocument()
   expect(screen.getByText('Sin entrega en curso')).toBeInTheDocument()
   expect(screen.getByRole('img', { name: /sin datos/ })).toBeInTheDocument()
   expect(enlaceMapa()).not.toBeInTheDocument()
+})
+
+const miga = () => screen.getByRole('link', { name: 'Torre de control' })
+
+it('la miga devuelve a la torre con la tarjeta del vehículo y lo deja anotado', async () => {
+  servidor()
+  montar()
+  await placa()
+  expect(miga()).toHaveAttribute('href', '/flota?vehiculo=v1')
+  expect(useSeleccionStore.getState().visto).toBe('v1')
+})
+
+it('sin posición, la miga lleva a la torre sin más', async () => {
+  servidor({ lat: null, lon: null })
+  montar()
+  await placa()
+  expect(miga()).toHaveAttribute('href', '/flota')
 })
 
 it('un vehículo de baja no ofrece el mapa', async () => {
@@ -243,6 +262,30 @@ it('refresca la velocidad sola, y si el refresco falla deja los últimos datos',
   await act(() => vi.advanceTimersByTimeAsync(REFRESCO_FICHA_MS))
   expect(await screen.findByText(/No se pudo actualizar/)).toBeInTheDocument()
   expect(screen.getByRole('img', { name: /80 kilómetros/ })).toBeInTheDocument()
+})
+
+it('si falla el refresco de las alertas avisa sin borrarlas y deja reintentar', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  conAlertas([alerta('a', { status: 'ACTIVE' })])
+  montar()
+  await screen.findByText('1 abierta')
+
+  const atender = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation((u, init) =>
+    String(u).endsWith('/alerts')
+      ? Promise.resolve(respuestaJson({ detail: 'se cayó' }, 500))
+      : atender(u, init),
+  )
+  await act(() => vi.advanceTimersByTimeAsync(60_000))
+
+  expect(await screen.findByText(/No se pudieron actualizar las alertas/)).toBeInTheDocument()
+  expect(screen.getByText('1 abierta')).toBeInTheDocument()
+
+  fetchMock.mockImplementation(atender)
+  fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+  await waitFor(() =>
+    expect(screen.queryByText(/No se pudieron actualizar las alertas/)).not.toBeInTheDocument(),
+  )
 })
 
 it('tras un error se puede reintentar', async () => {
@@ -292,8 +335,8 @@ it('las abiertas van por gravedad y se reconocen', async () => {
   expect(primera).toHaveTextContent('90 km/h')
   expect(segunda).toHaveTextContent('Reconocida')
   expect(screen.getByText('2 abiertas')).toBeInTheDocument()
-  expect(lista.getAllByRole('button', { name: 'Reconocer' })).toHaveLength(1)
-  fireEvent.click(lista.getByRole('button', { name: 'Reconocer' }))
+  expect(lista.getAllByRole('button', { name: /^Reconocer/ })).toHaveLength(1)
+  fireEvent.click(lista.getByRole('button', { name: 'Reconocer Exceso de velocidad de ABC123' }))
   await waitFor(() =>
     expect(urls().some((u) => u.endsWith('/alerts/grave/acknowledge'))).toBe(true),
   )
@@ -301,11 +344,39 @@ it('las abiertas van por gravedad y se reconocen', async () => {
   await waitFor(() => expect(urls().filter((u) => u.endsWith('/alerts'))).toHaveLength(2))
 })
 
+it('tras reconocer avisa y lleva el foco a la siguiente alerta, y al final al título', async () => {
+  useSessionStore.getState().setAccessToken(jwtDePrueba(['RECONOCER_ALERTAS']))
+  const grave = alerta('grave', { status: 'ACTIVE', severity: 'HIGH' })
+  const leve = alerta('leve', { status: 'ACTIVE', severity: 'LOW', type: 'LONG_STOP' })
+  conAlertas([grave, leve])
+  montar()
+  const pulsar = async (nombre: RegExp) => {
+    const boton = await screen.findByRole('button', { name: nombre })
+    act(() => boton.focus())
+    fireEvent.click(boton)
+  }
+
+  conAlertas([{ ...grave, status: 'ACKNOWLEDGED' }, leve])
+  await pulsar(/^Reconocer Exceso/)
+  expect(await screen.findByText('Alerta reconocida')).toBeInTheDocument()
+  const abiertas = within(screen.getByRole('list', { name: 'Lista de alertas abiertas' }))
+  await waitFor(() => expect(abiertas.getAllByRole('listitem')[1]).toHaveFocus())
+
+  conAlertas([
+    { ...grave, status: 'ACKNOWLEDGED' },
+    { ...leve, status: 'ACKNOWLEDGED' },
+  ])
+  await pulsar(/^Reconocer Parada/)
+  await waitFor(() =>
+    expect(screen.getByRole('heading', { name: 'Alertas abiertas' })).toHaveFocus(),
+  )
+})
+
 it('sin permiso no ofrece reconocer', async () => {
   conAlertas([alerta('a', { status: 'ACTIVE' })])
   montar()
   await screen.findByText('1 abierta')
-  expect(screen.queryByRole('button', { name: 'Reconocer' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Reconocer/ })).not.toBeInTheDocument()
 })
 
 it('resume los últimos 7 días por tipo', async () => {

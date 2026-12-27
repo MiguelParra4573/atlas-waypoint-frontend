@@ -10,11 +10,6 @@ import { sinReconocer } from './alertasQueries'
 import { explicarAlerta, tituloDeAlerta } from './explicarAlerta'
 import { porGravedad } from './porGravedad'
 
-/** Desde cuándo tiene el vehículo algo abierto: la más antigua de sus alertas. */
-function masAntigua(alertas: readonly Alert[]): string {
-  return alertas.flatMap((a) => (a.triggeredAt ? [a.triggeredAt] : [])).sort()[0] ?? ''
-}
-
 function llevaAbierta(desde: string | null, ahora: number): string | null {
   const ms = ahora - Date.parse(desde ?? '')
   if (Number.isNaN(ms)) return null
@@ -26,7 +21,8 @@ interface Acciones {
   puedeReconocer: boolean
   /** Se está reconociendo, o lo que se ve es de la página anterior. */
   bloqueado: boolean
-  onReconocer: (ids: string[]) => void
+  /** `boton` es el pulsado, para saber a dónde llevar el foco cuando desaparezca. */
+  onReconocer: (ids: string[], boton: HTMLElement) => void
 }
 
 function Detalle({
@@ -40,7 +36,11 @@ function Detalle({
   const titulo = tituloDeAlerta(alerta)
   const lleva = llevaAbierta(alerta.triggeredAt, ahora)
   return (
-    <li className={`bandeja__alerta is-${tonoSeveridad(alerta.severity)}`}>
+    <li
+      className={`bandeja__alerta is-${tonoSeveridad(alerta.severity)}`}
+      data-foco="alerta"
+      tabIndex={-1}
+    >
       <div className="bandeja__alerta-cab">
         <h3>{titulo}</h3>
         <Severidad valor={alerta.severity} />
@@ -48,7 +48,7 @@ function Detalle({
           {etiquetaEstadoAlerta(alerta.status)}
         </span>
       </div>
-      <p>{explicarAlerta(alerta)}</p>
+      <p>{explicarAlerta(alerta, ahora)}</p>
       <p className="muted num">
         <time dateTime={alerta.triggeredAt ?? undefined}>{fechaHora(alerta.triggeredAt)}</time>
         {lleva && ` · ${lleva}`}
@@ -60,7 +60,7 @@ function Detalle({
           className="bandeja__reconocer"
           aria-label={`Reconocer ${titulo} de ${placa}`}
           disabled={bloqueado}
-          onClick={() => onReconocer([alerta.id])}
+          onClick={(e) => onReconocer([alerta.id], e.currentTarget)}
         >
           Reconocer
         </Boton>
@@ -72,6 +72,10 @@ function Detalle({
 interface Props extends Acciones {
   vehiculo: VehiculoEnBandeja
   ahora: number
+  /** Acaba de aparecer en la lista. */
+  nueva: boolean
+  /** Con filtro de tipo, gravedad o estado solo se ven parte de sus alertas. */
+  filtrada: boolean
   abierta: boolean
   onAlternar: () => void
   seleccionada: boolean
@@ -82,6 +86,8 @@ interface Props extends Acciones {
 export function FilaVehiculo({
   vehiculo,
   ahora,
+  nueva,
+  filtrada,
   abierta,
   onAlternar,
   seleccionada,
@@ -96,7 +102,10 @@ export function FilaVehiculo({
   const idDetalle = `bandeja-${vehiculo.vehicleId}`
 
   return (
-    <li className={`bandeja__vehiculo is-${tonoSeveridad(vehiculo.maxSeverity)}`}>
+    <li
+      className={`bandeja__vehiculo is-${tonoSeveridad(vehiculo.maxSeverity)}${nueva ? ' fila-nueva' : ''}`}
+      data-foco="bloque"
+    >
       <div className="bandeja__fila">
         {puedeReconocer && (
           <label className="bandeja__casilla">
@@ -112,6 +121,7 @@ export function FilaVehiculo({
         <button
           type="button"
           className="bandeja__resumen"
+          data-foco="titulo"
           aria-expanded={abierta}
           aria-controls={idDetalle}
           onClick={onAlternar}
@@ -122,23 +132,30 @@ export function FilaVehiculo({
             <Severidad valor={vehiculo.maxSeverity} />
           </span>
           <span className="bandeja__frase">
-            {principal ? explicarAlerta(principal) : 'Alertas abiertas'}
+            {principal ? explicarAlerta(principal, ahora) : 'Alertas abiertas'}
             {openCount > 1 && <strong> y {openCount - 1} más</strong>}
           </span>
           <span className="bandeja__cuenta num">
             {unacknowledgedCount > 0 ? (
               <strong>{unacknowledgedCount} sin reconocer</strong>
             ) : (
-              <span className="muted">Todo reconocido</span>
+              <span className="muted">
+                {/* Filtrando no se puede afirmar nada de las que no se ven. */}
+                {!filtrada
+                  ? 'Todo reconocido'
+                  : openCount === 1
+                    ? '1 reconocida'
+                    : `${openCount} reconocidas`}
+              </span>
             )}
           </span>
           <span className="bandeja__desde muted">
-            <span>Desde {haceCuanto(masAntigua(alertas), ahora, 'sin fecha')}</span>
+            <span>Desde {haceCuanto(principal?.triggeredAt ?? '', ahora, 'sin fecha')}</span>
             {vehiculo.driverName && <span>{vehiculo.driverName}</span>}
           </span>
         </button>
         <EnlaceInterno
-          a={rutaEnMapa(vehiculo.vehicleId)}
+          a={rutaEnMapa(vehiculo.vehicleId, principal?.id)}
           icono="verEnMapa"
           tamano="sm"
           className="bandeja__mapa"
@@ -156,7 +173,7 @@ export function FilaVehiculo({
                 tamano="sm"
                 className="bandeja__reconocer"
                 disabled={bloqueado}
-                onClick={() => onReconocer(pendientes)}
+                onClick={(e) => onReconocer(pendientes, e.currentTarget)}
               >
                 Reconocer las {pendientes.length} de {placa}
               </Boton>

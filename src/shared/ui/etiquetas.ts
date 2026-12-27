@@ -105,6 +105,7 @@ export const ENTIDADES_AUDITORIA = [
   'gps-devices',
   'vehicle-types',
   'holidays',
+  'alerts',
 ] as const
 
 export const etiquetaEntidadAuditoria = mapa({
@@ -121,6 +122,7 @@ export const etiquetaEntidadAuditoria = mapa({
   'gps-devices': 'Dispositivos GPS',
   'vehicle-types': 'Tipos de vehículo',
   holidays: 'Feriados',
+  alerts: 'Alertas',
 })
 
 /** Los mismos textos que muestra Roles y permisos, que los recibe de la base. */

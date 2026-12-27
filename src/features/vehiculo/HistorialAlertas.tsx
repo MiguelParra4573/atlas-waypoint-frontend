@@ -1,6 +1,7 @@
 import { fechaHora } from '../../shared/tiempo'
 import { etiquetaTipoAlerta } from '../../shared/ui/etiquetas'
 import { Paginador } from '../../shared/ui/Paginador'
+import { useFilasNuevas } from '../../shared/ui/useFilasNuevas'
 import { usePaginaEnPantalla } from '../../shared/ui/usePaginacion'
 import { explicarAlerta, tituloDeAlerta } from '../alertas/explicarAlerta'
 import { useAhora } from '../flota/useAhora'
@@ -61,6 +62,7 @@ function Semana({ alertas }: { alertas: VehicleAlert[] }) {
 function Resueltas({ alertas }: { alertas: VehicleAlert[] }) {
   const resueltas = alertas.filter((a) => a.status === 'RESOLVED').sort(porFecha)
   const pag = usePaginaEnPantalla(resueltas)
+  const nuevas = useFilasNuevas(pag.visibles.map((a) => a.id))
   if (resueltas.length === 0) return null
   return (
     <details className="ficha__resueltas">
@@ -69,7 +71,7 @@ function Resueltas({ alertas }: { alertas: VehicleAlert[] }) {
         {pag.visibles.map((a) => {
           const duracion = cuantoDuro(a)
           return (
-            <li key={a.id}>
+            <li key={a.id} className={nuevas.has(a.id) ? 'fila-nueva' : undefined}>
               <p>
                 <strong>{tituloDeAlerta(a)}</strong>
                 {' · '}

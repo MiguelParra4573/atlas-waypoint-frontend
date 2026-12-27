@@ -161,13 +161,58 @@ describe('AlertasPage', () => {
     expect(totales).toHaveTextContent('Sin reconocer97')
   })
 
-  it('cada fila lleva al mapa, sin otro enlace', async () => {
+  it('«Desde» es el de la alerta que describe la frase, y su tiempo llega hasta ahora', async () => {
+    conPermisos()
+    const hace = (min: number) => new Date(Date.now() - min * 60_000).toISOString()
+    filas = [
+      vehiculo(
+        'v1',
+        'PBA-0091',
+        [
+          alerta('vieja', { severity: 'LOW', triggeredAt: hace(3 * 60) }),
+          alerta('grave', {
+            severity: 'HIGH',
+            type: 'LONG_STOP',
+            measuredValue: 15,
+            triggeredAt: hace(10),
+          }),
+        ],
+        { maxSeverity: 'HIGH' },
+      ),
+    ]
+    pantalla()
+
+    await screen.findByText('PBA-0091')
+    expect(resumen('PBA-0091')).toHaveTextContent('Detenido 25 min y 1 más')
+    expect(resumen('PBA-0091')).toHaveTextContent('Desde hace 10 min')
+  })
+
+  it('cada fila lleva al mapa con la alerta que describe, sin otro enlace', async () => {
     conPermisos()
     pantalla()
 
     const enlace = await screen.findByRole('link', { name: 'Ver PBA-0091 en el mapa' })
-    expect(enlace).toHaveAttribute('href', '/flota?vehiculo=v1')
+    expect(enlace).toHaveAttribute('href', '/flota?vehiculo=v1&alerta=a2')
     expect(screen.getAllByRole('link')).toHaveLength(2)
+  })
+
+  it.each([
+    ['/alertas', 'Todo reconocido'],
+    ['/alertas?placa=PBA', 'Todo reconocido'],
+    ['/alertas?estado=ACKNOWLEDGED', '2 reconocidas'],
+    ['/alertas?tipo=SPEEDING', '2 reconocidas'],
+  ])('en %s, sin nada pendiente a la vista dice «%s»', async (ruta, texto) => {
+    conPermisos()
+    filas = [
+      vehiculo('v1', 'PBA-0091', [
+        alerta('a1', { status: 'ACKNOWLEDGED' }),
+        alerta('a2', { status: 'ACKNOWLEDGED' }),
+      ]),
+    ]
+    pantalla(ruta)
+
+    await screen.findByText('PBA-0091')
+    expect(resumen('PBA-0091')).toHaveTextContent(texto)
   })
 
   it('al expandir lista cada alerta, la más grave primero', async () => {
@@ -296,6 +341,21 @@ describe('AlertasPage', () => {
     await waitFor(() => expect(consultas().length).toBeGreaterThan(1))
   })
 
+  it('tras reconocer, el foco pasa a la siguiente alerta del vehículo', async () => {
+    conPermisos('RECONOCER_ALERTAS')
+    pantalla()
+    await desplegar('PBA-0091')
+    const boton = screen.getByRole('button', {
+      name: 'Reconocer Exceso de velocidad de PBA-0091',
+    })
+    act(() => boton.focus())
+
+    fireEvent.click(boton)
+
+    const lista = screen.getByRole('list', { name: 'Alertas de PBA-0091' })
+    await waitFor(() => expect(within(lista).getAllByRole('listitem')[1]).toHaveFocus())
+  })
+
   it('reconoce todas las pendientes de un vehículo', async () => {
     conPermisos('RECONOCER_ALERTAS')
     pantalla()
@@ -394,6 +454,82 @@ describe('AlertasPage', () => {
     await act(() => vi.advanceTimersByTimeAsync(60_000))
 
     expect(consultas()).toHaveLength(2)
+  })
+
+  const placas = () =>
+    within(screen.getByRole('list', { name: 'Vehículos con alertas' }))
+      .getAllByText(/^[A-Z]{3}-\d{4}$/)
+      .map((e) => e.textContent)
+  const zona = () => screen.getByRole('list', { name: 'Vehículos con alertas' }).parentElement!
+  const tres = () => vehiculo('v3', 'ABC-0003', [alerta('c1', { vehicleId: 'v3' })])
+  const refrescar = async (client: QueryClient, nuevas: VehiculoEnBandeja[]) => {
+    filas = nuevas
+    await act(() => client.refetchQueries({ queryKey: ['bandeja'] }))
+  }
+  const actualizar = () => screen.queryByRole('button', { name: 'Actualizar lista' })
+
+  it('con el puntero dentro no cambia de orden ni de filas hasta aplicar', async () => {
+    conPermisos()
+    const { client } = pantalla()
+    await screen.findByText('PBA-0091')
+    fireEvent.pointerEnter(zona(), { pointerType: 'mouse' })
+
+    await refrescar(client, [tres(), dos()])
+
+    await waitFor(() => expect(actualizar()).toBeInTheDocument())
+    expect(placas()).toEqual(['PBA-0091', 'GYE-1234'])
+    fireEvent.click(actualizar()!)
+    expect(placas()).toEqual(['ABC-0003', 'GYE-1234'])
+    expect(actualizar()).toBeNull()
+    expect(screen.getByRole('list', { name: 'Vehículos con alertas' })).toHaveFocus()
+  })
+
+  it('con el foco dentro tampoco, y al sacarlo se pone al día', async () => {
+    conPermisos()
+    const { client } = pantalla()
+    await screen.findByText('PBA-0091')
+    act(() => resumen('PBA-0091').focus())
+
+    await refrescar(client, [dos(), uno()])
+    await waitFor(() => expect(actualizar()).toBeInTheDocument())
+    expect(placas()).toEqual(['PBA-0091', 'GYE-1234'])
+
+    act(() => screen.getByLabelText('Buscar por placa').focus())
+    expect(placas()).toEqual(['GYE-1234', 'PBA-0091'])
+  })
+
+  it('lo reconocido se refleja al momento aunque el filtro ya no lo traiga', async () => {
+    conPermisos('RECONOCER_ALERTAS')
+    pantalla('/alertas?estado=ACTIVE')
+    await desplegar('PBA-0091')
+    fireEvent.pointerEnter(zona(), { pointerType: 'mouse' })
+    filas = [dos()]
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reconocer las 2 de PBA-0091' }))
+
+    expect(await screen.findByText('2 alertas reconocidas')).toBeInTheDocument()
+    expect(placas()).toEqual(['PBA-0091', 'GYE-1234'])
+    expect(screen.queryByRole('button', { name: /^Reconocer .+ de PBA-0091/ })).toBeNull()
+    expect(casilla('Seleccionar PBA-0091')).toBeDisabled()
+  })
+
+  it('las alertas que llegan después de marcar no se reconocen con las seleccionadas', async () => {
+    conPermisos('RECONOCER_ALERTAS')
+    const { client } = pantalla()
+    await screen.findByText('PBA-0091')
+    fireEvent.click(casilla('Seleccionar GYE-1234'))
+
+    const conOtra = vehiculo('v2', 'GYE-1234', [
+      alerta('b1', { vehicleId: 'v2' }),
+      alerta('b2', { vehicleId: 'v2', type: 'NO_SIGNAL' }),
+    ])
+    await refrescar(client, [uno(), conOtra])
+    await waitFor(() => expect(resumen('GYE-1234')).toHaveTextContent('2 sin reconocer'))
+    expect(screen.getByText('1 vehículo seleccionado · 1 sin reconocer')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reconocer seleccionadas' }))
+    await screen.findByText('1 alerta reconocida')
+    expect(reconocidos).toEqual([['b1']])
   })
 
   it('sin permiso no hay casillas ni botones de reconocer', async () => {

@@ -1,5 +1,4 @@
 import { esOperativo } from '../flota/listaFlota'
-import type { VehiculoEnVivo } from '../flota/types'
 import type { Alert } from './alertasApi'
 import { porGravedad } from './porGravedad'
 
@@ -19,7 +18,7 @@ export interface ResumenOperativo {
 
 export function resumirOperativas(
   alertas: readonly Alert[],
-  vehiculos: Readonly<Record<string, VehiculoEnVivo>>,
+  vehiculos: Readonly<Record<string, { plate: string; status: string }>>,
 ): ResumenOperativo {
   const pendientes: AlertaOperativa[] = []
   let abiertas = 0

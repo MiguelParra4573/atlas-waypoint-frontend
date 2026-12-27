@@ -3,7 +3,7 @@ import { textoFranjas, type FranjaPico } from '../../shared/picoYPlaca'
 import { CONSULTA_ESTRECHA, useCoincide } from '../../shared/ui/medios'
 import { colocarTarjeta, hayQueRecolocar } from './geometria'
 import { useSeleccionStore, type Ancla } from './seleccionStore'
-import { TarjetaVehiculo } from './TarjetaVehiculo'
+import { TarjetaVehiculo, type AlertasDeLaTorre } from './TarjetaVehiculo'
 
 /** Coloca la tarjeta junto a su vehículo; en el celular es una hoja inferior. */
 function Anclada({ id, children }: { id: string; children: ReactNode }) {
@@ -26,20 +26,25 @@ function Anclada({ id, children }: { id: string; children: ReactNode }) {
   )
 }
 
-/** Cierra la tarjeta y devuelve el foco a donde estaba al fijarla. */
+/**
+ * Cierra la tarjeta y devuelve el foco a donde estaba al fijarla; si eso ya no existe (o no era
+ * nada), a la lista.
+ */
 function cerrar() {
   const { origen, cerrar: soltar } = useSeleccionStore.getState()
   soltar()
-  if (origen?.isConnected) origen.focus()
+  if (origen?.isConnected && origen !== document.body && !origen.closest('[inert]')) origen.focus()
+  else document.querySelector<HTMLElement>('.flota__lista')?.focus({ preventScroll: true })
 }
 
 interface Props {
   restringidosHoy: ReadonlySet<string>
   franjasHoy: readonly FranjaPico[]
+  torre: AlertasDeLaTorre
 }
 
 /** La tarjeta del vehículo señalado o fijado, sobre el mapa. */
-export function TarjetaFlotante({ restringidosHoy, franjasHoy }: Props) {
+export function TarjetaFlotante({ restringidosHoy, franjasHoy, torre }: Props) {
   const fijado = useSeleccionStore((s) => s.fijado)
   const previa = useSeleccionStore((s) => s.previa)
   const id = fijado?.id ?? previa
@@ -74,6 +79,7 @@ export function TarjetaFlotante({ restringidosHoy, franjasHoy }: Props) {
         fijada={fijado !== null}
         seleccionada={fijado?.alerta ?? null}
         picoHoy={restringidosHoy.has(id) ? textoFranjas(franjasHoy) : null}
+        torre={torre}
         onCerrar={cerrar}
       />
     </Anclada>

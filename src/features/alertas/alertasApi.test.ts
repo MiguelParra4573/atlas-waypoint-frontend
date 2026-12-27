@@ -41,7 +41,8 @@ describe('API de la bandeja', () => {
     const resultado = await reconocerAlertas(ids(450))
 
     expect(enviados()).toEqual([200, 200, 50])
-    expect(resultado).toEqual({ reconocidas: 447, omitidas: 3, pendientes: 0, error: null })
+    expect(resultado).toMatchObject({ reconocidas: 447, omitidas: 3, pendientes: 0, error: null })
+    expect(resultado.confirmadas).toHaveLength(447)
   })
 
   it('si un lote falla se detiene y dice cuántas quedaron', async () => {

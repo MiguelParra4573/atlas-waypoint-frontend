@@ -2,6 +2,7 @@
   width: 100%;
   max-width: 220px;
   margin: 0 auto;
+  container-type: inline-size;
 }
 
 .tacometro svg {
@@ -28,7 +29,7 @@
 }
 
 .tacometro__rotulo {
-  font: 500 10px var(--f-body);
+  font: 500 11px var(--f-body);
 }
 
 .tacometro__aguja line {
@@ -60,8 +61,20 @@
   fill: var(--text-2);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .tacometro__aguja {
-    transition: transform 500ms ease-out;
+.tacometro__aguja {
+  transition: transform var(--dur-panel) var(--curva);
+}
+
+/* El dibujo mide 200 unidades de ancho: por debajo de 200 px la letra se encoge con él. Con 17
+   unidades, a 130 px (el más chico) sigue midiendo 11 px. */
+@container (max-width: 199px) {
+  .tacometro__rotulo,
+  .tacometro__unidad,
+  .tacometro__aviso {
+    font-size: 17px;
+  }
+
+  .tacometro__rotulo--intermedio {
+    display: none;
   }
 }

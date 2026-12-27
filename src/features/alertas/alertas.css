@@ -23,7 +23,8 @@
   margin: 0;
   padding: 0;
   min-height: 0;
-  overflow-y: auto;
+  /* Las filas entran desde la derecha: que no asome una barra horizontal. */
+  overflow: hidden auto;
   border-top: 1px solid var(--border);
 }
 
@@ -35,8 +36,18 @@
   padding: 12px 12px 12px 20px;
 }
 
+/* En una sola línea también cuando aparece «N nuevas». */
 .op__cab .a-h2 {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.op__cab > [aria-live] {
+  display: flex;
+  flex: none;
 }
 
 .op__plegar {
@@ -86,12 +97,58 @@
   font-size: 13px;
 }
 
+/* La que acaba de llegar: fondo y borde, que se ven aunque no haya movimiento. */
+.op__fila--resaltada .op__item {
+  background: var(--in-bg);
+  box-shadow: inset 0 0 0 2px var(--in-solid);
+}
+
+.op__fila--entra {
+  animation: entrar-desde-derecha var(--dur-panel) var(--curva);
+}
+
+.op__fila--sale {
+  pointer-events: none;
+  animation: desvanecer var(--dur-media) var(--curva) forwards;
+}
+
+.op__fila--atendida .op__item {
+  background: var(--surface-2);
+  border-left-color: var(--border-input);
+}
+
+.op__cab .op__nuevas {
+  height: 40px;
+  border-color: var(--in-solid);
+  animation: aparecer var(--dur-media) var(--curva);
+}
+
+.op--alternado > * {
+  animation: aparecer var(--dur-panel) var(--curva);
+}
+
+/* En la columna angosta, menos margen para que quepan el título y «N nuevas». */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .op__cab {
+    gap: 4px;
+    padding-inline: 12px 8px;
+  }
+  .op__cab .op__nuevas {
+    padding-inline: 8px;
+  }
+}
+
 /* Plegado en escritorio: una columna estrecha con la cuenta y el botón para volver. */
 @media (min-width: 901px) {
   .op--contraido .op__cab {
     flex-direction: column-reverse;
     justify-content: flex-end;
     padding: 12px 4px;
+  }
+
+  /* La región de «N nuevas», vacía al plegar, no debe dejar hueco en la columna. */
+  .op--contraido .op__cab > [aria-live] {
+    position: absolute;
   }
 
   .op--contraido .a-h2 {
