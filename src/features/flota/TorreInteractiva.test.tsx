@@ -462,6 +462,28 @@ describe('placas en el mapa', () => {
   })
 })
 
+describe('pulsar un círculo', () => {
+  afterEach(() => {
+    mapaFalso.latLngToContainerPoint = () => ({ x: 200, y: 300 })
+  })
+
+  it('no mueve el mapa si la tarjeta cabe a su lado', async () => {
+    await pantalla()
+    fireEvent.click(circulo(LAT_A))
+    expect(mapaFalso.flyTo).not.toHaveBeenCalled()
+  })
+
+  it('corre el mapa si no cabe a ningún lado', async () => {
+    const tamano = mapaFalso.getSize
+    mapaFalso.getSize = () => ({ x: 500, y: 600 })
+    mapaFalso.latLngToContainerPoint = () => ({ x: 250, y: 300 })
+    await pantalla()
+    fireEvent.click(circulo(LAT_A))
+    expect(mapaFalso.flyTo).toHaveBeenCalledTimes(1)
+    mapaFalso.getSize = tamano
+  })
+})
+
 describe('en el celular', () => {
   it('el puntero no abre nada y un toque abre la hoja inferior', async () => {
     medios('max-width')
@@ -474,5 +496,7 @@ describe('en el celular', () => {
     // La zona de toque, invisible, agranda lo que se puede pulsar.
     fireEvent.click(circulo(LAT_A, 20))
     expect(tarjeta()?.parentElement).toHaveClass('tarjeta-flotante--hoja')
+    // La hoja cubre la parte baja: el mapa sube el vehículo para que se siga viendo.
+    expect(mapaFalso.flyTo).toHaveBeenCalledTimes(1)
   })
 })

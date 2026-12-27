@@ -40,6 +40,8 @@ interface SeleccionState {
   entrarTarjeta: () => void
   salirTarjeta: () => void
   fijar: (id: string, alerta?: VehicleAlert | null) => void
+  /** Acerca el mapa al vehículo sin tocar la tarjeta. */
+  acercar: (id: string) => void
   /** Fija la tarjeta y además acerca el mapa al vehículo. */
   ubicar: (id: string, alerta?: VehicleAlert | null) => void
   cerrar: () => void
@@ -92,9 +94,10 @@ export const useSeleccionStore = create<SeleccionState>((set, get) => {
       const fuera = activo instanceof HTMLElement && !activo.closest('.tarjeta')
       set({ fijado: { id, alerta }, previa: null, ...(fuera && { origen: activo }) })
     },
+    acercar: (id) => set((s) => ({ enfoque: { id, orden: (s.enfoque?.orden ?? 0) + 1 } })),
     ubicar: (id, alerta) => {
       get().fijar(id, alerta)
-      set((s) => ({ enfoque: { id, orden: (s.enfoque?.orden ?? 0) + 1 } }))
+      get().acercar(id)
     },
     cerrar: () => {
       detenerRelojes()

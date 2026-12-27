@@ -26,7 +26,11 @@ function eventos(id: string): LeafletEventHandlerFnMap {
   }
 }
 
-export function ZonaDeToque({ vehiculo: v }: { vehiculo: VehiculoEnVivo }) {
+export const ZonaDeToque = memo(function ZonaDeToque({
+  vehiculo: v,
+}: {
+  vehiculo: VehiculoEnVivo
+}) {
   const manejadores = useMemo(() => eventos(v.id), [v.id])
   return (
     <CircleMarker
@@ -36,7 +40,7 @@ export function ZonaDeToque({ vehiculo: v }: { vehiculo: VehiculoEnVivo }) {
       eventHandlers={manejadores}
     />
   )
-}
+})
 
 interface Props {
   vehiculo: VehiculoEnVivo
@@ -53,7 +57,8 @@ export const MarcadorVehiculo = memo(function MarcadorVehiculo({
   const senalado = useSeleccionStore((s) => s.senalado === v.id)
   const fijado = useSeleccionStore((s) => s.fijado?.id === v.id)
   const conTarjeta = useSeleccionStore((s) => (s.fijado?.id ?? s.previa) === v.id)
-  const destacado = senalado || fijado
+  // Mientras se lee su tarjeta sigue resaltado, aunque el puntero ya no esté en el círculo.
+  const destacado = senalado || conTarjeta
   const centro = usePosicionSuave(v.lat, v.lon, destacado)
   const circulo = useRef<Circulo>(null)
   const manejadores = useMemo(() => eventos(v.id), [v.id])

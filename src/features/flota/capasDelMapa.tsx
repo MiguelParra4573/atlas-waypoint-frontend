@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useMap } from 'react-leaflet'
 import { coincide, CONSULTA_ESTRECHA, CONSULTA_MENOS_MOVIMIENTO } from '../../shared/ui/medios'
 import { useFlotaStore } from './flotaStore'
-import { elegirEtiquetas, puntoDeEnfoque, ZOOM_CON_PLACAS } from './geometria'
+import { cabeAlLado, elegirEtiquetas, puntoDeEnfoque, ZOOM_CON_PLACAS } from './geometria'
 import { useSeleccionStore } from './seleccionStore'
 import type { VehiculoEnVivo } from './types'
 
@@ -28,6 +28,19 @@ export function Enfocar() {
     if (coincide(CONSULTA_MENOS_MOVIMIENTO)) mapa.setView(centro, zoom, { animate: false })
     else mapa.flyTo(centro, zoom, { duration: 0.8 })
   }, [mapa, enfoque])
+
+  // Al fijarla pulsando un círculo: si no hay sitio a su lado (mapa estrecho o celular, donde la
+  // hoja cubre la parte baja), el mapa se corre para que se vean el vehículo y la tarjeta.
+  const fijadoId = useSeleccionStore((s) => s.fijado?.id)
+  useEffect(() => {
+    const { enfoque: ultimo, acercar } = useSeleccionStore.getState()
+    const v = fijadoId ? useFlotaStore.getState().vehiculos[fijadoId] : undefined
+    // Quien pidió ubicarlo ya acercó el mapa.
+    if (!v || ultimo?.id === v.id) return
+    const { x } = mapa.latLngToContainerPoint([v.lat, v.lon])
+    const ancho = mapa.getSize().x
+    if (coincide(CONSULTA_ESTRECHA) || !cabeAlLado(x, ancho)) acercar(v.id)
+  }, [mapa, fijadoId])
   return null
 }
 
@@ -38,9 +51,13 @@ export function Anclar() {
   const lat = useFlotaStore((s) => (id ? s.vehiculos[id]?.lat : undefined))
   const lon = useFlotaStore((s) => (id ? s.vehiculos[id]?.lon : undefined))
   const version = useRef(0)
-  useEffect(() => {
-    if (!id || lat === undefined || lon === undefined) return
+  // Antes de pintar: la tarjeta no debe aparecer en un sitio y saltar a otro.
+  useLayoutEffect(() => {
     const { ponerAncla } = useSeleccionStore.getState()
+    if (!id || lat === undefined || lon === undefined) {
+      ponerAncla(null)
+      return
+    }
     const medir = () => {
       const punto = mapa.latLngToContainerPoint([lat, lon])
       const tamano = mapa.getSize()

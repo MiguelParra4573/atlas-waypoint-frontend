@@ -224,7 +224,14 @@ export function TarjetaVehiculo({ id, fijada, seleccionada, picoHoy, onCerrar, r
           </span>
           {detalle.data && <span className="muted">{detalle.data.type}</span>}
         </p>
-        {desplegada && <AlertaDesplegada alerta={desplegada} conductor={conductor} ahora={ahora} />}
+        {desplegada && (
+          <AlertaDesplegada
+            key={desplegada.id}
+            alerta={desplegada}
+            conductor={conductor}
+            ahora={ahora}
+          />
+        )}
         <Tacometro velocidad={vehiculo.speedKmh} enVivo={conSenal} />
         <dl className="a-kv">
           {!desplegada && (

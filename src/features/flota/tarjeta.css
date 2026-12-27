@@ -2,7 +2,8 @@
    tarjeta ocupa solo lo que necesita y, si no cabe, desplaza su cuerpo. */
 .tarjeta-flotante {
   position: absolute;
-  z-index: 1100;
+  /* El mapa aísla sus capas; esto queda encima y por debajo del menú del perfil. */
+  z-index: 10;
   display: flex;
   flex-direction: column;
   pointer-events: none;
@@ -30,6 +31,10 @@
   border: 1px solid var(--border-input);
   border-radius: var(--r-3);
   box-shadow: var(--sh-3);
+}
+
+.tarjeta .tacometro {
+  max-width: 170px;
 }
 
 .tarjeta__cab {

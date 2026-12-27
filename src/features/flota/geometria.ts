@@ -21,6 +21,11 @@ export interface Lugar {
 const acotar = (valor: number, minimo: number, maximo: number) =>
   Math.max(minimo, Math.min(valor, maximo))
 
+/** Si a algún lado del punto queda ancho para la tarjeta. */
+export function cabeAlLado(x: number, ancho: number): boolean {
+  return Math.max(ancho - x, x) - SEPARACION - MARGEN >= ANCHO_MINIMO
+}
+
 /**
  * Región del mapa donde va la tarjeta: a un lado del círculo si hay ancho y, si no, encima o
  * debajo. Nunca sale del mapa ni tapa el círculo.
@@ -28,7 +33,7 @@ const acotar = (valor: number, minimo: number, maximo: number) =>
 export function colocarTarjeta({ x, y, ancho, alto }: Omit<Ancla, 'id' | 'version'>): Lugar {
   const derecha = ancho - x - SEPARACION - MARGEN
   const izquierda = x - SEPARACION - MARGEN
-  if (Math.max(derecha, izquierda) >= ANCHO_MINIMO) {
+  if (cabeAlLado(x, ancho)) {
     const aLaDerecha = derecha >= ANCHO_TARJETA || derecha >= izquierda
     const width = Math.min(ANCHO_TARJETA, aLaDerecha ? derecha : izquierda)
     const left = aLaDerecha ? x + SEPARACION : x - SEPARACION - width
