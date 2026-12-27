@@ -1,4 +1,5 @@
 import { fechaHora } from '../../shared/tiempo'
+import { Boton } from '../../shared/ui/Boton'
 import { tonoSeveridad } from '../../shared/ui/etiquetas'
 import { Severidad } from '../../shared/ui/Severidad'
 import { explicarAlerta, tituloDeAlerta } from '../alertas/explicarAlerta'
@@ -48,6 +49,14 @@ export function AlertasAbiertas({ placa, alertas, error, onReintentar }: Props) 
     <Seccion titulo="Alertas abiertas" className="ficha__abiertas">
       {!abiertas && !error && <p role="status">Cargando alertas…</p>}
       {!abiertas && error && <Fallo que="las alertas" onReintentar={onReintentar} />}
+      {abiertas && error && (
+        <div role="status" className="ficha__aviso ficha__aviso--alertas is-wa">
+          <span>No se pudieron actualizar las alertas. Se muestran las últimas recibidas.</span>
+          <Boton icono="reintentar" tamano="alto" onClick={onReintentar}>
+            Reintentar
+          </Boton>
+        </div>
+      )}
       {abiertas?.length === 0 && <p className="muted">No hay nada pendiente en este vehículo.</p>}
       {abiertas && abiertas.length > 0 && (
         <>

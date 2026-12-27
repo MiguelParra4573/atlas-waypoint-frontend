@@ -264,6 +264,30 @@ it('refresca la velocidad sola, y si el refresco falla deja los últimos datos',
   expect(screen.getByRole('img', { name: /80 kilómetros/ })).toBeInTheDocument()
 })
 
+it('si falla el refresco de las alertas avisa sin borrarlas y deja reintentar', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  conAlertas([alerta('a', { status: 'ACTIVE' })])
+  montar()
+  await screen.findByText('1 abierta')
+
+  const atender = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation((u, init) =>
+    String(u).endsWith('/alerts')
+      ? Promise.resolve(respuestaJson({ detail: 'se cayó' }, 500))
+      : atender(u, init),
+  )
+  await act(() => vi.advanceTimersByTimeAsync(60_000))
+
+  expect(await screen.findByText(/No se pudieron actualizar las alertas/)).toBeInTheDocument()
+  expect(screen.getByText('1 abierta')).toBeInTheDocument()
+
+  fetchMock.mockImplementation(atender)
+  fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+  await waitFor(() =>
+    expect(screen.queryByText(/No se pudieron actualizar las alertas/)).not.toBeInTheDocument(),
+  )
+})
+
 it('tras un error se puede reintentar', async () => {
   fetchMock.mockImplementation(() => Promise.resolve(respuestaJson({ detail: 'se cayó' }, 500)))
   montar()
