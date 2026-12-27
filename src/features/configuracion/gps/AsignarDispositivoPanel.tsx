@@ -36,6 +36,7 @@ export function AsignarDispositivoPanel({ dispositivo, vehiculos, onCerrar, onGu
       seccion="Flota · Dispositivos GPS"
       titulo={`Asignar ${dispositivo.imei}`}
       textoGuardar="Asignar"
+      iconoGuardar="asignar"
       guardando={guardar.isPending}
       guardarDeshabilitado={vehiculo === ''}
       error={errores.general}

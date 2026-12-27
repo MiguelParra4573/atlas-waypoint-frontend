@@ -19,6 +19,8 @@ import {
   listarDispositivos,
   type Dispositivo,
 } from './gpsApi'
+import { Boton } from '../../../shared/ui/Boton'
+import type { NombreIcono } from '../../../shared/ui/iconos'
 
 /** Cada cuánto se vuelve a pedir la lista y cada cuánto se recalcula «hace…». */
 const REFRESCO_SENAL_MS = 15_000
@@ -39,16 +41,11 @@ interface Acciones {
   onConfirmar: (a: Accion) => void
 }
 
-function boton(etiqueta: string, d: Dispositivo, onClick: () => void) {
+function boton(etiqueta: string, icono: NombreIcono, d: Dispositivo, onClick: () => void) {
   return (
-    <button
-      type="button"
-      className="a-btn a-btn--secondary a-btn--sm"
-      aria-label={`${etiqueta} ${d.imei}`}
-      onClick={onClick}
-    >
+    <Boton icono={icono} tamano="sm" aria-label={`${etiqueta} ${d.imei}`} onClick={onClick}>
       {etiqueta}
-    </button>
+    </Boton>
   )
 }
 
@@ -99,15 +96,15 @@ function columnasGps({
       alinear: 'derecha',
       celda: (d) => (
         <span className="cfgacciones">
-          {boton('Editar', d, () => onEditar(d))}
-          {d.active && boton('Conectar dispositivo', d, () => onConectar(d))}
+          {boton('Editar', 'editar', d, () => onEditar(d))}
+          {d.active && boton('Conectar dispositivo', 'conectar', d, () => onConectar(d))}
           {d.active &&
             (d.vehicleId
-              ? boton('Liberar', d, () => onConfirmar({ tipo: 'liberar', d }))
-              : boton('Asignar', d, () => onAsignar(d)))}
+              ? boton('Liberar', 'liberar', d, () => onConfirmar({ tipo: 'liberar', d }))
+              : boton('Asignar', 'asignar', d, () => onAsignar(d)))}
           {d.active
-            ? boton('Dar de baja', d, () => onConfirmar({ tipo: 'baja', d }))
-            : boton('Reactivar', d, () => onConfirmar({ tipo: 'reactivar', d }))}
+            ? boton('Dar de baja', 'darDeBaja', d, () => onConfirmar({ tipo: 'baja', d }))
+            : boton('Reactivar', 'reintentar', d, () => onConfirmar({ tipo: 'reactivar', d }))}
         </span>
       ),
     },
@@ -118,6 +115,7 @@ const TEXTOS = {
   baja: {
     titulo: 'Dar de baja el dispositivo',
     boton: 'Dar de baja',
+    icono: 'darDeBaja' as const,
     hecho: 'dado de baja',
     mensaje: (d: Dispositivo) =>
       `El dispositivo ${d.imei} quedará inactivo${d.vehicleId ? ' y se liberará su vehículo' : ''}.`,
@@ -125,12 +123,14 @@ const TEXTOS = {
   reactivar: {
     titulo: 'Reactivar el dispositivo',
     boton: 'Reactivar',
+    icono: 'reintentar' as const,
     hecho: 'reactivado',
     mensaje: (d: Dispositivo) => `El dispositivo ${d.imei} volverá a poder asignarse.`,
   },
   liberar: {
     titulo: 'Liberar el dispositivo',
     boton: 'Liberar',
+    icono: 'liberar' as const,
     hecho: 'liberado',
     mensaje: (d: Dispositivo) => `El dispositivo ${d.imei} dejará de estar asignado a su vehículo.`,
   },
@@ -192,9 +192,9 @@ export function DispositivosPage() {
     <PaginaConfiguracion
       subtitulo={`${activos} dispositivos activos.`}
       acciones={
-        <button type="button" className="a-btn a-btn--primary" onClick={() => setEditando(null)}>
+        <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
           Nuevo dispositivo
-        </button>
+        </Boton>
       }
     >
       <div className="cfgbarra">
@@ -264,6 +264,7 @@ export function DispositivosPage() {
         titulo={textos?.titulo ?? ''}
         mensaje={accion && textos ? textos.mensaje(accion.d) : ''}
         textoConfirmar={textos?.boton ?? ''}
+        iconoConfirmar={textos?.icono ?? 'confirmar'}
         peligro={accion?.tipo === 'baja'}
         procesando={ejecutar.isPending}
         onConfirmar={() => accion && ejecutar.mutate(accion)}

@@ -35,6 +35,7 @@ import {
 import '../acceso/acceso.css'
 import { CampoSelect } from '../acceso/campos'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
+import { Boton } from '../../../shared/ui/Boton'
 
 type Filtro = 'todos' | 'activos' | 'inactivos'
 
@@ -184,9 +185,9 @@ export function UsuariosPage() {
     <PaginaConfiguracion
       subtitulo={`${usuarios.data?.total ?? 0} usuarios`}
       acciones={
-        <button type="button" className="a-btn a-btn--primary" onClick={abrirPanel}>
+        <Boton icono="crear" variante="primaria" onClick={abrirPanel}>
           Crear usuario
-        </button>
+        </Boton>
       }
     >
       {temporal && (
@@ -199,16 +200,12 @@ export function UsuariosPage() {
             Cópiala ahora y entrégala al usuario: no se vuelve a mostrar. Con ella inicia sesión.
           </p>
           <div className="acc__temporal-acciones">
-            <button type="button" className="a-btn a-btn--primary" onClick={() => void copiar()}>
+            <Boton icono="copiar" variante="primaria" onClick={() => void copiar()}>
               Copiar
-            </button>
-            <button
-              type="button"
-              className="a-btn a-btn--secondary"
-              onClick={() => setTemporal(null)}
-            >
+            </Boton>
+            <Boton icono="cancelar" onClick={() => setTemporal(null)}>
               Cerrar aviso
-            </button>
+            </Boton>
           </div>
         </section>
       )}
@@ -279,6 +276,7 @@ export function UsuariosPage() {
         seccion="Acceso · Usuarios"
         titulo="Crear usuario"
         textoGuardar="Crear usuario"
+        iconoGuardar="crear"
         nota="El sistema genera una contraseña temporal"
         guardando={guardando}
         guardarDeshabilitado={val.invalido}
@@ -350,6 +348,7 @@ export function UsuariosPage() {
             : `${confirmacion?.usuario.fullName ?? ''} podrá iniciar sesión de nuevo con una contraseña temporal nueva.`
         }
         textoConfirmar={confirmacion?.accion === 'desactivar' ? 'Desactivar' : 'Reactivar'}
+        iconoConfirmar={confirmacion?.accion === 'desactivar' ? 'darDeBaja' : 'reintentar'}
         peligro={confirmacion?.accion === 'desactivar'}
         procesando={procesando}
         onConfirmar={() => void confirmar()}
@@ -421,27 +420,27 @@ function columnasUsuarios({
       encabezado: 'Acciones',
       alinear: 'derecha',
       celda: (u) => (
-        <div className="acc__fila-acciones">
+        <div className="acc__fila-acciones cfgacciones">
           {u.active ? (
-            <button
-              type="button"
-              className="a-btn a-btn--secondary a-btn--sm"
+            <Boton
+              icono="darDeBaja"
+              tamano="sm"
               disabled={u.id === yoId}
               title={u.id === yoId ? 'No puedes desactivarte a ti mismo' : undefined}
               aria-label={`Desactivar ${u.email}`}
               onClick={() => alPedirConfirmacion({ accion: 'desactivar', usuario: u })}
             >
               Desactivar
-            </button>
+            </Boton>
           ) : (
-            <button
-              type="button"
-              className="a-btn a-btn--secondary a-btn--sm"
+            <Boton
+              icono="reintentar"
+              tamano="sm"
               aria-label={`Reactivar ${u.email}`}
               onClick={() => alPedirConfirmacion({ accion: 'reactivar', usuario: u })}
             >
               Reactivar
-            </button>
+            </Boton>
           )}
         </div>
       ),

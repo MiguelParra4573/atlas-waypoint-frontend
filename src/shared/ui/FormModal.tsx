@@ -1,7 +1,14 @@
 import type { ReactNode } from 'react'
 import { Modal } from './Modal'
+import { Boton } from './Boton'
+import type { NombreIcono } from './iconos'
 
-interface Props {
+/** Un texto propio para Guardar exige decir qué icono le corresponde. */
+type Guardar =
+  | { textoGuardar?: undefined; iconoGuardar?: NombreIcono }
+  | { textoGuardar: string; iconoGuardar: NombreIcono }
+
+interface Base {
   abierto: boolean
   titulo: string
   /** Línea pequeña sobre el título, p. ej. "Flota · Vehículos". */
@@ -12,7 +19,6 @@ interface Props {
   guardando?: boolean
   /** Bloquea Guardar mientras el formulario tenga errores de validación. */
   guardarDeshabilitado?: boolean
-  textoGuardar?: string
   /** Nota a la izquierda del pie, p. ej. "Se registra en Auditoría". */
   nota?: ReactNode
   /** Botones extra del pie, antes de Cancelar (p. ej. "Eliminar rol"). */
@@ -23,6 +29,8 @@ interface Props {
   ancha?: boolean
   children: ReactNode
 }
+
+type Props = Base & Guardar
 
 /**
  * Ventana modal centrada con un formulario: título, cuerpo con scroll y pie Cancelar/Guardar.
@@ -37,6 +45,7 @@ export function FormModal({
   guardando = false,
   guardarDeshabilitado = false,
   textoGuardar = 'Guardar',
+  iconoGuardar = 'guardar',
   nota,
   acciones,
   error,
@@ -65,16 +74,17 @@ export function FormModal({
       <footer className="modal__pie">
         <span className="modal__nota">{nota}</span>
         {acciones}
-        <button type="button" className="a-btn a-btn--secondary" onClick={onCerrar}>
+        <Boton icono="cancelar" onClick={onCerrar}>
           Cancelar
-        </button>
-        <button
+        </Boton>
+        <Boton
           type="submit"
-          className="a-btn a-btn--primary"
+          icono={iconoGuardar}
+          variante="primaria"
           disabled={guardando || guardarDeshabilitado}
         >
           {guardando ? 'Guardando…' : textoGuardar}
-        </button>
+        </Boton>
       </footer>
     </Modal>
   )

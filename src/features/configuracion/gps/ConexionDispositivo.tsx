@@ -14,6 +14,8 @@ import {
   type GuiaConexion,
 } from './gpsApi'
 import './gps.css'
+import { Boton } from '../../../shared/ui/Boton'
+import type { NombreIcono } from '../../../shared/ui/iconos'
 
 interface Props {
   dispositivo: Dispositivo
@@ -23,9 +25,9 @@ interface Props {
 
 type Tipo = 'celular' | 'gps'
 
-const TIPOS: { valor: Tipo; etiqueta: string }[] = [
-  { valor: 'celular', etiqueta: 'Celular' },
-  { valor: 'gps', etiqueta: 'GPS físico' },
+const TIPOS: { valor: Tipo; etiqueta: string; icono: NombreIcono }[] = [
+  { valor: 'celular', etiqueta: 'Celular', icono: 'celular' },
+  { valor: 'gps', etiqueta: 'GPS físico', icono: 'gps' },
 ]
 
 /** Ventana para conectar un dispositivo: primero se elige celular o GPS físico. */
@@ -86,15 +88,15 @@ export function ConexionDispositivo({ dispositivo, onCopiar, onCerrar }: Props) 
         <div role="group" aria-label="¿Qué vas a conectar?" className="gps__tipos">
           <span>¿Qué vas a conectar?</span>
           {TIPOS.map((t) => (
-            <button
+            <Boton
               key={t.valor}
-              type="button"
-              className={`a-btn ${tipo === t.valor ? 'a-btn--primary' : 'a-btn--secondary'}`}
+              icono={t.icono}
+              variante={tipo === t.valor ? 'primaria' : 'secundaria'}
               aria-pressed={tipo === t.valor}
               onClick={() => elegir(t.valor)}
             >
               {t.etiqueta}
-            </button>
+            </Boton>
           ))}
         </div>
         {tipo &&
@@ -103,13 +105,9 @@ export function ConexionDispositivo({ dispositivo, onCopiar, onCerrar }: Props) 
           ) : guia.isError ? (
             <div role="alert">
               <p>No se pudieron cargar los datos de conexión.</p>
-              <button
-                type="button"
-                className="a-btn a-btn--secondary a-btn--sm"
-                onClick={() => void guia.refetch()}
-              >
+              <Boton icono="reintentar" tamano="sm" onClick={() => void guia.refetch()}>
                 Reintentar
-              </button>
+              </Boton>
             </div>
           ) : (
             <p role="status">Cargando los datos de conexión…</p>
@@ -119,9 +117,9 @@ export function ConexionDispositivo({ dispositivo, onCopiar, onCerrar }: Props) 
         )}
       </div>
       <footer className="modal__pie">
-        <button type="button" className="a-btn a-btn--secondary" onClick={onCerrar}>
+        <Boton icono="cancelar" onClick={onCerrar}>
           Cerrar ventana
-        </button>
+        </Boton>
       </footer>
     </Modal>
   )

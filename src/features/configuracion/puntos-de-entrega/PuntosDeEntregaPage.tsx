@@ -30,6 +30,7 @@ import {
   type EstadoPuntos,
   type PuntoDeEntrega,
 } from './puntosApi'
+import { Boton } from '../../../shared/ui/Boton'
 
 const RADIO_POR_DEFECTO = 100
 
@@ -76,25 +77,25 @@ function columnasPuntos(
       id: 'acciones',
       encabezado: 'Acciones',
       celda: (p) => (
-        <span className="cfgpag__acciones">
+        <span className="cfgpag__acciones cfgacciones">
           {p.active && (
-            <button
-              type="button"
-              className="a-btn a-btn--secondary a-btn--sm"
+            <Boton
+              icono="darDeBaja"
+              tamano="sm"
               aria-label={`Desactivar ${p.name}`}
               onClick={() => desactivar(p)}
             >
               Desactivar
-            </button>
+            </Boton>
           )}
-          <button
-            type="button"
-            className="a-btn a-btn--danger a-btn--sm"
+          <Boton
+            icono="eliminar"
+            tamano="sm"
             aria-label={`Borrar ${p.name}`}
             onClick={() => borrar(p)}
           >
             Borrar
-          </button>
+          </Boton>
         </span>
       ),
     },
@@ -213,9 +214,9 @@ export function PuntosDeEntregaPage() {
     <PaginaConfiguracion
       subtitulo={`${puntos.length} puntos. Sirven de origen y destino de las entregas.`}
       acciones={
-        <button type="button" className="a-btn a-btn--primary" onClick={abrirPanel}>
+        <Boton icono="crear" variante="primaria" onClick={abrirPanel}>
           Nuevo punto
-        </button>
+        </Boton>
       }
     >
       <div className="cfgbarra">
@@ -248,6 +249,7 @@ export function PuntosDeEntregaPage() {
         seccion="Zonas · Puntos de entrega"
         titulo="Nuevo punto de entrega"
         textoGuardar="Crear punto"
+        iconoGuardar="crear"
         guardando={crear.isPending}
         guardarDeshabilitado={v.invalido}
         error={errores.general}
@@ -307,6 +309,7 @@ export function PuntosDeEntregaPage() {
         titulo="Desactivar punto"
         mensaje={`"${aDesactivar?.name ?? ''}" dejará de aparecer en el listado y no se podrá elegir en entregas nuevas. Las entregas que ya lo usan lo conservan.`}
         textoConfirmar="Desactivar"
+        iconoConfirmar="darDeBaja"
         procesando={desactivar.isPending}
         onConfirmar={() => aDesactivar && desactivar.mutate(aDesactivar)}
         onCancelar={cerrarDialogos}
@@ -320,6 +323,7 @@ export function PuntosDeEntregaPage() {
             : `Se borrará "${aBorrar?.name ?? ''}". Esta acción no se puede deshacer.`
         }
         textoConfirmar={enUso ? 'Desactivar' : 'Borrar'}
+        iconoConfirmar={enUso ? 'darDeBaja' : 'eliminar'}
         peligro={!enUso}
         procesando={borrar.isPending || desactivar.isPending}
         onConfirmar={() => {

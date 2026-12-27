@@ -9,6 +9,7 @@ import { useTienePermiso } from '../../auth/sessionStore'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { CentroPanel } from './CentroPanel'
 import { CLAVE_CENTROS, cambiarActivoCentro, listarCentros, type Centro } from './centrosApi'
+import { Boton } from '../../../shared/ui/Boton'
 
 type Filtro = 'activos' | 'inactivos' | 'todos'
 
@@ -44,22 +45,22 @@ function columnasCentros(
       alinear: 'derecha',
       celda: (c) => (
         <span className="cfgacciones">
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
+          <Boton
+            icono="editar"
+            tamano="sm"
             aria-label={`Editar ${c.name}`}
             onClick={() => onEditar(c)}
           >
             Editar
-          </button>
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
+          </Boton>
+          <Boton
+            icono={c.active ? 'darDeBaja' : 'reintentar'}
+            tamano="sm"
             aria-label={`${c.active ? 'Dar de baja' : 'Reactivar'} ${c.name}`}
             onClick={() => onCambiar(c)}
           >
             {c.active ? 'Dar de baja' : 'Reactivar'}
-          </button>
+          </Boton>
         </span>
       ),
     },
@@ -98,9 +99,9 @@ export function CentrosPage() {
       subtitulo={`${activos} centros activos. Sirven de origen de las entregas.`}
       acciones={
         puedeEditar && (
-          <button type="button" className="a-btn a-btn--primary" onClick={() => setEditando(null)}>
+          <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
             Nuevo centro
-          </button>
+          </Boton>
         )
       }
     >
@@ -148,6 +149,7 @@ export function CentrosPage() {
             : `"${aCambiar?.name ?? ''}" volverá a poder elegirse como origen.`
         }
         textoConfirmar={aCambiar?.active ? 'Dar de baja' : 'Reactivar'}
+        iconoConfirmar={aCambiar?.active ? 'darDeBaja' : 'reintentar'}
         peligro={aCambiar?.active ?? false}
         procesando={cambiar.isPending}
         onConfirmar={() => aCambiar && cambiar.mutate(aCambiar)}

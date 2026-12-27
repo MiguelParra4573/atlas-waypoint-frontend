@@ -28,6 +28,7 @@ import {
 } from '../../../shared/validacion'
 import { CampoTexto } from '../acceso/campos'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
+import { Boton } from '../../../shared/ui/Boton'
 
 /** Ventana abierta: un rol existente (por código) o el borrador de uno nuevo. */
 type Seleccion = { tipo: 'rol'; code: string } | { tipo: 'nuevo' } | null
@@ -60,13 +61,9 @@ export function RolesPermisosPage() {
     <PaginaConfiguracion
       subtitulo="Los roles de sistema no se eliminan."
       acciones={
-        <button
-          type="button"
-          className="a-btn a-btn--primary"
-          onClick={() => setSeleccion({ tipo: 'nuevo' })}
-        >
+        <Boton icono="crear" variante="primaria" onClick={() => setSeleccion({ tipo: 'nuevo' })}>
           Nuevo rol
-        </button>
+        </Boton>
       }
     >
       {roles.isError && (
@@ -207,6 +204,7 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
         seccion="Acceso · Roles y permisos"
         titulo={rol ? `Editar ${rol.name}` : 'Nuevo rol'}
         textoGuardar="Guardar rol"
+        iconoGuardar="guardar"
         nota={
           // El motivo del bloqueo va junto al botón apagado, sin desplazar la lista de permisos.
           <span role="status">
@@ -217,15 +215,15 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
         }
         acciones={
           rol && (
-            <button
-              type="button"
-              className="a-btn a-btn--danger"
+            <Boton
+              icono="eliminar"
+              variante="peligro"
               disabled={sistema}
               title={sistema ? 'Los roles de sistema no se eliminan' : undefined}
               onClick={() => setConfirmarBorrado(true)}
             >
               Eliminar rol
-            </button>
+            </Boton>
           )
         }
         guardando={guardando}
@@ -303,6 +301,7 @@ function Editor({ rol, catalogo, alCerrar }: EditorProps) {
         titulo="Eliminar rol"
         mensaje={`Se eliminará el rol ${rol?.name ?? ''}. No se puede si hay usuarios con este rol.`}
         textoConfirmar="Eliminar"
+        iconoConfirmar="eliminar"
         peligro
         procesando={borrando}
         onConfirmar={() => void borrar()}

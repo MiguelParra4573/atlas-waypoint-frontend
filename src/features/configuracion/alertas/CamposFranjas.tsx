@@ -3,6 +3,7 @@ import { Field, Input } from '../../../shared/ui/Field'
 import type { FranjaPico } from '../../../shared/picoYPlaca'
 import type { ErroresEnLinea } from '../../../shared/validacion'
 import { MAXIMO_FRANJAS } from './picoYPlacaApi'
+import { Boton } from '../../../shared/ui/Boton'
 
 /** Una franja en edición: `clave` la identifica aunque se quiten otras. */
 export interface FranjaEnEdicion extends FranjaPico {
@@ -65,9 +66,9 @@ export function CamposFranjas({ franjas, onCambio, errores, errorServidor }: Pro
                   )}
                 </Field>
               ))}
-              <button
-                type="button"
-                className="a-btn a-btn--secondary a-btn--alto"
+              <Boton
+                icono="eliminar"
+                tamano="alto"
                 aria-label={`Quitar franja ${i + 1}`}
                 disabled={franjas.length === 1}
                 onClick={() => {
@@ -77,7 +78,7 @@ export function CamposFranjas({ franjas, onCambio, errores, errorServidor }: Pro
                 }}
               >
                 Quitar
-              </button>
+              </Boton>
             </div>
             {error && (
               <p id={idFranja} role="alert" className="a-field__error">
@@ -93,9 +94,9 @@ export function CamposFranjas({ franjas, onCambio, errores, errorServidor }: Pro
         </p>
       )}
       {franjas.length < MAXIMO_FRANJAS && (
-        <button
-          type="button"
-          className="a-btn a-btn--secondary a-btn--alto"
+        <Boton
+          icono="crear"
+          tamano="alto"
           onClick={() =>
             onCambio([
               ...franjas,
@@ -109,7 +110,7 @@ export function CamposFranjas({ franjas, onCambio, errores, errorServidor }: Pro
           }
         >
           Añadir franja
-        </button>
+        </Boton>
       )}
     </fieldset>
   )

@@ -16,6 +16,7 @@ import {
 } from './feriadosApi'
 import { anioPrincipal, aniosDe, avisoDeAnios, previsualizar } from './vistaPrevia'
 import { VistaPreviaCarga } from './VistaPreviaCarga'
+import { Boton } from '../../../shared/ui/Boton'
 
 const contar = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
@@ -140,19 +141,15 @@ export function CargaMasivaModal({ anio, onCerrar, onGuardado }: Props) {
       seccion="Operación · Feriados"
       titulo="Carga masiva de feriados"
       textoGuardar={enPrevia ? 'Guardar' : 'Revisar'}
+      iconoGuardar={enPrevia ? 'guardar' : 'revisar'}
       guardando={guardar.isPending}
       guardarDeshabilitado={enPrevia ? bloqueado : texto.trim() === ''}
       error={rechazos.general}
       acciones={
         enPrevia && (
-          <button
-            type="button"
-            className="a-btn a-btn--secondary"
-            disabled={guardar.isPending}
-            onClick={volver}
-          >
+          <Boton icono="volver" disabled={guardar.isPending} onClick={volver}>
             Volver
-          </button>
+          </Boton>
         )
       }
       onCerrar={onCerrar}

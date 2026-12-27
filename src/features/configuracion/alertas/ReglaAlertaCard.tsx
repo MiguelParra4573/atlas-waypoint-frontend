@@ -10,6 +10,7 @@ import { useErroresEnLinea } from '../../../shared/validacion'
 import { CamposParametros } from './CamposParametros'
 import { numerosDe, PARAMETROS, validarValores, valoresDe } from './parametros'
 import { CLAVE_REGLAS, guardarRegla, type ReglaAlerta, type SeveridadRegla } from './reglasApi'
+import { Boton } from '../../../shared/ui/Boton'
 
 const SEVERIDADES: SeveridadRegla[] = ['LOW', 'MEDIUM', 'HIGH']
 
@@ -90,9 +91,9 @@ export function ReglaAlertaCard({ regla }: Props) {
         </p>
       )}
       <div>
-        <button
-          type="button"
-          className="a-btn a-btn--primary"
+        <Boton
+          icono="guardar"
+          variante="primaria"
           disabled={v.invalido || guardar.isPending}
           aria-label={`Guardar regla ${titulo}`}
           onClick={() => {
@@ -102,7 +103,7 @@ export function ReglaAlertaCard({ regla }: Props) {
           }}
         >
           {guardar.isPending ? 'Guardando…' : 'Guardar'}
-        </button>
+        </Boton>
       </div>
     </section>
   )

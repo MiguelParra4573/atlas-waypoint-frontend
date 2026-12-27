@@ -30,11 +30,27 @@ describe('FormModal', () => {
   })
 
   it('Guardar envía el formulario', () => {
-    const { onGuardar } = montar({ textoGuardar: 'Crear vehículo' })
+    const { onGuardar } = montar({ textoGuardar: 'Crear vehículo', iconoGuardar: 'crear' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Crear vehículo' }))
 
     expect(onGuardar).toHaveBeenCalledOnce()
+  })
+
+  it.each<[string, Partial<Parameters<typeof FormModal>[0]>, string, string]>([
+    ['por defecto, disquete', {}, 'Guardar', 'i-save'],
+    [
+      'con texto propio, el que se le pida',
+      { textoGuardar: 'Asignar', iconoGuardar: 'asignar' },
+      'Asignar',
+      'i-link',
+    ],
+    ['mientras guarda, lo conserva', { guardando: true }, 'Guardando…', 'i-save'],
+  ])('el icono de Guardar: %s', (_, extra, nombre, clase) => {
+    montar(extra)
+
+    expect(screen.getByRole('button', { name: nombre }).querySelector('.i')).toHaveClass(clase)
+    expect(screen.getByRole('button', { name: 'Cancelar' }).querySelector('.i')).toHaveClass('i-x')
   })
 
   it('mientras guarda no vuelve a enviar y lo indica', () => {

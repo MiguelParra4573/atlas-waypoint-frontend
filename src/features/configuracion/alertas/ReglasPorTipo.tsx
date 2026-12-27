@@ -8,6 +8,7 @@ import { resumenFueraDeHorario, resumenZona } from './horario'
 import { borrarReglaPropia, CLAVE_REGLAS, type ReglaAlerta } from './reglasApi'
 import { useTiposDeVehiculo } from './useTiposDeVehiculo'
 import { avisoZonaDeRegla, useZonas, zonaElegida } from './useZonas'
+import { Boton } from '../../../shared/ui/Boton'
 
 /** Las que reemplazan a la general para sus tipos; las demás se suman. */
 const reemplazaAGeneral = (regla: ReglaAlerta) =>
@@ -98,22 +99,22 @@ export function ReglasPorTipo({ reglas, onEditar }: Props) {
                 </dl>
                 {problema && <p className="pico-aviso is-wa">{avisoZonaDeRegla(zona)}</p>}
                 <div className="cfgacciones">
-                  <button
-                    type="button"
-                    className="a-btn a-btn--secondary a-btn--alto"
+                  <Boton
+                    icono="editar"
+                    tamano="alto"
                     aria-label={`Editar ${r.name}`}
                     onClick={() => onEditar(r)}
                   >
                     Editar
-                  </button>
-                  <button
-                    type="button"
-                    className="a-btn a-btn--secondary a-btn--alto"
+                  </Boton>
+                  <Boton
+                    icono="eliminar"
+                    tamano="alto"
                     aria-label={`Borrar ${r.name}`}
                     onClick={() => setABorrar(r)}
                   >
                     Borrar
-                  </button>
+                  </Boton>
                 </div>
               </article>
             )
@@ -129,6 +130,7 @@ export function ReglasPorTipo({ reglas, onEditar }: Props) {
             : `Se borrará «${aBorrar?.name ?? ''}» y para ${aBorrar?.vehicleTypes.map(nombreDe).join(', ') ?? ''} vuelve a regir la regla general.`
         }
         textoConfirmar="Borrar"
+        iconoConfirmar="eliminar"
         peligro
         procesando={borrar.isPending}
         onConfirmar={() => aBorrar && borrar.mutate(aBorrar)}

@@ -1,3 +1,4 @@
+import { Boton } from './Boton'
 /** Aviso cuando no se pudo descargar el código de una página. Recargar lo decide el usuario. */
 export function FalloDeCarga() {
   return (
@@ -7,9 +8,9 @@ export function FalloDeCarga() {
         Puede que haya una versión nueva de la aplicación o que falle la conexión. Recarga para
         continuar.
       </p>
-      <button type="button" className="a-btn a-btn--primary" onClick={() => location.reload()}>
+      <Boton icono="reintentar" variante="primaria" onClick={() => location.reload()}>
         Recargar
-      </button>
+      </Boton>
     </section>
   )
 }

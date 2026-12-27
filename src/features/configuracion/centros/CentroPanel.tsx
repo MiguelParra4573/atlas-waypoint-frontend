@@ -77,6 +77,7 @@ export function CentroPanel({ centro, onCerrar, onGuardado }: Props) {
       seccion="Zonas · Centros de distribución"
       titulo={centro ? 'Editar centro' : 'Nuevo centro de distribución'}
       textoGuardar={centro ? 'Guardar cambios' : 'Crear centro'}
+      iconoGuardar={centro ? 'guardar' : 'crear'}
       guardando={guardar.isPending}
       guardarDeshabilitado={v.invalido}
       error={errores.general}
