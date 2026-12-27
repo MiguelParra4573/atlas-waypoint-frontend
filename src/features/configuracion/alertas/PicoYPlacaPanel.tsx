@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Combobox } from '../../../shared/ui/Combobox'
 import { Field } from '../../../shared/ui/Field'
@@ -28,6 +28,19 @@ interface Props {
   config: ConfiguracionPicoYPlaca
   onCerrar: () => void
   onGuardado: () => void
+}
+
+/** Un apartado de la ventana, que es larga. */
+function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section className="pico-seccion" aria-labelledby={id}>
+      <h3 id={id} className="pico-seccion__titulo">
+        {titulo}
+      </h3>
+      {children}
+    </section>
+  )
 }
 
 export function PicoYPlacaPanel({ config, onCerrar, onGuardado }: Props) {
@@ -95,125 +108,131 @@ export function PicoYPlacaPanel({ config, onCerrar, onGuardado }: Props) {
         guardar.mutate()
       }}
     >
-      <p className="a-field__ayuda">
-        Los horarios y dígitos iniciales salen de información pública: confírmalos con la AMT antes
-        de activar. Los días sin restricción por festivo o suspensión se cargan en{' '}
-        <Link to="/configuracion/feriados">Feriados</Link>.
-      </p>
-      <div>
-        <label className="a-casilla">
-          <input
-            type="checkbox"
-            checked={activa}
-            disabled={!activa && !zonaId}
-            aria-describedby={idActiva}
-            onChange={(e) => setActiva(e.target.checked)}
-          />
-          Activa
-        </label>
-        {errorActiva ? (
-          <p id={idActiva} role="alert" className="a-field__error">
-            {errorActiva}
-          </p>
-        ) : (
-          <p id={idActiva} className="a-field__ayuda">
-            {zonaId
-              ? 'Activa, avisa cuando un vehículo circula restringido dentro de la zona.'
-              : 'Para activarla, elige primero la zona con el perímetro restringido.'}
-          </p>
-        )}
-      </div>
-      {aviso ? (
+      <Seccion titulo="Estado y zona">
+        <p className="a-field__ayuda">
+          Los horarios y dígitos iniciales salen de información pública: confírmalos con la AMT
+          antes de activar. Los días sin restricción por festivo o suspensión se cargan en{' '}
+          <Link to="/configuracion/feriados">Feriados</Link>.
+        </p>
         <div>
-          <p className="a-label">Zona</p>
-          <p>{zonaId ? 'Hay una zona elegida.' : 'Sin zona elegida.'}</p>
-          <p role="status" className="a-field__ayuda">
-            {aviso}
-          </p>
-          {errores.campos.geofenceId && (
-            <p role="alert" className="a-field__error">
-              {errores.campos.geofenceId}
+          <label className="a-casilla">
+            <input
+              type="checkbox"
+              checked={activa}
+              disabled={!activa && !zonaId}
+              aria-describedby={idActiva}
+              onChange={(e) => setActiva(e.target.checked)}
+            />
+            Activa
+          </label>
+          {errorActiva ? (
+            <p id={idActiva} role="alert" className="a-field__error">
+              {errorActiva}
+            </p>
+          ) : (
+            <p id={idActiva} className="a-field__ayuda">
+              {zonaId
+                ? 'Activa, avisa cuando un vehículo circula restringido dentro de la zona.'
+                : 'Para activarla, elige primero la zona con el perímetro restringido.'}
             </p>
           )}
         </div>
-      ) : (
-        <Field
-          etiqueta="Zona"
-          ancho="medio"
-          error={problema ?? errores.campos.geofenceId}
-          ayuda="Dibuja el perímetro en Geocercas y no lo asignes a vehículos ni a toda la flota: generaría alertas de salida de zona."
-        >
-          {(p) => (
-            <Combobox
-              {...p}
-              opciones={opcionesDeZonas(zonas, zonaId)}
-              valor={zonaId || null}
-              alCambiar={(o) => {
-                setZonaId(o?.valor ?? '')
-                setErrores(SIN_ERRORES)
-              }}
-              placeholder="Sin zona"
-              textoVacio="Ninguna zona coincide"
-              cargando={cargando}
-            />
-          )}
-        </Field>
-      )}
-      {zona?.fleetWide && (
-        <p role="status" className="pico-aviso is-wa">
-          «{zona.name}» está marcada para toda la flota: generará alertas de salida de zona.
-          Desmárcala en Geocercas.
-        </p>
-      )}
-      <CamposFranjas
-        franjas={franjas}
-        onCambio={(nuevas) => {
-          setFranjas(nuevas)
-          setErrores(SIN_ERRORES)
-        }}
-        errores={v}
-        errorServidor={errores.campos.timeRanges}
-      />
-      <CamposDigitos
-        valor={digitos}
-        onCambio={(nuevos) => {
-          setDigitos(nuevos)
-          setErrores(SIN_ERRORES)
-        }}
-        error={errores.campos.digitsByDay}
-      />
-      <fieldset className="regla__tipos">
-        <legend className="a-label">Tipos de vehículo excluidos</legend>
-        <p className="a-field__ayuda">Los tipos marcados no cumplen pico y placa.</p>
-        {catalogo.aviso && (
-          <p role="status" className="a-field__ayuda">
-            {catalogo.aviso}
-          </p>
-        )}
-        {catalogo.cargando && <p className="a-field__ayuda">Cargando tipos…</p>}
-        <div className="regla__casillas">
-          {opcionesDeTipos(catalogo.tipos, excluidos, config.excludedVehicleTypes).map((o) => (
-            <label key={o.code} className="a-casilla">
-              <input
-                type="checkbox"
-                checked={excluidos.includes(o.code)}
-                onChange={(e) =>
-                  setExcluidos((x) =>
-                    e.target.checked ? [...x, o.code] : x.filter((c) => c !== o.code),
-                  )
-                }
+        {aviso ? (
+          <div>
+            <p className="a-label">Zona</p>
+            <p>{zonaId ? 'Hay una zona elegida.' : 'Sin zona elegida.'}</p>
+            <p role="status" className="a-field__ayuda">
+              {aviso}
+            </p>
+            {errores.campos.geofenceId && (
+              <p role="alert" className="a-field__error">
+                {errores.campos.geofenceId}
+              </p>
+            )}
+          </div>
+        ) : (
+          <Field
+            etiqueta="Zona"
+            ancho="medio"
+            error={problema ?? errores.campos.geofenceId}
+            ayuda="Dibuja el perímetro en Geocercas y no lo asignes a vehículos ni a toda la flota: generaría alertas de salida de zona."
+          >
+            {(p) => (
+              <Combobox
+                {...p}
+                opciones={opcionesDeZonas(zonas, zonaId)}
+                valor={zonaId || null}
+                alCambiar={(o) => {
+                  setZonaId(o?.valor ?? '')
+                  setErrores(SIN_ERRORES)
+                }}
+                placeholder="Sin zona"
+                textoVacio="Ninguna zona coincide"
+                cargando={cargando}
               />
-              {o.texto}
-            </label>
-          ))}
-        </div>
-        {errores.campos.excludedVehicleTypes && (
-          <p role="alert" className="a-field__error">
-            {errores.campos.excludedVehicleTypes}
+            )}
+          </Field>
+        )}
+        {zona?.fleetWide && (
+          <p role="status" className="pico-aviso is-wa">
+            «{zona.name}» está marcada para toda la flota: generará alertas de salida de zona.
+            Desmárcala en Geocercas.
           </p>
         )}
-      </fieldset>
-      <CampoGravedad valor={severity} onCambio={setSeverity} error={errores.campos.severity} />
+      </Seccion>
+      <Seccion titulo="Cuándo rige">
+        <CamposFranjas
+          franjas={franjas}
+          onCambio={(nuevas) => {
+            setFranjas(nuevas)
+            setErrores(SIN_ERRORES)
+          }}
+          errores={v}
+          errorServidor={errores.campos.timeRanges}
+        />
+        <CamposDigitos
+          valor={digitos}
+          onCambio={(nuevos) => {
+            setDigitos(nuevos)
+            setErrores(SIN_ERRORES)
+          }}
+          error={errores.campos.digitsByDay}
+        />
+      </Seccion>
+      <Seccion titulo="Excepciones y aviso">
+        <fieldset className="regla__tipos">
+          <legend className="a-label">Tipos de vehículo excluidos</legend>
+          <p className="a-field__ayuda">Los tipos marcados no cumplen pico y placa.</p>
+          {catalogo.aviso && (
+            <p role="status" className="a-field__ayuda">
+              {catalogo.aviso}
+            </p>
+          )}
+          {catalogo.cargando && <p className="a-field__ayuda">Cargando tipos…</p>}
+          <div className="regla__casillas">
+            {opcionesDeTipos(catalogo.tipos, excluidos, config.excludedVehicleTypes).map((o) => (
+              <label key={o.code} className="a-casilla">
+                <input
+                  type="checkbox"
+                  checked={excluidos.includes(o.code)}
+                  onChange={(e) =>
+                    setExcluidos((x) =>
+                      e.target.checked ? [...x, o.code] : x.filter((c) => c !== o.code),
+                    )
+                  }
+                />
+                {o.texto}
+              </label>
+            ))}
+          </div>
+          {errores.campos.excludedVehicleTypes && (
+            <p role="alert" className="a-field__error">
+              {errores.campos.excludedVehicleTypes}
+            </p>
+          )}
+        </fieldset>
+        <CampoGravedad valor={severity} onCambio={setSeverity} error={errores.campos.severity} />
+      </Seccion>
     </FormModal>
   )
 }

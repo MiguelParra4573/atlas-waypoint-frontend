@@ -83,6 +83,19 @@
 }
 
 /* Pico y placa */
+.pico-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pico-seccion + .pico-seccion {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-input);
+}
+.pico-seccion__titulo {
+  margin: 0;
+  font: 600 16px/1.2 var(--f-head);
+}
 .pico-aviso {
   padding: 8px 12px;
   border-radius: var(--r-2);
