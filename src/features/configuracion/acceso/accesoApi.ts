@@ -7,6 +7,26 @@ export interface Usuario {
   role: string
   active: boolean
   createdAt: string | null
+  phone: string | null
+  jobTitle: string | null
+  lastLoginAt: string | null
+  mustChangePassword: boolean
+  temporaryPasswordExpiresAt: string | null
+}
+
+/** Lo de la lista más la cédula, que solo viaja al consultar o editar un usuario. */
+export interface UsuarioDetalle extends Usuario {
+  document: string | null
+}
+
+/** Cuerpo de crear y editar. Lo que no se registra viaja como `null`. */
+export interface DatosUsuario {
+  email: string
+  fullName: string
+  role: string
+  phone: string | null
+  jobTitle: string | null
+  document: string | null
 }
 
 /** Respuesta de crear y reactivar: la contraseña temporal sale una sola vez. */
@@ -55,11 +75,14 @@ export function consultarUsuarios({ role, active, q, page, size }: ConsultaUsuar
 export const listarRoles = () => apiFetch<Pagina<Rol>>(`/roles${TODOS}`)
 export const listarPermisos = () => apiFetch<Permiso[]>('/permissions')
 
-export const crearUsuario = (cuerpo: { email: string; fullName: string; role: string }) =>
+export const crearUsuario = (cuerpo: DatosUsuario) =>
   apiFetch<UsuarioConTemporal>('/users', { method: 'POST', json: cuerpo })
 
-export const cambiarRolUsuario = (id: string, role: string) =>
-  apiFetch<Usuario>(`/users/${id}/role`, { method: 'PUT', json: { role } })
+export const consultarUsuario = (id: string) => apiFetch<UsuarioDetalle>(`/users/${id}`)
+
+/** Reemplaza todos los datos: hay que enviar también los que no cambiaron. */
+export const editarUsuario = (id: string, cuerpo: DatosUsuario) =>
+  apiFetch<UsuarioDetalle>(`/users/${id}`, { method: 'PUT', json: cuerpo })
 
 export const desactivarUsuario = (id: string) =>
   apiFetch<Usuario>(`/users/${id}/deactivate`, { method: 'POST' })

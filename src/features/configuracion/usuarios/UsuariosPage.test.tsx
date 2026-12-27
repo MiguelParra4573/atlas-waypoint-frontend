@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CLAVE_PERFIL } from '../../perfil/clavePerfil'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { useSessionStore } from '../../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
@@ -14,6 +15,11 @@ const ANA = {
   role: 'ADMIN',
   active: true,
   createdAt: null,
+  phone: null,
+  jobTitle: null,
+  lastLoginAt: '2026-12-20T14:00:00Z',
+  mustChangePassword: false,
+  temporaryPasswordExpiresAt: null,
 }
 const LUIS = {
   ...ANA,
@@ -21,7 +27,10 @@ const LUIS = {
   email: 'luis@atlas.demo',
   fullName: 'Luis Paz',
   role: 'DESPACHADOR',
+  phone: '0991234567',
+  jobTitle: 'Jefe de patio',
 }
+const LUIS_DETALLE = { ...LUIS, document: '1710034065' }
 const OLGA = { ...ANA, id: 'u3', email: 'olga@atlas.demo', fullName: 'Olga Ruiz', active: false }
 const ROLES = [
   ['ADMIN', 'Administrador'],
@@ -29,6 +38,7 @@ const ROLES = [
   ['SUPERVISOR', 'Supervisor'],
 ].map(([code, name]) => ({ code, name, description: code, permissions: [] }))
 
+let cliente: QueryClient
 let llamadas: { url: string; method: string; body: unknown }[]
 
 function servidor(extra: (url: string, method: string) => Response | undefined = () => undefined) {
@@ -47,10 +57,9 @@ function servidor(extra: (url: string, method: string) => Response | undefined =
 }
 
 function montar() {
+  cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={cliente}>
       <ToastProvider>
         <SeccionContext
           value={{ etiqueta: 'Usuarios', grupo: 'Acceso', permiso: 'GESTIONAR_USUARIOS' }}
@@ -61,6 +70,30 @@ function montar() {
     </QueryClientProvider>,
   )
 }
+
+const ventana = () => within(screen.getByRole('dialog'))
+const escribir = (etiqueta: RegExp, value: string) =>
+  fireEvent.change(ventana().getByLabelText(etiqueta), { target: { value } })
+const filaDe = (correo: string) => within(screen.getByText(correo).closest('tr') as HTMLElement)
+const enviados = (method: string) => llamadas.filter((l) => l.method === method)
+
+async function conLista() {
+  montar()
+  await screen.findByText('Luis Paz')
+}
+
+async function editar(correo = 'luis@atlas.demo') {
+  fireEvent.click(screen.getByRole('button', { name: `Editar ${correo}` }))
+  await waitFor(() => expect(ventana().getByLabelText(/Nombre completo/)).toBeInTheDocument())
+}
+
+function elegirEnMas(correo: string, accion: string) {
+  fireEvent.click(screen.getByRole('button', { name: `Más acciones de ${correo}` }))
+  fireEvent.click(screen.getByRole('menuitem', { name: accion }))
+}
+
+/** `GET` y `PUT /users/u2`. */
+const conDetalle = (url: string) => (url === '/users/u2' ? respuestaJson(LUIS_DETALLE) : undefined)
 
 describe('UsuariosPage', () => {
   beforeEach(() => {
@@ -87,8 +120,6 @@ describe('UsuariosPage', () => {
     const opcion = { name: 'Jefatura de bodega' }
     const filtro = within(screen.getByLabelText('Filtrar por rol'))
     expect(await filtro.findByRole('option', opcion)).toHaveValue('JEFE_BODEGA')
-    const fila = within(screen.getByLabelText('Rol de luis@atlas.demo'))
-    expect(fila.getByRole('option', opcion)).toHaveValue('JEFE_BODEGA')
     fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
     expect(within(screen.getByRole('dialog')).getByRole('option', opcion)).toHaveValue(
       'JEFE_BODEGA',
@@ -100,10 +131,7 @@ describe('UsuariosPage', () => {
     montar()
 
     expect(await screen.findByText('Luis Paz')).toBeInTheDocument()
-    expect(screen.getByLabelText('Rol de luis@atlas.demo')).toHaveValue('DESPACHADOR')
-    expect(
-      within(screen.getByLabelText('Rol de luis@atlas.demo')).getByText('Despachador'),
-    ).toBeInTheDocument()
+    expect(filaDe('luis@atlas.demo').getByText('Despachador')).toBeInTheDocument()
 
     const ultima = () => llamadas.filter((l) => l.url.startsWith('/users?')).at(-1)?.url ?? ''
     expect(ultima()).toContain('page=0&size=10')
@@ -125,7 +153,12 @@ describe('UsuariosPage', () => {
       url === '/users' && method === 'POST'
         ? respuestaJson(
             {
-              user: { ...LUIS, id: 'u9', email: 'nuevo@atlas.demo' },
+              user: {
+                ...LUIS,
+                id: 'u9',
+                email: 'nuevo@atlas.demo',
+                temporaryPasswordExpiresAt: '2026-12-30T15:00:00Z',
+              },
               temporaryPassword: 'Tmp-1234',
             },
             201,
@@ -149,7 +182,21 @@ describe('UsuariosPage', () => {
       email: 'nuevo@atlas.demo',
       fullName: 'Nuevo Uno',
       role: 'ADMIN',
+      phone: null,
+      jobTitle: null,
+      document: null,
     })
+    expect(within(aviso).getByText(/Vence el 30\/12\/26/)).toBeInTheDocument()
+    expect(
+      JSON.stringify(
+        cliente
+          .getQueryCache()
+          .getAll()
+          .map((q) => q.state.data),
+      ),
+    ).not.toContain('Tmp-1234')
+    expect(cliente.getMutationCache().getAll()).toHaveLength(0)
+    expect(JSON.stringify([localStorage, sessionStorage])).not.toContain('Tmp-1234')
 
     fireEvent.click(within(aviso).getByRole('button', { name: 'Copiar' }))
     await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Tmp-1234'))
@@ -174,47 +221,192 @@ describe('UsuariosPage', () => {
     expect(crear).toBeEnabled()
   })
 
-  it('cambia el rol de un usuario', async () => {
-    servidor((url, method) =>
-      url === '/users/u2/role' && method === 'PUT'
-        ? respuestaJson({ ...LUIS, role: 'SUPERVISOR' })
+  it('muestra cargo, teléfono y último acceso, y avisa de quien nunca entró', async () => {
+    servidor((url) =>
+      url.startsWith('/users?')
+        ? respuestaJson({
+            items: [
+              LUIS,
+              {
+                ...ANA,
+                lastLoginAt: null,
+                mustChangePassword: true,
+                temporaryPasswordExpiresAt: '2020-01-01T00:00:00Z',
+              },
+            ],
+            total: 2,
+          })
         : undefined,
     )
-    montar()
-    await screen.findByText('Luis Paz')
+    await conLista()
 
-    fireEvent.change(screen.getByLabelText('Rol de luis@atlas.demo'), {
-      target: { value: 'SUPERVISOR' },
-    })
-
-    await waitFor(() =>
-      expect(llamadas.find((l) => l.url === '/users/u2/role')?.body).toEqual({
-        role: 'SUPERVISOR',
-      }),
-    )
+    const luis = filaDe('luis@atlas.demo')
+    expect(luis.getByText('Jefe de patio')).toBeInTheDocument()
+    expect(luis.getByText('0991234567')).toBeInTheDocument()
+    expect(luis.getByText(/20\/12\/26/)).toBeInTheDocument()
+    expect(luis.queryByText('Contraseña temporal vencida')).not.toBeInTheDocument()
+    const ana = filaDe('ana@atlas.demo')
+    expect(ana.getByText('Nunca entró')).toBeInTheDocument()
+    expect(ana.getByText('Contraseña temporal vencida')).toBeInTheDocument()
   })
 
-  it('desactiva con confirmación y no deja desactivarse a sí mismo', async () => {
+  it('el celular y la cédula son opcionales, se validan y el celular viaja como 09', async () => {
+    servidor((url, method) =>
+      url === '/users' && method === 'POST'
+        ? respuestaJson({ user: LUIS, temporaryPassword: 'Tmp-1' }, 201)
+        : undefined,
+    )
+    await conLista()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
+    escribir(/Nombre completo/, 'Nuevo Uno')
+    escribir(/Correo/, 'nuevo@atlas.demo')
+    const crear = ventana().getByRole('button', { name: 'Crear usuario' })
+    expect(crear).toBeEnabled()
+
+    const celular = ventana().getByLabelText('Teléfono celular')
+    escribir(/Teléfono/, '08a1234')
+    fireEvent.blur(celular)
+    expect(celular).toHaveValue('081234')
+    expect(celular).toHaveAttribute('inputmode', 'tel')
+    expect(ventana().getByText(/Celular inválido/)).toBeInTheDocument()
+    expect(crear).toBeDisabled()
+    escribir(/Teléfono/, '+593 99 123 4567')
+    const cedula = ventana().getByLabelText('Cédula')
+    escribir(/Cédula/, '1710034060')
+    fireEvent.blur(cedula)
+    expect(ventana().getByText(/Cédula inválida/)).toBeInTheDocument()
+    expect(crear).toBeDisabled()
+    escribir(/Cédula/, '171003406-5')
+    escribir(/Cargo/, ' Jefe de patio ')
+    fireEvent.click(crear)
+
+    await waitFor(() => expect(enviados('POST')).toHaveLength(1))
+    expect(enviados('POST')[0]?.body).toMatchObject({
+      phone: '0991234567',
+      jobTitle: 'Jefe de patio',
+      document: '1710034065',
+    })
+  })
+
+  it('editar espera el detalle y conserva la cédula que la lista no trae', async () => {
+    servidor(conDetalle)
+    await conLista()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar luis@atlas.demo' }))
+    expect(ventana().getByRole('status')).toHaveTextContent('Cargando los datos…')
+    expect(ventana().getByRole('button', { name: 'Guardar' })).toBeDisabled()
+
+    expect(await screen.findByLabelText('Cédula')).toHaveValue('1710034065')
+    escribir(/Cargo/, 'Supervisor de patio')
+    fireEvent.click(ventana().getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(enviados('PUT').map((l) => [l.url, l.body])).toEqual([
+      [
+        '/users/u2',
+        {
+          email: 'luis@atlas.demo',
+          fullName: 'Luis Paz',
+          role: 'DESPACHADOR',
+          phone: '0991234567',
+          jobTitle: 'Supervisor de patio',
+          document: '1710034065',
+        },
+      ],
+    ])
+  })
+
+  it('si no carga el detalle no deja guardar y permite reintentar', async () => {
+    let falla = true
+    servidor((url) => {
+      if (url !== '/users/u2') return undefined
+      return falla ? respuestaJson({ detail: 'caído' }, 500) : respuestaJson(LUIS_DETALLE)
+    })
+    await conLista()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar luis@atlas.demo' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar los datos')
+    expect(ventana().getByRole('button', { name: 'Guardar' })).toBeDisabled()
+    expect(ventana().queryByLabelText('Cédula')).not.toBeInTheDocument()
+
+    falla = false
+    fireEvent.click(ventana().getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByLabelText('Cédula')).toHaveValue('1710034065')
+    expect(enviados('PUT')).toHaveLength(0)
+  })
+
+  it('cambiar el rol pide confirmar con el anterior y el nuevo', async () => {
+    servidor(conDetalle)
+    await conLista()
+    await editar()
+    escribir(/Rol/, 'SUPERVISOR')
+    fireEvent.click(ventana().getByRole('button', { name: 'Guardar' }))
+
+    const confirmacion = screen.getByRole('alertdialog', { name: 'Cambiar rol' })
+    expect(confirmacion).toHaveAccessibleDescription(
+      'El rol de Luis Paz pasará de Despachador a Supervisor. El cambio rige en 15 minutos como máximo.',
+    )
+    fireEvent.click(within(confirmacion).getByRole('button', { name: 'Cancelar' }))
+    expect(enviados('PUT')).toHaveLength(0)
+    expect(ventana().getByLabelText(/Rol/)).toHaveValue('SUPERVISOR')
+
+    fireEvent.click(ventana().getByRole('button', { name: 'Guardar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar y guardar' }))
+
+    await waitFor(() => expect(enviados('PUT')).toHaveLength(1))
+    expect(enviados('PUT')[0]?.body).toMatchObject({ role: 'SUPERVISOR' })
+  })
+
+  it('un error al guardar conserva lo escrito', async () => {
+    servidor((url, method) => {
+      if (url !== '/users/u2') return undefined
+      return method === 'PUT'
+        ? respuestaJson({ detail: 'Ya existe un usuario con ese correo' }, 409)
+        : respuestaJson(LUIS_DETALLE)
+    })
+    await conLista()
+    await editar()
+    escribir(/Correo/, 'ana@atlas.demo')
+    fireEvent.click(ventana().getByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe un usuario')
+    expect(ventana().getByLabelText(/Correo/)).toHaveValue('ana@atlas.demo')
+    expect(ventana().getByRole('button', { name: 'Guardar' })).toBeEnabled()
+  })
+
+  it('quien se edita a sí mismo no cambia su rol y se le actualiza el perfil', async () => {
+    servidor((url) => (url === '/users/u1' ? respuestaJson({ ...ANA, document: null }) : undefined))
+    await conLista()
+    const invalidar = vi.spyOn(cliente, 'invalidateQueries')
+    await editar('ana@atlas.demo')
+
+    const rol = ventana().getByLabelText(/Rol/)
+    expect(rol).toBeDisabled()
+    expect(rol).toHaveAccessibleDescription('No puedes cambiar tu propio rol.')
+    fireEvent.click(ventana().getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(invalidar).toHaveBeenCalledWith({ queryKey: CLAVE_PERFIL }))
+  })
+
+  it('desactiva con confirmación desde «Más» y no deja desactivarse a sí mismo', async () => {
     servidor((url, method) =>
       url === '/users/u2/deactivate' && method === 'POST'
         ? respuestaJson({ ...LUIS, active: false })
         : undefined,
     )
-    montar()
-    await screen.findByText('Luis Paz')
+    await conLista()
 
-    expect(screen.getByRole('button', { name: 'Desactivar ana@atlas.demo' })).toBeDisabled()
-    expect(screen.getByLabelText('Rol de ana@atlas.demo')).toBeDisabled()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Desactivar luis@atlas.demo' }))
+    expect(
+      screen.queryByRole('button', { name: 'Más acciones de ana@atlas.demo' }),
+    ).not.toBeInTheDocument()
+    elegirEnMas('luis@atlas.demo', 'Desactivar')
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Desactivar' }),
     )
 
     await waitFor(() =>
-      expect(llamadas.some((l) => l.url === '/users/u2/deactivate' && l.method === 'POST')).toBe(
-        true,
-      ),
+      expect(enviados('POST').map((l) => l.url)).toEqual(['/users/u2/deactivate']),
     )
   })
 
@@ -224,10 +416,9 @@ describe('UsuariosPage', () => {
         ? respuestaJson({ user: { ...OLGA, active: true }, temporaryPassword: 'Otra-9' })
         : undefined,
     )
-    montar()
-    await screen.findByText('Olga Ruiz')
+    await conLista()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reactivar olga@atlas.demo' }))
+    elegirEnMas('olga@atlas.demo', 'Reactivar')
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reactivar' }),
     )
@@ -238,7 +429,7 @@ describe('UsuariosPage', () => {
   it('el nombre solo admite letras y el correo no admite espacios', async () => {
     servidor()
     montar()
-    await screen.findByLabelText('Rol de luis@atlas.demo')
+    await screen.findByText('Luis Paz')
     fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
     const nombre = screen.getByLabelText(/Nombre completo/)
     const correo = screen.getByLabelText(/Correo/)
