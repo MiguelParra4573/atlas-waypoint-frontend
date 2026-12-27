@@ -473,6 +473,18 @@ describe('pulsar un círculo', () => {
     expect(mapaFalso.flyTo).not.toHaveBeenCalled()
   })
 
+  it('vuelve a correrlo al fijarlo otra vez después de cerrar', async () => {
+    const tamano = mapaFalso.getSize
+    mapaFalso.getSize = () => ({ x: 500, y: 600 })
+    mapaFalso.latLngToContainerPoint = () => ({ x: 250, y: 300 })
+    await pantalla()
+    fireEvent.click(circulo(LAT_A))
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    fireEvent.click(circulo(LAT_A))
+    expect(mapaFalso.flyTo).toHaveBeenCalledTimes(2)
+    mapaFalso.getSize = tamano
+  })
+
   it('corre el mapa si no cabe a ningún lado', async () => {
     const tamano = mapaFalso.getSize
     mapaFalso.getSize = () => ({ x: 500, y: 600 })

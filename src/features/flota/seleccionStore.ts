@@ -29,8 +29,8 @@ interface SeleccionState {
   /** Vehículo cuya tarjeta se ve solo mientras el puntero está encima. */
   previa: string | null
   fijado: Fijado | null
-  /** Petición al mapa de acercarse; `orden` distingue dos seguidas al mismo vehículo. */
-  enfoque: { id: string; orden: number } | null
+  /** Petición al mapa de acercarse; cada una es un objeto nuevo. */
+  enfoque: { id: string } | null
   ancla: Ancla | null
   /** A dónde devolver el foco al cerrar la tarjeta. */
   origen: HTMLElement | null
@@ -92,16 +92,17 @@ export const useSeleccionStore = create<SeleccionState>((set, get) => {
       detenerRelojes()
       const activo = document.activeElement
       const fuera = activo instanceof HTMLElement && !activo.closest('.tarjeta')
-      set({ fijado: { id, alerta }, previa: null, ...(fuera && { origen: activo }) })
+      const fijado = { id, alerta }
+      set({ fijado, previa: null, enfoque: null, ...(fuera && { origen: activo }) })
     },
-    acercar: (id) => set((s) => ({ enfoque: { id, orden: (s.enfoque?.orden ?? 0) + 1 } })),
+    acercar: (id) => set({ enfoque: { id } }),
     ubicar: (id, alerta) => {
       get().fijar(id, alerta)
       get().acercar(id)
     },
     cerrar: () => {
       detenerRelojes()
-      set({ fijado: null, previa: null, senalado: null, ancla: null, origen: null })
+      set(VACIO)
     },
     ponerAncla: (ancla) => set({ ancla }),
     reiniciar: () => {
