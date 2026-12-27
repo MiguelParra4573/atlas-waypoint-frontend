@@ -33,6 +33,8 @@ interface Props {
   onCerrar: () => void
   /** Si se pasa, la ventana es un formulario y esto responde a su envío. */
   onEnviar?: () => void
+  /** Ventana más ancha, para tablas. */
+  ancha?: boolean | undefined
   /** Cuerpo y pie de la ventana: `modal__cuerpo` y `modal__pie`. */
   children: ReactNode
 }
@@ -41,7 +43,7 @@ interface Props {
  * Base de las ventanas centradas: velo, título, botón de cerrar, foco retenido, Escape y foco
  * devuelto al cerrar. El clic fuera no la cierra.
  */
-export function Modal({ abierto, titulo, seccion, onCerrar, onEnviar, children }: Props) {
+export function Modal({ abierto, titulo, seccion, onCerrar, onEnviar, ancha, children }: Props) {
   const idTitulo = useId()
   const ventana = useRef<HTMLElement | null>(null)
 
@@ -76,7 +78,7 @@ export function Modal({ abierto, titulo, seccion, onCerrar, onEnviar, children }
     'aria-modal': true,
     'aria-labelledby': idTitulo,
     tabIndex: -1,
-    className: 'modal',
+    className: ancha ? 'modal modal--ancha' : 'modal',
     onKeyDown: alTeclear,
   } as const
 
