@@ -19,6 +19,8 @@ interface Props {
   acciones?: ReactNode
   /** Mensaje general de error (el que no pertenece a ningún campo), sobre el pie. */
   error?: string | null
+  /** Ventana más ancha, para tablas. */
+  ancha?: boolean
   children: ReactNode
 }
 
@@ -38,6 +40,7 @@ export function FormModal({
   nota,
   acciones,
   error,
+  ancha,
   children,
 }: Props) {
   function alEnviar() {
@@ -49,6 +52,7 @@ export function FormModal({
       abierto={abierto}
       titulo={titulo}
       seccion={seccion}
+      ancha={ancha}
       onCerrar={onCerrar}
       onEnviar={alEnviar}
     >

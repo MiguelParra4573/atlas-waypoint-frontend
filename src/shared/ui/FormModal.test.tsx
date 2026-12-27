@@ -125,3 +125,15 @@ describe('FormModal', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('No se pudo guardar')
   })
 })
+
+describe('FormModal ancha', () => {
+  it('solo ensancha la ventana cuando se pide', () => {
+    montar()
+    expect(screen.getByRole('dialog')).not.toHaveClass('modal--ancha')
+  })
+
+  it('con `ancha` usa la variante ancha', () => {
+    montar({ ancha: true })
+    expect(screen.getByRole('dialog')).toHaveClass('modal', 'modal--ancha')
+  })
+})
