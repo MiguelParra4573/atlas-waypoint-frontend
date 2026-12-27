@@ -3,18 +3,27 @@ import { listarTodas } from '../listarTodas'
 
 export type EstadoVehiculo = 'IDLE' | 'ACTIVE' | 'MAINTENANCE' | 'DECOMMISSIONED'
 
+/** Vehículo sin pico y placa; `validUntil` (`YYYY-MM-DD`) es el último día, incluido. */
+export interface ExencionPicoPlaca {
+  reason: string
+  validUntil: string | null
+}
+
 export interface Vehiculo {
   id: string
   plate: string
   type: string
   capacityKg: number | null
   status: EstadoVehiculo
+  picoPlacaExemption: ExencionPicoPlaca | null
 }
 
 export interface DatosVehiculo {
   plate: string
   type: string
   capacityKg: number | null
+  /** Siempre explícita: en la edición, `null` quita la exención. */
+  picoPlacaExemption: ExencionPicoPlaca | null
 }
 
 /** Transiciones que permite `VehicleStatus.puedePasarA` del backend (la baja va aparte). */

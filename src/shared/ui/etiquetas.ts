@@ -36,6 +36,8 @@ export const etiquetaEstadoEntrega = mapa({
   DELAYED: 'Retrasada',
 })
 
+export const etiquetaClaseFeriado = mapa({ FERIADO: 'Feriado', SUSPENSION: 'Suspensión' })
+
 /** Nivel de severidad para las barras del indicador (1 a 3); 0 si no se conoce. */
 export function nivelSeveridad(severidad: string): 0 | 1 | 2 | 3 {
   return severidad === 'HIGH' ? 3 : severidad === 'MEDIUM' ? 2 : severidad === 'LOW' ? 1 : 0
@@ -86,6 +88,7 @@ export const ENTIDADES_AUDITORIA = [
   'delivery-window-templates',
   'gps-devices',
   'vehicle-types',
+  'holidays',
 ] as const
 
 export const etiquetaEntidadAuditoria = mapa({
@@ -101,4 +104,5 @@ export const etiquetaEntidadAuditoria = mapa({
   'delivery-window-templates': 'Plantillas de ventana',
   'gps-devices': 'Dispositivos GPS',
   'vehicle-types': 'Tipos de vehículo',
+  holidays: 'Feriados',
 })

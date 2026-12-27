@@ -4,9 +4,19 @@ export type TipoRegla =
   'SPEEDING' | 'GEOFENCE_EXIT' | 'LONG_STOP' | 'NO_SIGNAL' | 'DELIVERY_DELAYED'
 export type SeveridadRegla = 'LOW' | 'MEDIUM' | 'HIGH'
 
+/** Condiciones que admiten una regla propia por tipo de vehículo. */
+export const CONDICIONES_PROPIAS = ['SPEEDING', 'LONG_STOP', 'NO_SIGNAL'] as const
+export type CondicionPropia = (typeof CONDICIONES_PROPIAS)[number]
+
 /** `AlertRuleResponse`: solo vienen informados los parámetros del tipo de la regla. */
 export interface ReglaAlerta {
+  id: string | null
   type: TipoRegla
+  /** Solo las reglas propias tienen nombre. */
+  name: string | null
+  deFabrica: boolean
+  /** Códigos de tipos de vehículo de una regla propia; vacío en las de fábrica. */
+  vehicleTypes: string[]
   enabled: boolean
   severity: SeveridadRegla
   lecturasDeExceso: number | null
@@ -33,3 +43,19 @@ export const listarReglas = () => apiFetch<ReglaAlerta[]>('/alert-rules')
 
 export const guardarRegla = (tipo: TipoRegla, cambios: CambiosRegla) =>
   apiFetch<ReglaAlerta>(`/alert-rules/${tipo}`, { method: 'PUT', json: cambios })
+
+/** Cuerpo de `POST` y `PUT /alert-rules/custom`. En el `PUT` la condición no puede cambiar. */
+export interface CuerpoReglaPropia extends CambiosRegla {
+  type: CondicionPropia
+  name: string
+  vehicleTypes: string[]
+}
+
+export const crearReglaPropia = (regla: CuerpoReglaPropia) =>
+  apiFetch<ReglaAlerta>('/alert-rules/custom', { method: 'POST', json: regla })
+
+export const editarReglaPropia = (id: string, regla: CuerpoReglaPropia) =>
+  apiFetch<ReglaAlerta>(`/alert-rules/custom/${id}`, { method: 'PUT', json: regla })
+
+export const borrarReglaPropia = (id: string) =>
+  apiFetch<void>(`/alert-rules/custom/${id}`, { method: 'DELETE' })

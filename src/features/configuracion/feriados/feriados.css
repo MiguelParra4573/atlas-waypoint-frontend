@@ -1,0 +1,12 @@
+.feriados__aviso {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: var(--r-2);
+  border-left: 4px solid var(--x-solid);
+  background: var(--x-bg);
+  color: var(--x-fg);
+}
+/* La tabla se desplaza sola en pantallas angostas. */
+.feriados__tabla {
+  overflow-x: auto;
+}

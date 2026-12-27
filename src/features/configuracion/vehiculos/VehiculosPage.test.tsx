@@ -191,6 +191,7 @@ describe('VehiculosPage', () => {
       plate: 'XYZ-9999',
       type: 'MOTO',
       capacityKg: 80,
+      picoPlacaExemption: null,
     })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -309,6 +310,108 @@ describe('VehiculosPage', () => {
       plate: 'PBA-1234',
       type: 'CAMION',
       capacityKg: 1500,
+      picoPlacaExemption: null,
     })
+  })
+
+  const EXENTO = {
+    ...veh('1', 'PBA-1234'),
+    picoPlacaExemption: { reason: 'Ambulancia', validUntil: '2026-12-25' },
+  }
+
+  function servidorExento(items: unknown[], escritura?: () => Response) {
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(init?.method && escritura ? escritura() : respuestaJson(pagina(items))),
+    )
+  }
+  const enviado = (metodo: string) =>
+    JSON.parse(String(fetchMock.mock.calls.find(([, i]) => i?.method === metodo)?.[1]?.body))
+
+  it('marca los exentos y distingue la exención vencida sin correr el día', async () => {
+    // Las 23:00 del 25 en Quito: el 25 sigue vigente aunque en UTC ya sea 26.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-26T04:00:00Z') })
+    servidorExento([
+      EXENTO,
+      {
+        ...veh('2', 'PCD-5678'),
+        picoPlacaExemption: { reason: 'Permiso', validUntil: '2026-12-24' },
+      },
+      { ...veh('3', 'PEF-1111'), picoPlacaExemption: { reason: 'Oficial', validUntil: null } },
+    ])
+    pantalla()
+
+    const vigente = (await screen.findByText('PBA-1234')).closest('tr')!
+    expect(within(vigente).getByText('Exento')).toBeInTheDocument()
+    expect(within(vigente).getByText('hasta el 25 de diciembre de 2026')).toBeInTheDocument()
+    const vencida = screen.getByText('PCD-5678').closest('tr')!
+    expect(within(vencida).getByText('Exención vencida')).toBeInTheDocument()
+    const sinFin = screen.getByText('PEF-1111').closest('tr')!
+    expect(within(sinFin).getByText('Exento')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('pone una exención al crear, con motivo obligatorio', async () => {
+    servidorExento(LISTA, () => respuestaJson(veh('9', 'XYZ-9999'), 201))
+    pantalla()
+    await screen.findByText('PBA-1234')
+    fireEvent.click(screen.getByRole('button', { name: 'Nuevo vehículo' }))
+    fireEvent.change(screen.getByLabelText(/Placa/), { target: { value: 'XYZ-9999' } })
+    await screen.findByRole('option', { name: 'Camión' })
+    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'MOTO' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Exento de pico y placa' }))
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: ' Emergencias ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByText('Vehículo XYZ-9999 creado')).toBeInTheDocument()
+    expect(enviado('POST').picoPlacaExemption).toEqual({
+      reason: 'Emergencias',
+      validUntil: null,
+    })
+  })
+
+  it('al editar conserva la exención', async () => {
+    servidorExento([EXENTO], () => respuestaJson(EXENTO))
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar PBA-1234' }))
+    expect(screen.getByLabelText(/Motivo/)).toHaveValue('Ambulancia')
+    expect(screen.getByLabelText('Vigente hasta')).toHaveValue('2026-12-25')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByText('Vehículo PBA-1234 actualizado')).toBeInTheDocument()
+    expect(enviado('PUT').picoPlacaExemption).toEqual(EXENTO.picoPlacaExemption)
+  })
+
+  it('al desmarcar la casilla envía null', async () => {
+    servidorExento([EXENTO], () => respuestaJson(veh('1', 'PBA-1234')))
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar PBA-1234' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Exento de pico y placa' }))
+    expect(screen.queryByLabelText(/Motivo/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByText('Vehículo PBA-1234 actualizado')).toBeInTheDocument()
+    expect(enviado('PUT')).toHaveProperty('picoPlacaExemption', null)
+  })
+
+  it('muestra los errores del servidor en los campos de la exención', async () => {
+    servidorExento([EXENTO], () =>
+      respuestaJson(
+        {
+          status: 422,
+          errors: [
+            { field: 'picoPlacaExemption.reason', message: 'Motivo rechazado' },
+            { field: 'picoPlacaExemption.validUntil', message: 'Fecha rechazada' },
+          ],
+        },
+        422,
+      ),
+    )
+    pantalla()
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar PBA-1234' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByText('Motivo rechazado')).toBeInTheDocument()
+    expect(screen.getByText('Fecha rechazada')).toBeInTheDocument()
   })
 })
