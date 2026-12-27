@@ -1,4 +1,31 @@
 /* Marco de Configuración: cabecera oscura, menú lateral con el perfil al pie y contenido. */
+
+/* Un tono por grupo, distinto de los de estado (ok, wa, er). Solo se usa en el icono, la línea
+   lateral y la etiqueta de grupo de las migas. */
+:root {
+  --tono-acceso: #5e4b9c;
+  --tono-flota: #1c6572;
+  --tono-zonas: #87406f;
+  --tono-operacion: #586322;
+}
+.a-dark {
+  --tono-acceso: #b6a8e8;
+  --tono-flota: #7fc3cd;
+  --tono-zonas: #dea3c7;
+  --tono-operacion: #b5c27a;
+}
+.cfg [data-tono='acceso'] {
+  --tono: var(--tono-acceso);
+}
+.cfg [data-tono='flota'] {
+  --tono: var(--tono-flota);
+}
+.cfg [data-tono='zonas'] {
+  --tono: var(--tono-zonas);
+}
+.cfg [data-tono='operacion'] {
+  --tono: var(--tono-operacion);
+}
 .cfg {
   height: 100vh;
   display: grid;
@@ -99,33 +126,52 @@
   padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border);
 }
+.cfg__bloque {
+  margin: 8px 8px 0;
+  border-left: 3px solid var(--tono);
+}
 .cfg__grupo {
-  margin-top: 16px;
-  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-2);
+  color: var(--text);
+}
+.cfg__grupo-icono {
+  color: var(--tono);
 }
 .cfg__item:focus-visible {
   outline-offset: -2px;
 }
 .cfg__item {
-  display: block;
-  padding: 10px 24px;
-  border-left: 3px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin-left: 4px;
+  padding: 6px 12px;
+  border-radius: var(--r-2);
   color: var(--text);
   text-decoration: none;
+}
+.cfg__item .i {
+  color: var(--text-2);
 }
 .cfg__item:hover {
   background: var(--surface-2);
 }
 .cfg__item[aria-current='page'] {
   background: var(--in-bg);
-  border-left-color: var(--in-solid);
   color: var(--brand-text);
-  font-weight: 500;
+  font-weight: 600;
+}
+.cfg__item[aria-current='page'] .i {
+  color: currentColor;
 }
 
 .cfg__contenido {
@@ -154,6 +200,12 @@
 .cfgpag__migas {
   font-size: 14px;
   color: var(--text-2);
+}
+.cfgpag__grupo {
+  padding-left: 6px;
+  border-left: 3px solid var(--tono, var(--border-input));
+  color: var(--tono, inherit);
+  font-weight: 600;
 }
 .cfgpag__subtitulo {
   margin-top: 4px;

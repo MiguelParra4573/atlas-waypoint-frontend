@@ -96,8 +96,15 @@ export function ConfigLayout() {
           </button>
           <nav className="cfg__lista" aria-label="Configuración">
             {grupos.map((g) => (
-              <div key={g.etiqueta} role="group" aria-label={g.etiqueta}>
+              <div
+                key={g.etiqueta}
+                className="cfg__bloque"
+                role="group"
+                aria-label={g.etiqueta}
+                data-tono={g.tono}
+              >
                 <p className="cfg__grupo" aria-hidden="true">
+                  <span className={`i i-20 ${g.icono} cfg__grupo-icono`} />
                   {g.etiqueta}
                 </p>
                 {g.secciones.map((s) => (
@@ -107,6 +114,7 @@ export function ConfigLayout() {
                     className="cfg__item"
                     onClick={() => setMenuAbierto(false)}
                   >
+                    <span className={`i ${s.icono}`} aria-hidden="true" />
                     {s.etiqueta}
                   </NavLink>
                 ))}
@@ -127,6 +135,7 @@ export function ConfigLayout() {
                 ? {
                     etiqueta: actual.etiqueta,
                     grupo: grupoActual.etiqueta,
+                    tono: grupoActual.tono,
                     permiso: actual.permiso,
                   }
                 : null

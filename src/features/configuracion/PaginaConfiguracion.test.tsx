@@ -6,7 +6,9 @@ import { SeccionContext } from './seccionActual'
 describe('PaginaConfiguracion', () => {
   it('pinta migas, título, subtítulo, acciones y contenido', () => {
     render(
-      <SeccionContext value={{ etiqueta: 'Vehículos', grupo: 'Flota', permiso: 'GESTIONAR_FLOTA' }}>
+      <SeccionContext
+        value={{ etiqueta: 'Vehículos', grupo: 'Flota', tono: 'flota', permiso: 'GESTIONAR_FLOTA' }}
+      >
         <PaginaConfiguracion
           subtitulo="128 vehículos"
           acciones={<button type="button">Nuevo</button>}
@@ -19,6 +21,7 @@ describe('PaginaConfiguracion', () => {
     expect(screen.getByRole('navigation', { name: 'Migas de pan' })).toHaveTextContent(
       'Configuración / Flota / Vehículos',
     )
+    expect(screen.getByText('Flota')).toHaveAttribute('data-tono', 'flota')
     expect(screen.getByRole('heading', { name: 'Vehículos' })).toBeInTheDocument()
     expect(screen.getByText('128 vehículos')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nuevo' })).toBeInTheDocument()
