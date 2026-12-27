@@ -189,6 +189,43 @@ describe('tarjeta con el puntero', () => {
     expect(tarjeta()).toBeNull()
   })
 
+  async function previaDeA() {
+    await pantalla()
+    await avanzar(0)
+    fireEvent.mouseOver(circulo(LAT_A))
+    await avanzar(RETARDO_APARECER_MS)
+    return within(tarjeta()!)
+  }
+
+  it('dice cuántas alertas abiertas hay y explica la peor, sin pedir nada más', async () => {
+    alertasDeLaTorre = [
+      { ...alertaDeVehiculo('p1'), vehicleId: A },
+      {
+        ...alertaDeVehiculo('p2', { type: 'SPEEDING', severity: 'HIGH', measuredValue: 90 }),
+        vehicleId: A,
+      },
+      { ...alertaDeVehiculo('p3'), vehicleId: B },
+    ]
+    const t = await previaDeA()
+
+    expect(t.getByText('2 alertas abiertas')).toBeInTheDocument()
+    expect(t.getByText('90 km/h')).toBeInTheDocument()
+    expect(t.getByText('Alta')).toBeInTheDocument()
+    expect(pedidas(ALERTAS)).toHaveLength(0)
+    expect(pedidas(/\/alerts\?/)).toHaveLength(1)
+  })
+
+  it('dice cuando no hay ninguna', async () => {
+    const t = await previaDeA()
+    expect(t.getByText('Sin alertas abiertas.')).toBeInTheDocument()
+  })
+
+  it('si la torre no las tiene todas, no afirma que no haya', async () => {
+    totalDeAlertas = 636
+    const t = await previaDeA()
+    expect(t.queryByText('Sin alertas abiertas.')).not.toBeInTheDocument()
+  })
+
   it('rozar un círculo no pide nada', async () => {
     await pantalla()
     fireEvent.mouseOver(circulo(LAT_A))

@@ -216,6 +216,7 @@ export function FlotaPage() {
             <TarjetaFlotante
               restringidosHoy={restringidosHoy}
               franjasHoy={picoHoy.data?.timeRanges ?? []}
+              torre={{ items: alertas.data?.items, parcial: soloRecientes !== null }}
             />
           </div>
         </div>

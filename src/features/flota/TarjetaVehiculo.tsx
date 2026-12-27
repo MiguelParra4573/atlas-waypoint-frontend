@@ -10,6 +10,7 @@ import {
 } from '../../shared/ui/etiquetas'
 import { Severidad } from '../../shared/ui/Severidad'
 import { Tacometro } from '../../shared/ui/Tacometro'
+import type { Alert } from '../alertas/alertasApi'
 import { explicarAlerta, tituloDeAlerta } from '../alertas/explicarAlerta'
 import { porGravedad } from '../alertas/porGravedad'
 import { ReconocerAlerta } from '../alertas/ReconocerAlerta'
@@ -40,6 +41,33 @@ function delDetalle(
 ): string {
   if (consulta.data) return leer(consulta.data)
   return consulta.isError ? 'No se pudo cargar' : 'Cargando…'
+}
+
+/** Lo que la torre ya tiene cargado; con `parcial` puede haber más de lo que se ve. */
+export interface AlertasDeLaTorre {
+  items: readonly Alert[] | undefined
+  parcial: boolean
+}
+
+/** En la vista previa: si hay un problema, cuántos y cuál es el peor. */
+function Problemas({ id, torre, ahora }: { id: string; torre: AlertasDeLaTorre; ahora: number }) {
+  if (!torre.items) return null
+  const delVehiculo = torre.items.filter((a) => a.vehicleId === id).sort(porGravedad)
+  const peor = delVehiculo[0]
+  if (!peor) return torre.parcial ? null : <p className="muted">Sin alertas abiertas.</p>
+  const cuantas = delVehiculo.length
+  return (
+    <div className={`tarjeta__foco is-${tonoSeveridad(peor.severity)}`}>
+      <p className="tarjeta__linea">
+        <strong>
+          {torre.parcial && 'Al menos '}
+          {cuantas === 1 ? '1 alerta abierta' : `${cuantas} alertas abiertas`}
+        </strong>
+        <Severidad valor={peor.severity} />
+      </p>
+      <p>{explicarAlerta(peor, ahora)}</p>
+    </div>
+  )
 }
 
 function AlertaDesplegada({
@@ -141,12 +169,14 @@ interface Props {
   seleccionada: AlertaElegida
   /** Horario de la restricción si hoy tiene pico y placa. */
   picoHoy: string | null
+  torre: AlertasDeLaTorre
   onCerrar: () => void
   ref?: Ref<HTMLElement>
 }
 
 /** Un vehículo de un vistazo, sin salir de la torre. */
-export function TarjetaVehiculo({ id, fijada, seleccionada, picoHoy, onCerrar, ref }: Props) {
+export function TarjetaVehiculo(props: Props) {
+  const { id, fijada, seleccionada, picoHoy, torre, onCerrar, ref } = props
   const navegar = useNavigate()
   const vehiculo = useFlotaStore((s) => s.vehiculos[id])
   const detalle = useVehicleDetail(id, { staleTime: 30_000 })
@@ -202,6 +232,7 @@ export function TarjetaVehiculo({ id, fijada, seleccionada, picoHoy, onCerrar, r
             <span className="muted">{detalle.data.typeName ?? detalle.data.type}</span>
           )}
         </p>
+        {!fijada && <Problemas id={id} torre={torre} ahora={ahora} />}
         {desplegada && (
           <AlertaDesplegada
             key={desplegada.id}
@@ -244,7 +275,7 @@ export function TarjetaVehiculo({ id, fijada, seleccionada, picoHoy, onCerrar, r
             ahora={ahora}
           />
         ) : (
-          <p className="muted">Pulsa el círculo para fijar la tarjeta y ver sus alertas.</p>
+          <p className="muted">Pulsa el círculo para fijar la tarjeta y ver más.</p>
         )}
       </div>
       <footer className="tarjeta__pie">
