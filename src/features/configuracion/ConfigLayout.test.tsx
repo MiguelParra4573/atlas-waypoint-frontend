@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../app/routes'
@@ -174,6 +174,94 @@ describe('Configuración', () => {
       )
     },
   )
+
+  describe('menú de secciones en pantalla estrecha', () => {
+    const boton = () => screen.getByRole('button', { name: /^Secciones/ })
+    const contenido = () => screen.getByRole('main')
+
+    async function abrirMenu() {
+      iniciarSesion(TODOS)
+      await abrir('/configuracion/vehiculos')
+      fireEvent.click(boton())
+    }
+
+    function esperarCerrado() {
+      expect(boton()).toHaveAttribute('aria-expanded', 'false')
+      expect(contenido()).not.toHaveAttribute('inert')
+      expect(boton()).toHaveFocus()
+    }
+
+    it('el botón muestra la sección actual y controla el menú', async () => {
+      iniciarSesion(TODOS)
+      await abrir('/configuracion/vehiculos')
+
+      expect(boton()).toHaveTextContent('Vehículos')
+      expect(boton()).toHaveAttribute('aria-expanded', 'false')
+      expect(boton()).toHaveAttribute(
+        'aria-controls',
+        screen.getByRole('navigation', { name: 'Configuración' }).id,
+      )
+    })
+
+    it('al abrir, el foco entra al menú y lo de detrás queda inerte', async () => {
+      await abrirMenu()
+
+      expect(boton()).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByRole('button', { name: 'Cerrar secciones' })).toHaveFocus()
+      expect(contenido()).toHaveAttribute('inert')
+      expect(document.querySelector('.cfg__cab')).toHaveAttribute('inert')
+      expect(boton().parentElement).toHaveAttribute('inert')
+    })
+
+    it.each([
+      [
+        'el botón de cierre',
+        () => fireEvent.click(screen.getByRole('button', { name: 'Cerrar secciones' })),
+      ],
+      ['Escape', () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })],
+      ['un toque fuera', () => fireEvent.click(document.querySelector('.cfg__velo')!)],
+    ])('se cierra con %s y el foco vuelve al botón', async (_via, cerrar) => {
+      await abrirMenu()
+
+      cerrar()
+
+      esperarCerrado()
+    })
+
+    it('elegir una sección navega, cierra el menú y actualiza el botón', async () => {
+      await abrirMenu()
+
+      fireEvent.click(screen.getByRole('link', { name: 'Conductores' }))
+
+      expect(
+        await screen.findByRole('heading', { name: 'Conductores', level: 1 }),
+      ).toBeInTheDocument()
+      expect(boton()).toHaveTextContent('Conductores')
+      esperarCerrado()
+    })
+
+    it('elegir la sección ya abierta también lo cierra', async () => {
+      await abrirMenu()
+
+      fireEvent.click(screen.getByRole('link', { name: 'Vehículos' }))
+
+      esperarCerrado()
+    })
+
+    it('se cierra al ensanchar la ventana por encima del corte', async () => {
+      let alCambiar: (e: { matches: boolean }) => void = () => {}
+      vi.stubGlobal('matchMedia', () => ({
+        addEventListener: (_: string, escucha: typeof alCambiar) => (alCambiar = escucha),
+        removeEventListener: () => {},
+      }))
+      await abrirMenu()
+
+      act(() => alCambiar({ matches: false }))
+
+      expect(boton()).toHaveAttribute('aria-expanded', 'false')
+      expect(contenido()).not.toHaveAttribute('inert')
+    })
+  })
 
   it('cerrar sesión vuelve al login', async () => {
     iniciarSesion(TODOS)

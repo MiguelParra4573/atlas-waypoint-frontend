@@ -174,3 +174,91 @@
   gap: 8px;
   justify-content: flex-end;
 }
+
+/* El botón «Secciones» y el de cierre solo existen en pantallas estrechas. */
+.cfg__barra,
+.cfg__cerrar {
+  display: none;
+}
+
+/* Pantallas estrechas (el mismo corte que la torre y que `ConfigLayout`): el menú lateral se oculta
+   y se abre como panel sobre el contenido, que ocupa todo el ancho. */
+@media (max-width: 900px) {
+  .cfg {
+    height: 100dvh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 56px auto minmax(0, 1fr);
+    grid-template-areas:
+      'cab'
+      'barra'
+      'contenido';
+  }
+  .cfg__volver {
+    height: 40px;
+  }
+  .cfg__barra {
+    grid-area: barra;
+    display: block;
+    min-width: 0;
+    padding: 8px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .cfg__secciones {
+    height: auto;
+    min-height: 40px;
+    max-width: 100%;
+  }
+  .cfg__secciones-actual {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-left: 8px;
+    border-left: 1px solid var(--border-input);
+    font-weight: 400;
+  }
+  .cfg__menu {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 17;
+    width: min(300px, 85vw);
+    overscroll-behavior: contain;
+    box-shadow: var(--sh-3);
+    visibility: hidden;
+    transform: translateX(-100%);
+  }
+  .cfg__menu--abierto {
+    visibility: visible;
+    transform: none;
+  }
+  .cfg__cerrar {
+    display: inline-grid;
+    width: 40px;
+    height: 40px;
+    margin: -16px 12px 4px auto;
+  }
+  .cfg__velo {
+    position: fixed;
+    inset: 0;
+    z-index: 16;
+    background: var(--overlay);
+    touch-action: none;
+  }
+  .cfg__contenido[inert] {
+    overflow: hidden;
+  }
+}
+
+/* `visibility` solo se retrasa al cerrar: al abrir, el panel debe poder recibir el foco ya. */
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .cfg__menu {
+    transition:
+      transform 0.16s ease-out,
+      visibility 0s 0.16s;
+  }
+  .cfg__menu--abierto {
+    transition: transform 0.16s ease-out;
+  }
+}
