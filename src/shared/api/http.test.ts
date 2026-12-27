@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiFetch, configureHttp, refreshAccessToken, type SessionHooks } from './http'
+import { MENSAJE_SIN_CONEXION } from './mensajeSeguro'
 import { ApiError } from './problem'
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -98,6 +99,22 @@ describe('apiFetch', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(hooks.onSessionExpired).toHaveBeenCalledOnce()
     expect(hooks.onTokenRefreshed).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['sin red', () => Promise.reject(new TypeError('Failed to fetch')), MENSAJE_SIN_CONEXION],
+    [
+      'con un 503',
+      () => Promise.resolve(json({ detail: 'en mantenimiento' }, 503)),
+      'mantenimiento',
+    ],
+  ])('si la renovación falla %s conserva la sesión', async (_caso, fallo, mensaje) => {
+    fetchMock.mockResolvedValueOnce(json({ detail: 'expirado' }, 401)).mockImplementationOnce(fallo)
+
+    await expect(apiFetch('/alerts')).rejects.toThrow(mensaje)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(hooks.onSessionExpired).not.toHaveBeenCalled()
   })
 
   it('no intenta refrescar en rutas públicas', async () => {

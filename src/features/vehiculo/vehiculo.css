@@ -107,3 +107,16 @@
   flex: 1;
   font: 600 18px/1.2 var(--f-head);
 }
+
+/* Pantallas estrechas: las cuatro cifras y las dos columnas no caben. */
+@media (max-width: 900px) {
+  .ficha__metricas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ficha__rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ficha__rango {
+    flex-wrap: wrap;
+  }
+}

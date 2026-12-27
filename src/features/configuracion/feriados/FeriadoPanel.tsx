@@ -6,12 +6,8 @@ import { etiquetaClaseFeriado } from '../../../shared/ui/etiquetas'
 import { Field, Input, Select } from '../../../shared/ui/Field'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { CLAVE_AVISO_PICO } from '../../flota/picoYPlacaApi'
-import {
-  LARGO_MAXIMO,
-  useErroresEnLinea,
-  validarFechaIso,
-  validarNombre,
-} from '../../../shared/validacion'
+import { LARGO_MAXIMO, useErroresEnLinea, validarNombre } from '../../../shared/validacion'
+import { validarFechaFeriado } from './analizarCarga'
 import {
   CLAVE_FERIADOS,
   crearFeriado,
@@ -21,15 +17,6 @@ import {
 } from './feriadosApi'
 
 const CLASES: ClaseFeriado[] = ['FERIADO', 'SUSPENSION']
-
-/** El backend admite años de 2000 a 2100. */
-function validarFecha(fecha: string): string | null {
-  const error = validarFechaIso(fecha)
-  if (error) return error
-  return fecha >= '2000-01-01' && fecha <= '2100-12-31'
-    ? null
-    : 'El año debe estar entre 2000 y 2100'
-}
 
 interface Props {
   /** `null` crea uno; con un feriado, lo edita. */
@@ -49,7 +36,7 @@ export function FeriadoPanel({ feriado, onCerrar, onGuardado }: Props) {
   }>({ campos: {}, general: null })
 
   const v = useErroresEnLinea(
-    { date: validarFecha(fecha), name: validarNombre(nombre) },
+    { date: validarFechaFeriado(fecha), name: validarNombre(nombre) },
     errores.campos,
   )
 

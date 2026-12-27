@@ -181,6 +181,17 @@
   border: 1px solid var(--border);
   box-shadow: var(--sh-3);
 }
+.modal--ancha {
+  width: min(100%, 880px);
+}
+/* Las zonas de clic de la ventana ancha miden al menos 40px. */
+.modal--ancha .a-icon-btn {
+  width: 40px;
+  height: 40px;
+}
+.modal--ancha .modal__pie .a-btn {
+  height: 40px;
+}
 .modal:focus {
   outline: none;
 }

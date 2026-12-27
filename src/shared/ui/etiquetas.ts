@@ -73,6 +73,7 @@ export function tonoEstadoVehiculo(estado: string): Tono {
 
 export const etiquetaAccionAuditoria = mapa({
   CREAR: 'Crear',
+  CARGA_MASIVA: 'Carga masiva',
   EDITAR: 'Editar',
   BAJA: 'Dar de baja',
   REACTIVAR: 'Reactivar',
