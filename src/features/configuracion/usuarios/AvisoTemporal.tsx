@@ -1,10 +1,8 @@
+import { useEffect, useRef } from 'react'
 import { fechaHora } from '../../../shared/tiempo'
 import { Boton } from '../../../shared/ui/Boton'
 import { useToast } from '../../../shared/ui/useToast'
 import type { Temporal } from './temporal'
-
-// Fuera del componente: con una referencia estable solo se desplaza al aparecer.
-const traerALaVista = (nodo: HTMLElement | null) => nodo?.scrollIntoView?.({ block: 'nearest' })
 
 /** La contraseña temporal recién generada: se muestra una sola vez. */
 export function AvisoTemporal({
@@ -15,6 +13,14 @@ export function AvisoTemporal({
   onCerrar: () => void
 }) {
   const { avisar } = useToast()
+  const caja = useRef<HTMLElement>(null)
+
+  // En un efecto y no al montar el nodo: corre después de que la ventana que se cierra devuelva
+  // el foco a su botón, que puede estar lejos, al pie de la tabla.
+  useEffect(() => {
+    caja.current?.focus({ preventScroll: true })
+    caja.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [])
 
   async function copiar() {
     try {
@@ -27,10 +33,11 @@ export function AvisoTemporal({
 
   return (
     <section
-      ref={traerALaVista}
+      ref={caja}
+      tabIndex={-1}
       className="acc__temporal"
       role="status"
-      aria-label="Contraseña temporal"
+      aria-label={`Contraseña temporal de ${temporal.email}`}
     >
       <strong>Contraseña temporal de {temporal.email}</strong>
       <div>

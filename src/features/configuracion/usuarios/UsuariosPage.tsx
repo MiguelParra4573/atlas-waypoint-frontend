@@ -26,7 +26,7 @@ import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { AvisoTemporal } from './AvisoTemporal'
 import { columnasUsuarios, type AccionDeFila } from './columnasUsuarios'
 import { SesionesModal } from './SesionesModal'
-import { temporalDe, type Temporal } from './temporal'
+import { conTemporal, type Temporal } from './temporal'
 import { UsuarioPanel } from './UsuarioPanel'
 import './usuarios.css'
 
@@ -93,8 +93,9 @@ export function UsuariosPage() {
   const [viendoSesiones, setViendoSesiones] = useState<Usuario | null>(null)
   const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null)
   const [procesando, setProcesando] = useState(false)
-  // La contraseña temporal vive solo en este estado: se pierde al cerrar el aviso o la pantalla.
-  const [temporal, setTemporal] = useState<Temporal | null>(null)
+  // Las contraseñas temporales viven solo en este estado: se pierden al cerrar su aviso o la
+  // pantalla.
+  const [temporales, setTemporales] = useState<Temporal[]>([])
 
   const lista = usuarios.data?.items ?? []
   const catalogo = roles.data?.items ?? []
@@ -109,13 +110,15 @@ export function UsuariosPage() {
     setProcesando(true)
     try {
       if (accion === 'restablecer') {
-        setTemporal(temporalDe(await restablecerContrasena(usuario.id)))
+        const r = await restablecerContrasena(usuario.id)
+        setTemporales((avisos) => conTemporal(avisos, r))
         avisar(`Contraseña de ${usuario.fullName} restablecida`)
       } else if (accion === 'desactivar') {
         await desactivarUsuario(usuario.id)
         avisar(`${usuario.fullName} desactivado`)
       } else {
-        setTemporal(temporalDe(await reactivarUsuario(usuario.id)))
+        const r = await reactivarUsuario(usuario.id)
+        setTemporales((avisos) => conTemporal(avisos, r))
         avisar(`${usuario.fullName} reactivado`)
       }
       // Sin esperar la lista: la confirmación no debe quedar retenida por ella.
@@ -146,7 +149,16 @@ export function UsuariosPage() {
         </Boton>
       }
     >
-      {temporal && <AvisoTemporal temporal={temporal} onCerrar={() => setTemporal(null)} />}
+      {temporales.map((t) => (
+        <AvisoTemporal
+          // Una clave nueva del mismo usuario es otro aviso: se monta de nuevo y toma el foco.
+          key={t.clave}
+          temporal={t}
+          onCerrar={() =>
+            setTemporales((avisos) => avisos.filter((a) => a.usuarioId !== t.usuarioId))
+          }
+        />
+      ))}
       <div className="acc__barra">
         <div className="acc__buscar a-search">
           <Input
@@ -208,7 +220,7 @@ export function UsuariosPage() {
           onCerrar={() => setEditando(undefined)}
           onCreado={(r) => {
             setEditando(undefined)
-            setTemporal(temporalDe(r))
+            setTemporales((avisos) => conTemporal(avisos, r))
             avisar(`Usuario ${r.user.email} creado`)
             void refrescar()
           }}

@@ -175,7 +175,7 @@ describe('UsuariosPage', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Crear usuario' }),
     )
 
-    const aviso = await screen.findByRole('status', { name: 'Contraseña temporal' })
+    const aviso = await screen.findByRole('status', { name: /^Contraseña temporal de/ })
     expect(within(aviso).getByText('Tmp-1234')).toBeInTheDocument()
     expect(within(aviso).getByText(/no se vuelve a mostrar/)).toBeInTheDocument()
     expect(llamadas.find((l) => l.method === 'POST')?.body).toEqual({
@@ -467,7 +467,7 @@ describe('UsuariosPage', () => {
     expect(enviados('POST')).toHaveLength(0)
     fireEvent.click(within(confirmacion).getByRole('button', { name: 'Restablecer' }))
 
-    const aviso = await screen.findByRole('status', { name: 'Contraseña temporal' })
+    const aviso = await screen.findByRole('status', { name: /^Contraseña temporal de/ })
     expect(within(aviso).getByText('Nueva-77')).toBeInTheDocument()
     expect(within(aviso).getByText(/Vence el 30\/12\/26/)).toBeInTheDocument()
     expect(cliente.getMutationCache().getAll()).toHaveLength(0)
@@ -481,6 +481,64 @@ describe('UsuariosPage', () => {
     ).not.toContain('Nueva-77')
     fireEvent.click(within(aviso).getByRole('button', { name: 'Cerrar aviso' }))
     expect(screen.queryByText('Nueva-77')).not.toBeInTheDocument()
+  })
+
+  it('guarda un aviso por usuario, con la última clave, y enfoca el recién generado', async () => {
+    let numero = 0
+    servidor((url, method) => {
+      const [, , id, accion] = url.split('/')
+      if (method !== 'POST' || accion !== 'reset-password') return undefined
+      return respuestaJson({
+        user: id === 'u2' ? LUIS : { ...LUIS, id, email: 'eva@atlas.demo' },
+        temporaryPassword: `Clave-${++numero}`,
+      })
+    })
+    const eva = { ...LUIS, id: 'u4', email: 'eva@atlas.demo', fullName: 'Eva Sol' }
+    const normal = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((entrada, init) =>
+      String(entrada).includes('/users?')
+        ? Promise.resolve(respuestaJson({ items: [LUIS, eva], total: 2 }))
+        : normal(entrada, init),
+    )
+    await conLista()
+    const restablecer = async (correo: string, clave: string) => {
+      screen.getByRole('button', { name: `Más acciones de ${correo}` }).focus()
+      elegirEnMas(correo, 'Restablecer contraseña')
+      fireEvent.click(screen.getByRole('button', { name: 'Restablecer' }))
+      await screen.findByText(clave)
+    }
+    const aviso = (correo: string) =>
+      screen.getByRole('status', { name: `Contraseña temporal de ${correo}` })
+
+    await restablecer('luis@atlas.demo', 'Clave-1')
+    expect(aviso('luis@atlas.demo')).toHaveFocus()
+    await restablecer('eva@atlas.demo', 'Clave-2')
+    expect(aviso('eva@atlas.demo')).toHaveFocus()
+    expect(screen.getByText('Clave-1')).toBeInTheDocument()
+    await restablecer('luis@atlas.demo', 'Clave-3')
+    expect(aviso('luis@atlas.demo')).toHaveFocus()
+    expect(screen.queryByText('Clave-1')).not.toBeInTheDocument()
+
+    fireEvent.click(within(aviso('luis@atlas.demo')).getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.queryByText('Clave-3')).not.toBeInTheDocument()
+    expect(screen.getByText('Clave-2')).toBeInTheDocument()
+  })
+
+  it('tras crear, el foco termina en el aviso', async () => {
+    servidor((url, method) =>
+      url === '/users' && method === 'POST'
+        ? respuestaJson({ user: LUIS, temporaryPassword: 'Tmp-5' }, 201)
+        : undefined,
+    )
+    await conLista()
+    const crear = screen.getByRole('button', { name: 'Crear usuario' })
+    crear.focus()
+    fireEvent.click(crear)
+    escribir(/Nombre completo/, 'Nuevo Uno')
+    escribir(/Correo/, 'nuevo@atlas.demo')
+    fireEvent.click(ventana().getByRole('button', { name: 'Crear usuario' }))
+
+    expect(await screen.findByRole('status', { name: /^Contraseña temporal de/ })).toHaveFocus()
   })
 
   it('no ofrece restablecer a un usuario inactivo', async () => {
