@@ -100,6 +100,22 @@ describe('apiFetch', () => {
     expect(hooks.onTokenRefreshed).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['sin red', () => Promise.reject(new TypeError('Failed to fetch')), 'Failed to fetch'],
+    [
+      'con un 503',
+      () => Promise.resolve(json({ detail: 'en mantenimiento' }, 503)),
+      'mantenimiento',
+    ],
+  ])('si la renovación falla %s conserva la sesión', async (_caso, fallo, mensaje) => {
+    fetchMock.mockResolvedValueOnce(json({ detail: 'expirado' }, 401)).mockImplementationOnce(fallo)
+
+    await expect(apiFetch('/alerts')).rejects.toThrow(mensaje)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(hooks.onSessionExpired).not.toHaveBeenCalled()
+  })
+
   it('no intenta refrescar en rutas públicas', async () => {
     fetchMock.mockResolvedValueOnce(json({ detail: 'Credenciales inválidas' }, 401))
 

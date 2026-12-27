@@ -1,9 +1,15 @@
 import {
-  apiFetch,
+  apiFetchConTurno,
   configureHttp,
   refreshAccessToken,
   type AccessTokenResponse,
 } from '../../shared/api/http'
+import {
+  anunciarCierre,
+  anunciarInicio,
+  escucharOtrasPestanas,
+  SesionCerrada,
+} from '../../shared/api/entrePestanas'
 import { esApiError } from '../../shared/api/problem'
 import { useSessionStore } from './sessionStore'
 
@@ -16,13 +22,31 @@ configureHttp({
   onPasswordChangeRequired: () => useSessionStore.getState().exigirCambioDeClave(),
 })
 
+/** La otra pestaña cambió la cookie: esta pasa a la cuenta que diga el backend. */
+function seguirSesionDeOtraPestana(): void {
+  if (useSessionStore.getState().status === 'anonymous') return
+  void refreshAccessToken().then(
+    (respuesta) =>
+      useSessionStore
+        .getState()
+        .setAccessToken(respuesta.accessToken, respuesta.mustChangePassword),
+    // Sin poder confirmar de quién es la sesión, no se deja a la vista lo que había.
+    (error: unknown) => {
+      if (!(error instanceof SesionCerrada)) useSessionStore.getState().clear()
+    },
+  )
+}
+
+escucharOtrasPestanas(() => useSessionStore.getState().clear(), seguirSesionDeOtraPestana)
+
 export async function login(email: string, password: string): Promise<void> {
-  const respuesta = await apiFetch<AccessTokenResponse>('/auth/login', {
+  const respuesta = await apiFetchConTurno<AccessTokenResponse>('/auth/login', {
     method: 'POST',
     json: { email, password },
     auth: false,
   })
   useSessionStore.getState().setAccessToken(respuesta.accessToken, respuesta.mustChangePassword)
+  anunciarInicio()
 }
 
 /**
@@ -30,18 +54,28 @@ export async function login(email: string, password: string): Promise<void> {
  * hay que volver a iniciar sesión con la nueva.
  */
 export async function cambiarContrasena(currentPassword: string, newPassword: string) {
-  await apiFetch<void>('/auth/password', { method: 'POST', json: { currentPassword, newPassword } })
+  await apiFetchConTurno<void>('/auth/password', {
+    method: 'POST',
+    json: { currentPassword, newPassword },
+  })
+  anunciarCierre()
   useSessionStore.getState().clear()
 }
 
-/** Cierra la sesión en el backend (borra la cookie) y siempre la limpia en local. */
+/**
+ * Cierra la sesión en el backend (borra la cookie) y siempre la limpia en local y en las demás
+ * pestañas. Se les avisa antes, para que no renueven mientras tanto, y después, por las que se
+ * hayan abierto entretanto.
+ */
 export async function logout(): Promise<void> {
+  anunciarCierre()
   try {
-    await apiFetch<void>('/auth/logout', { method: 'POST' })
+    await apiFetchConTurno<void>('/auth/logout', { method: 'POST' })
   } catch {
     // Sin red o con la sesión ya vencida igual se cierra en local.
   } finally {
     useSessionStore.getState().clear()
+    anunciarCierre()
   }
 }
 
