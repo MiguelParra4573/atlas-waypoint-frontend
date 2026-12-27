@@ -1,6 +1,6 @@
 import 'leaflet/dist/leaflet.css'
-import { divIcon, type LatLngBoundsExpression } from 'leaflet'
-import { useEffect, useMemo } from 'react'
+import { divIcon } from 'leaflet'
+import { useEffect } from 'react'
 import {
   MapContainer,
   Marker,
@@ -13,6 +13,8 @@ import {
 } from 'react-leaflet'
 import { CapaBase } from '../../../shared/mapa/CapaBase'
 import { QUITO } from '../../../shared/geo'
+import { SenalDeLugar } from '../lugares/SenalDeLugar'
+import type { LugarElegido } from '../lugares/useLugarElegido'
 import type { Vertice } from './editorPoligono'
 import type { Geocerca } from './geocercasApi'
 
@@ -25,6 +27,8 @@ interface Props {
   dibujando: boolean
   vertices: Vertice[]
   cerrado: boolean
+  /** El lugar buscado: el mapa se acerca y lo señala, sin añadir vértices. */
+  buscado?: LugarElegido | null
   onSeleccionar: (id: string) => void
   onClicMapa: (vertice: Vertice) => void
   onMoverVertice: (indice: number, vertice: Vertice) => void
@@ -48,12 +52,17 @@ function EscuchaClics({ activo, onClic }: { activo: boolean; onClic: (v: Vertice
   return null
 }
 
-/** Encuadra la geocerca seleccionada al elegirla; no se mueve mientras se editan vértices. */
-function Encuadre({ puntos }: { puntos: LatLngBoundsExpression | null }) {
+/**
+ * Lleva el mapa a lo guardado al elegir una geocerca o al empezar a editarla. Va por el contenido y
+ * no por el objeto: un refresco de la lista no debe devolver el mapa mientras alguien lo mueve.
+ */
+function Encuadre({ objetivo }: { objetivo: string | null }) {
   const mapa = useMap()
   useEffect(() => {
-    if (puntos) mapa.fitBounds(puntos, { padding: [40, 40], maxZoom: 16 })
-  }, [mapa, puntos])
+    if (!objetivo) return
+    const [, puntos] = JSON.parse(objetivo) as [string, [number, number][]]
+    mapa.fitBounds(puntos, { padding: [40, 40], maxZoom: 16 })
+  }, [mapa, objetivo])
   return null
 }
 
@@ -64,17 +73,17 @@ export function GeocercasMapa({
   dibujando,
   vertices,
   cerrado,
+  buscado,
   onSeleccionar,
   onClicMapa,
   onMoverVertice,
   onEliminarVertice,
 }: Props) {
-  const seleccionada = geocercas.find((g) => g.id === seleccionadaId)
-  // Estable entre renders: el encuadre solo se repite al cambiar de selección.
-  const encuadre = useMemo(
-    () => (seleccionada && !dibujando ? aPuntos(seleccionada.polygon) : null),
-    [seleccionada, dibujando],
-  )
+  const idEncuadrada = dibujando ? editadaId : seleccionadaId
+  const encuadrada = geocercas.find((g) => g.id === idEncuadrada)
+  const objetivo = encuadrada
+    ? JSON.stringify([`${dibujando}:${encuadrada.id}`, aPuntos(encuadrada.polygon)])
+    : null
   return (
     <MapContainer
       center={QUITO}
@@ -85,7 +94,8 @@ export function GeocercasMapa({
       <CapaBase />
       <ZoomControl position="bottomright" />
       <EscuchaClics activo={dibujando} onClic={onClicMapa} />
-      <Encuadre puntos={encuadre} />
+      <Encuadre objetivo={objetivo} />
+      {buscado && <SenalDeLugar elegido={buscado} />}
       {geocercas
         .filter((g) => g.id !== editadaId)
         .map((g) => (

@@ -6,6 +6,8 @@ import { useToast } from '../../../shared/ui/useToast'
 import { useTienePermiso } from '../../auth/sessionStore'
 import { Paginador } from '../../../shared/ui/Paginador'
 import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
+import { BuscadorDeLugares } from '../lugares/BuscadorDeLugares'
+import { useLugarElegido } from '../lugares/useLugarElegido'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { AsignarVehiculos } from './AsignarVehiculos'
 import {
@@ -67,6 +69,7 @@ export function GeocercasPage() {
   const [panelAbierto, setPanelAbierto] = useState(false)
   const [aDesactivar, setADesactivar] = useState<Geocerca | null>(null)
   const [errorPoligono, setErrorPoligono] = useState<string | null>(null)
+  const [buscado, setBuscado] = useLugarElegido()
 
   const lista = geocercas.data ?? []
   const pag = usePaginaEnPantalla(geocercas.data, '')
@@ -147,6 +150,9 @@ export function GeocercasPage() {
       {geocercas.isError && <p role="alert">No se pudieron cargar las geocercas.</p>}
       <div className="geo">
         <div className="geo__mapa">
+          <div className="geo__buscador">
+            <BuscadorDeLugares elegido={buscado} alElegir={setBuscado} />
+          </div>
           {dibujando && (
             <div className="geo__barra" role="toolbar" aria-label="Editor de polígono">
               <p className="geo__ayuda">
@@ -193,6 +199,7 @@ export function GeocercasPage() {
               dibujando={dibujando}
               vertices={editor.vertices}
               cerrado={editor.cerrado}
+              buscado={buscado}
               onSeleccionar={elegirEnMapa}
               onClicMapa={alAgregar}
               onMoverVertice={(indice, vertice) => dispatch({ tipo: 'mover', indice, vertice })}

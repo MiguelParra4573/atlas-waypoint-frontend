@@ -12,6 +12,12 @@
   border: 1px solid var(--border);
   background: var(--surface);
 }
+.geo__buscador {
+  padding: 12px;
+}
+.geo__buscador:empty {
+  display: none;
+}
 .geo__lienzo {
   height: 560px;
   /* Leaflet usa capas de hasta 1000: sin aislarlas, el mapa taparía las ventanas. */
