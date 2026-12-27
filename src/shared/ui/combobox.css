@@ -5,14 +5,11 @@
 }
 .a-field .combobox .a-input {
   max-width: 100%;
-  padding-right: 36px;
-  text-overflow: ellipsis;
 }
 .combobox .a-input {
   padding-right: 36px;
   text-overflow: ellipsis;
 }
-.a-field .combobox--limpiable .a-input,
 .combobox--limpiable .a-input {
   padding-right: 68px;
 }
@@ -150,11 +147,9 @@
   .combobox__boton {
     width: 40px;
   }
-  .a-field .combobox .a-input,
   .combobox .a-input {
     padding-right: 44px;
   }
-  .a-field .combobox--limpiable .a-input,
   .combobox--limpiable .a-input {
     padding-right: 84px;
   }

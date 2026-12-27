@@ -253,6 +253,22 @@ describe('Combobox · teclado', () => {
     expect(campo()).toHaveFocus()
   })
 
+  it.each(['Enter', 'Escape'])(
+    'al cerrar con %s el texto queda seleccionado, para que escribir lo reemplace',
+    (cierre) => {
+      montar({ inicial: '2' })
+      enfocar(campo())
+      tecla('ArrowDown')
+      campo().setSelectionRange(3, 3)
+
+      tecla(cierre)
+
+      expect(abierta()).toBe(false)
+      expect(campo().selectionStart).toBe(0)
+      expect(campo().selectionEnd).toBe('PBA-0002'.length)
+    },
+  )
+
   it('cerrada, Enter y Escape siguen su camino', () => {
     montar()
 
@@ -374,6 +390,19 @@ describe('Combobox · ratón y salida', () => {
     fireEvent.click(campo())
     expect(screen.queryByRole('option', { selected: true })).not.toBeInTheDocument()
     expect(activa()).toBeNull()
+  })
+
+  it('si se deshabilita estando abierta, se cierra y no reaparece', () => {
+    const alCambiar = vi.fn()
+    const { rerender } = render(<Campo alCambiar={alCambiar} />)
+    escribir('gy')
+
+    rerender(<Campo alCambiar={alCambiar} deshabilitado />)
+    expect(abierta()).toBe(false)
+    rerender(<Campo alCambiar={alCambiar} />)
+
+    expect(abierta()).toBe(false)
+    expect(campo()).toHaveValue('')
   })
 
   it('deshabilitado no se abre', () => {

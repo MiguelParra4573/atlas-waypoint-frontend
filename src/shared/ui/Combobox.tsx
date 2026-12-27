@@ -143,8 +143,14 @@ export function Combobox<O extends Opcion<string | number>>(props: ComboboxProps
   const lista = useRef<HTMLDivElement>(null)
   const recienAbierta = useRef(true)
 
-  const abierto = apertura !== null && !deshabilitado
-  const escrito = deshabilitado ? null : texto
+  // Si se deshabilita estando abierta, se cierra: no debe reaparecer al habilitarse.
+  if (deshabilitado && apertura) {
+    setApertura(null)
+    setTexto(null)
+    setActivo(null)
+  }
+  const abierto = apertura !== null
+  const escrito = texto
   const elegida = props.buscar
     ? props.valor
     : (props.opciones.find((o) => o.valor === props.valor) ?? null)
@@ -287,6 +293,16 @@ export function Combobox<O extends Opcion<string | number>>(props: ComboboxProps
     onBlur?.()
   }
 
+  const etiqueta = elegida?.etiqueta ?? ''
+  // Al cerrarse con el foco puesto, lo elegido queda seleccionado: lo que se escriba lo reemplaza
+  // en lugar de añadirse detrás.
+  useLayoutEffect(() => {
+    const control = campo.current
+    if (!abierto && control === document.activeElement && control?.value === etiqueta) {
+      control.select()
+    }
+  }, [abierto, etiqueta])
+
   // Un clic fuera cierra, aunque el foco no se mueva (el velo de una ventana lo retiene).
   useEffect(() => {
     if (!abierto) return
@@ -363,10 +379,12 @@ export function Combobox<O extends Opcion<string | number>>(props: ComboboxProps
         aria-autocomplete="list"
         aria-expanded={abierto}
         aria-controls={abierto ? idLista : undefined}
-        aria-activedescendant={abierto && posActiva >= 0 ? `${idLista}-${posActiva}` : undefined}
+        aria-activedescendant={
+          abierto && !conError && posActiva >= 0 ? `${idLista}-${posActiva}` : undefined
+        }
         disabled={deshabilitado}
         placeholder={cargando && !props.buscar ? 'Cargando…' : placeholder}
-        value={escrito ?? elegida?.etiqueta ?? ''}
+        value={escrito ?? etiqueta}
         onChange={(e) => {
           if (!abierto) abrir()
           setTexto(e.target.value)
@@ -375,9 +393,8 @@ export function Combobox<O extends Opcion<string | number>>(props: ComboboxProps
         // Con lo elegido seleccionado, escribir lo reemplaza.
         onFocus={(e) => e.target.select()}
         onClick={(e) => {
-          if (abierto) return
-          abrir()
-          e.currentTarget.select()
+          if (!abierto) abrir()
+          if (escrito === null) e.currentTarget.select()
         }}
         onKeyDown={alTeclear}
       />
@@ -388,6 +405,8 @@ export function Combobox<O extends Opcion<string | number>>(props: ComboboxProps
             className="combobox__boton"
             aria-label="Limpiar selección"
             title="Limpiar selección"
+            // Safari no enfoca los botones: sin esto, el foco «saldría» del control un instante.
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               // Antes del cambio: el botón desaparece y se llevaría el foco.
               campo.current?.focus()
