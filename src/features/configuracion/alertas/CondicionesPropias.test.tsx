@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { useSessionStore } from '../../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
 import { SeccionContext } from '../seccionActual'
+import { enlaceNuevaReglaDeZona, RUTA_REGLAS } from './reglaPedida'
 import { ReglasAlertaPage } from './ReglasAlertaPage'
 import { elegirAccion, fila, PICO_INICIAL } from './testing'
 
@@ -54,13 +55,18 @@ function servidor(reglas: unknown[], zonas: unknown[] = ZONAS, escritura?: () =>
   })
 }
 
-function pantalla(permisos = ['GESTIONAR_ALERTAS', 'VER_OPERACION']) {
+function Direccion() {
+  return <p data-testid="direccion">{useLocation().search}</p>
+}
+
+function pantalla(permisos = ['GESTIONAR_ALERTAS', 'VER_OPERACION'], ruta = '/') {
   useSessionStore.getState().setAccessToken(jwtDePrueba(permisos))
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[ruta]}>
+        <Direccion />
         <ToastProvider>
           <SeccionContext
             value={{
@@ -112,6 +118,22 @@ describe('Condiciones de zona y fuera de horario', () => {
     useSessionStore.getState().clear()
     fetchMock.mockReset()
     vi.unstubAllGlobals()
+  })
+
+  it('desde una geocerca abre «Nueva regla» con la zona puesta, una sola vez', async () => {
+    servidor([])
+    pantalla(undefined, enlaceNuevaReglaDeZona('puerto', 'Puerto').replace(RUTA_REGLAS, '/'))
+
+    expect(await screen.findByRole('dialog', { name: 'Nueva regla' })).toBeInTheDocument()
+    expect(ventana().getByLabelText(/Nombre/)).toHaveValue('Entrada a Puerto')
+    expect(ventana().getByLabelText(/Condición/)).toHaveValue('ZONE_ENTRY')
+    await waitFor(() => expect(campoZona()).toHaveValue('Puerto'))
+    expect(screen.getByTestId('direccion')).toHaveTextContent(/^$/)
+
+    pulsar('Cancelar')
+    fireEvent.click(screen.getByRole('button', { name: 'Nueva regla' }))
+    expect(ventana().getByLabelText(/Nombre/)).toHaveValue('')
+    expect(ventana().getByLabelText(/Condición/)).toHaveValue('SPEEDING')
   })
 
   it('crea una entrada a zona sin horario, solo con zonas activas', async () => {

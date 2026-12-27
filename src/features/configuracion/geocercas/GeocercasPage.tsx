@@ -31,6 +31,7 @@ import {
 } from './geocercasApi'
 import { GeocercasMapa } from './GeocercasMapa'
 import './geocercas.css'
+import { OfertaDeRegla } from './OfertaDeRegla'
 import { Boton } from '../../../shared/ui/Boton'
 
 /** Qué hace el mapa: solo mirar, dibujar una geocerca nueva o editar los vértices de una. */
@@ -77,6 +78,7 @@ export function GeocercasPage() {
   const { avisar } = useToast()
   const queryClient = useQueryClient()
   const puedeAsignar = useTienePermiso('GESTIONAR_FLOTA')
+  const puedeAlertar = useTienePermiso('GESTIONAR_ALERTAS')
   const geocercas = useQuery({
     queryKey: ['geocercas'],
     queryFn: ({ signal }) => listarGeocercas({ signal }),
@@ -89,6 +91,7 @@ export function GeocercasPage() {
   const [aDesactivar, setADesactivar] = useState<Geocerca | null>(null)
   const [errorPoligono, setErrorPoligono] = useState<string | null>(null)
   const [buscado, setBuscado] = useLugarElegido()
+  const [conOferta, setConOferta] = useState<Geocerca | null>(null)
 
   const lista = geocercas.data ?? []
   const vista = useFiltros(FILTROS_GEOCERCAS)
@@ -168,6 +171,8 @@ export function GeocercasPage() {
     // Que no desaparezca recién guardada porque un filtro puesto no la admite.
     if (filtrarGeocercas([g], vista.valores).length === 0) vista.limpiar()
     setSeleccionadaId(g.id)
+    // Al crearla o al cambiar para qué sirve.
+    if (puedeAlertar && g.purpose !== editada?.purpose) setConOferta(g)
     terminar()
   }
 
@@ -335,6 +340,7 @@ export function GeocercasPage() {
           onGuardada={alGuardar}
         />
       )}
+      <OfertaDeRegla geocerca={conOferta} onCerrar={() => setConOferta(null)} />
       <ConfirmDialog
         abierto={aDesactivar !== null}
         titulo="Desactivar geocerca"

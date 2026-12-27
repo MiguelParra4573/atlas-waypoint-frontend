@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
@@ -112,6 +112,11 @@ function cuerpo(metodo: string, trozo: string): unknown {
   return JSON.parse(String(init?.body))
 }
 
+function Direccion() {
+  const { pathname, search } = useLocation()
+  return <p data-testid="direccion">{pathname + search}</p>
+}
+
 function abrir(permisos = ['GESTIONAR_GEOCERCAS', 'GESTIONAR_FLOTA'], ruta = '/') {
   useSessionStore.getState().setAccessToken(jwtDePrueba(permisos, 'ADMIN'))
   render(
@@ -124,6 +129,7 @@ function abrir(permisos = ['GESTIONAR_GEOCERCAS', 'GESTIONAR_FLOTA'], ruta = '/'
         >
           <MemoryRouter initialEntries={[ruta]}>
             <GeocercasPage />
+            <Direccion />
           </MemoryRouter>
         </SeccionContext>
       </ToastProvider>
@@ -201,6 +207,63 @@ describe('GeocercasPage', () => {
     expect(
       await screen.findByText('Ninguna geocerca coincide con los filtros.'),
     ).toBeInTheDocument()
+  })
+
+  async function crearDeProposito(
+    proposito: string | RegExp,
+    respuesta: object,
+    permisos: string[],
+  ) {
+    simular(
+      (url, init) =>
+        url.endsWith('/geofences') && init?.method === 'POST'
+          ? respuestaJson({ ...ORIENTE, id: 'g3', name: 'La Marín', ...respuesta }, 201)
+          : undefined,
+      listado,
+    )
+    abrir(permisos)
+    await screen.findByRole('row', { name: /Zona Oriente/ })
+    dibujarTriangulo()
+    clic('Guardar geocerca')
+    fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: 'La Marín' } })
+    fireEvent.click(screen.getByRole('radio', { name: proposito }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('Geocerca creada.')).toBeInTheDocument()
+  }
+
+  it('tras guardar una zona de riesgo ofrece crear la regla de entrada', async () => {
+    await crearDeProposito(/^Riesgo/, { purpose: 'RISK' }, [
+      'GESTIONAR_GEOCERCAS',
+      'GESTIONAR_ALERTAS',
+    ])
+
+    const oferta = screen.getByRole('alertdialog', { name: '¿Avisar cuando entren?' })
+    fireEvent.click(within(oferta).getByRole('button', { name: 'Crear regla' }))
+
+    expect(screen.getByTestId('direccion')).toHaveTextContent(
+      '/configuracion/reglas-de-alerta?nueva=ZONE_ENTRY&zona=g3&nombre=Entrada+a+La+Mar%C3%ADn',
+    )
+  })
+
+  it('en reparto no promete crear nada: lleva a la regla de fábrica', async () => {
+    await crearDeProposito(/^Reparto/, { purpose: 'DELIVERY' }, [
+      'GESTIONAR_GEOCERCAS',
+      'GESTIONAR_ALERTAS',
+    ])
+
+    const oferta = screen.getByRole('alertdialog', { name: 'Avisos de salida de zona' })
+    expect(oferta).toHaveTextContent('No hay que crear nada')
+    fireEvent.click(within(oferta).getByRole('button', { name: 'Ver la regla' }))
+
+    expect(screen.getByTestId('direccion')).toHaveTextContent(
+      '/configuracion/reglas-de-alerta?tipo=GEOFENCE_EXIT&origen=fabrica',
+    )
+  })
+
+  it('sin GESTIONAR_ALERTAS no ofrece ninguna regla', async () => {
+    await crearDeProposito(/^Riesgo/, { purpose: 'RISK' }, ['GESTIONAR_GEOCERCAS'])
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('lista las geocercas con límite y estado y las pinta en el mapa', async () => {

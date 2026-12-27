@@ -3,6 +3,8 @@ import type { Opcion } from '../../../shared/ui/Combobox'
 import { useTienePermiso } from '../../auth/sessionStore'
 import { listarGeocercas, type Geocerca } from '../geocercas/geocercasApi'
 
+export const CLAVE_ZONAS = ['geocercas', 'todas'] as const
+
 /**
  * Geocercas para elegir la zona del pico y placa. `GET /geofences` pide VER_OPERACION, que quien
  * gestiona alertas puede no tener: sin él no se consulta. La clave cuelga de la de la pantalla de
@@ -11,7 +13,7 @@ import { listarGeocercas, type Geocerca } from '../geocercas/geocercasApi'
 export function useZonas() {
   const permitido = useTienePermiso('VER_OPERACION')
   const consulta = useQuery({
-    queryKey: ['geocercas', 'todas'],
+    queryKey: CLAVE_ZONAS,
     queryFn: ({ signal }) => listarGeocercas({ signal }),
     enabled: permitido,
   })
