@@ -9,6 +9,8 @@ interface Props {
   disponibles: number
   alertasSinReconocer: number | null
   alertasAbiertas: number | null
+  /** La cuenta sale solo de las alertas más recientes, porque hay más de las que se piden. */
+  alertasParciales?: boolean
 }
 
 function Kpi({ titulo, valor, nota }: { titulo: string; valor: string; nota: string }) {
@@ -23,6 +25,11 @@ function Kpi({ titulo, valor, nota }: { titulo: string; valor: string; nota: str
 }
 
 const SIN_DATOS = 'Sin datos'
+
+function notaDeAlertas(abiertas: number | null, parcial: boolean): string {
+  if (abiertas === null) return ''
+  return parcial ? `entre las más recientes de ${abiertas} abiertas` : `de ${abiertas} abiertas`
+}
 
 function porcentaje(valor: number): string {
   return `${valor.toFixed(1)} %`
@@ -100,6 +107,7 @@ export function KpisTorre({
   disponibles,
   alertasSinReconocer,
   alertasAbiertas,
+  alertasParciales = false,
 }: Props) {
   const puedeVerKpis = useTienePermiso('VER_OPERACION')
   return (
@@ -111,7 +119,7 @@ export function KpisTorre({
         <Kpi
           titulo="Alertas sin reconocer"
           valor={alertasSinReconocer === null ? '—' : String(alertasSinReconocer)}
-          nota={alertasAbiertas === null ? '' : `de ${alertasAbiertas} abiertas`}
+          nota={notaDeAlertas(alertasAbiertas, alertasParciales)}
         />
       </div>
       {puedeVerKpis && <FranjaKpis />}

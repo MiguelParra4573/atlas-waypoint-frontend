@@ -39,8 +39,11 @@ export interface AlertPage {
   total: number
 }
 
-/** La torre solo ve las primeras: el panel lateral no pagina. */
-export const TAMANO_TORRE = 20
+/**
+ * La torre pide de una vez lo máximo que el backend entrega: `GET /alerts` no filtra, y entre las
+ * primeras 20 pueden no estar las que importan.
+ */
+export const TAMANO_TORRE = 200
 
 export function listarAlertas(page: number, size: number): Promise<AlertPage> {
   return apiFetch<AlertPage>(`/alerts?page=${page}&size=${size}`)

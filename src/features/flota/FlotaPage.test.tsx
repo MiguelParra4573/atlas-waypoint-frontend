@@ -33,6 +33,10 @@ function pantalla() {
   )
 }
 
+/** Las filas de Flota: el panel de alertas tiene botones que empiezan por la misma placa. */
+const lista = () => within(screen.getByRole('complementary'))
+const cargada = () => screen.findByRole('complementary')
+
 describe('FlotaPage', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
@@ -94,20 +98,22 @@ describe('FlotaPage', () => {
 
   it('muestra los vehículos del snapshot y filtra por placa', async () => {
     pantalla()
-    expect(await screen.findByRole('button', { name: /^ABC123/ })).toBeInTheDocument()
+    expect(
+      await within(await cargada()).findByRole('button', { name: /^ABC123/ }),
+    ).toBeInTheDocument()
     expect(screen.getByTestId('mapa')).toHaveTextContent('2 marcadores')
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/vehicles'))).toBe(false)
     fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'zzz' } })
-    expect(screen.queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
+    expect(lista().queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
     expect(screen.getByTestId('mapa')).toHaveTextContent('1 marcadores')
   })
 
   it('filtra por estado', async () => {
     pantalla()
-    await screen.findByRole('button', { name: /^ABC123/ })
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
     fireEvent.click(screen.getByRole('button', { name: 'Disponible 1' }))
-    expect(screen.queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
+    expect(lista().queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
+    expect(lista().getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
   })
 
   it('el botón Ver detalle de la fila navega a la ficha', async () => {
@@ -118,7 +124,7 @@ describe('FlotaPage', () => {
 
   it('muestra chips con conteos, cifras calculadas y la leyenda del mapa', async () => {
     pantalla()
-    await screen.findByRole('button', { name: /^ABC123/ })
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
     expect(screen.getByRole('button', { name: 'Todos 2' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Activo 1' })).toBeInTheDocument()
     expect(screen.getByText('Quito')).toBeInTheDocument()
@@ -152,9 +158,9 @@ describe('FlotaPage', () => {
         : atender(url, init),
     )
     pantalla()
-    await screen.findByRole('button', { name: /^ABC123/ })
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
 
-    expect(screen.queryByRole('button', { name: /BAJ001/ })).not.toBeInTheDocument()
+    expect(lista().queryByRole('button', { name: /BAJ001/ })).not.toBeInTheDocument()
     expect(screen.getByTestId('mapa')).toHaveTextContent('1 marcadores')
     expect(screen.getByRole('button', { name: 'Todos 1' })).toBeInTheDocument()
     const kpis = within(screen.getByRole('region', { name: 'Indicadores' }))
@@ -164,15 +170,16 @@ describe('FlotaPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'De baja 1' }))
 
-    expect(screen.getByRole('button', { name: /^BAJ001/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
+    expect(lista().getByRole('button', { name: /^BAJ001/ })).toBeInTheDocument()
+    expect(lista().queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
     expect(leyenda.getByText('De baja')).toBeInTheDocument()
   })
 
-  it('muestra el panel de alertas operativas con las alertas abiertas', async () => {
+  it('muestra el panel de alertas operativas con la placa y lo que pasó', async () => {
     pantalla()
-    expect(await screen.findByRole('heading', { name: 'Alertas operativas' })).toBeInTheDocument()
-    expect(await screen.findByText('Parada prolongada')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'ABC123' })).toHaveAttribute('href', `/vehiculos/${A}`)
+    const panel = within(await screen.findByRole('region', { name: 'Alertas operativas' }))
+    const alerta = await panel.findByRole('button', { name: /^ABC123/ })
+    expect(alerta).toHaveTextContent('Estuvo detenido más tiempo del permitido')
+    expect(panel.queryByRole('link')).not.toBeInTheDocument()
   })
 })

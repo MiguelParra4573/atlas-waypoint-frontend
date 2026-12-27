@@ -73,6 +73,10 @@
   border-left: 1px solid var(--border);
 }
 
+.torre__cuerpo--ancho {
+  grid-template-columns: 320px minmax(0, 1fr) 56px;
+}
+
 /* Panel izquierdo */
 .flota {
   display: flex;
@@ -328,6 +332,9 @@
   .torre__cuerpo {
     grid-template-columns: 260px minmax(0, 1fr) 300px;
   }
+  .torre__cuerpo--ancho {
+    grid-template-columns: 260px minmax(0, 1fr) 56px;
+  }
   .leyenda {
     min-width: 180px;
   }
@@ -368,7 +375,8 @@
     font-size: 28px;
   }
 
-  .torre__cuerpo {
+  .torre__cuerpo,
+  .torre__cuerpo--ancho {
     grid-template-columns: minmax(0, 1fr);
   }
 

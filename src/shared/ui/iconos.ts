@@ -1,11 +1,13 @@
 /** Iconos disponibles para los botones (Lucide, dibujados como clases `.i-*` en atlas.css). */
 export const CLASE_ICONO = {
+  abrirPanel: 'i-panel-right-open',
   ajustes: 'i-settings',
   asignar: 'i-link',
   calendario: 'i-calendar-days',
   cancelar: 'i-x',
   celular: 'i-smartphone',
   confirmar: 'i-check',
+  contraerPanel: 'i-panel-right-close',
   conectar: 'i-signal',
   contrasena: 'i-key',
   copiar: 'i-copy',

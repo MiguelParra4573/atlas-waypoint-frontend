@@ -54,6 +54,8 @@ const alertaDeVehiculo = (id: string, extra: object = {}) => ({
 })
 
 let alertasDelVehiculo: unknown[] = []
+let alertasDeLaTorre: unknown[] = []
+let totalDeAlertas: number | null = null
 let instantanea: unknown[] = []
 
 function servidor() {
@@ -70,7 +72,8 @@ function servidor() {
           avisoDe(ruta.split('date=')[1] ?? '', { vehicles: [{ id: A, plate: 'PBA-0091' }] }),
         ),
       )
-    return Promise.resolve(respuestaJson({ items: [], page: 0, size: 200, total: 0 }))
+    const total = totalDeAlertas ?? alertasDeLaTorre.length
+    return Promise.resolve(respuestaJson({ items: alertasDeLaTorre, page: 0, size: 200, total }))
   })
 }
 
@@ -87,14 +90,18 @@ async function pantalla() {
       </MemoryRouter>
     </QueryClientProvider>,
   )
-  await screen.findByRole('button', { name: /^PBA-0091/ })
+  await screen.findByRole('complementary')
 }
 
 const circulo = (lat: number, radio = 7) =>
   screen.getByTestId(new RegExp(`^circulo ${lat} radio ${radio}$`))
 const circuloDe = (lat: number) => screen.getByTestId(new RegExp(`^circulo ${lat} radio (7|10)$`))
 const tarjeta = () => screen.queryByRole('dialog')
-const fila = (placa: string) => screen.getByRole('button', { name: new RegExp(`^${placa}`) })
+/** La fila de Flota: el panel de alertas tiene botones que empiezan por la misma placa. */
+const fila = (placa: string) =>
+  within(screen.getByRole('complementary')).getByRole('button', {
+    name: new RegExp(`^${placa}`),
+  })
 const pedidas = (parte: RegExp) => fetchMock.mock.calls.filter(([u]) => parte.test(String(u)))
 const DETALLE = /\/detail$/
 const ALERTAS = /\/vehicles\/[^/]+\/alerts$/
@@ -112,6 +119,9 @@ function medios(...cumplidas: string[]) {
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
   alertasDelVehiculo = []
+  alertasDeLaTorre = []
+  totalDeAlertas = null
+  localStorage.clear()
   instantanea = [vehiculo(A, 'PBA-0091', LAT_A), vehiculo(B, 'PBB-0002', LAT_B)]
   servidor()
 })
@@ -365,6 +375,73 @@ describe('lista y teclado', () => {
     fireEvent.click(fila('PBA-0091'))
     fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'pbb' } })
     expect(circuloDe(LAT_A)).toBeInTheDocument()
+  })
+})
+
+describe('alertas operativas', () => {
+  const exceso = {
+    ...alertaDeVehiculo('x1', {
+      type: 'SPEEDING',
+      severity: 'HIGH',
+      measuredValue: 78,
+      thresholdValue: 50,
+      zoneName: 'Quito Norte',
+      triggeredAt: new Date(Date.now() - 4 * 60_000).toISOString(),
+    }),
+    vehicleId: A,
+  }
+  const panel = () => within(screen.getByRole('region', { name: 'Alertas operativas' }))
+
+  beforeEach(() => {
+    alertasDeLaTorre = [exceso]
+    alertasDelVehiculo = [exceso]
+  })
+
+  it('pulsar una ubica el vehículo y despliega esa alerta en su tarjeta', async () => {
+    await pantalla()
+    expect(pedidas(/\/alerts\?page=0&size=200$/)).toHaveLength(1)
+    const alerta = await panel().findByRole('button', { name: /^PBA-0091/ })
+    expect(alerta).toHaveTextContent('78 km/h en zona de 50 · Quito Norte · hace 4 min')
+
+    fireEvent.click(alerta)
+
+    expect(mapaFalso.flyTo).toHaveBeenCalledTimes(1)
+    expect(alerta).toHaveAttribute('aria-current', 'true')
+    expect(tarjeta()).toHaveAccessibleName('Vehículo PBA-0091')
+    const foco = within(within(tarjeta()!).getByRole('region', { name: 'Alerta seleccionada' }))
+    expect(foco.getByText('Exceso de velocidad')).toBeInTheDocument()
+    expect(foco.getByText(/hace 4 min/)).toBeInTheDocument()
+    expect(await foco.findByText('Ana Pérez')).toBeInTheDocument()
+    // Sin permiso no se ofrece reconocer, y la desplegada no se repite en la lista.
+    expect(foco.queryByRole('button', { name: 'Reconocer' })).not.toBeInTheDocument()
+    expect(await within(tarjeta()!).findByText('No hay más.')).toBeInTheDocument()
+  })
+
+  it('se pliega para dar ancho al mapa y el navegador lo recuerda', async () => {
+    await pantalla()
+    await panel().findByRole('button', { name: /^PBA-0091/ })
+    const plegar = panel().getByRole('button', { name: 'Ocultar alertas' })
+    act(() => plegar.focus())
+    fireEvent.click(plegar)
+
+    const mostrar = panel().getByRole('button', { name: 'Mostrar alertas' })
+    expect(mostrar).toHaveAttribute('aria-expanded', 'false')
+    expect(mostrar).toHaveFocus()
+    expect(panel().queryByRole('button', { name: /^PBA-0091/ })).not.toBeInTheDocument()
+    expect(panel().getByText('sin reconocer').parentElement).toHaveTextContent('1 sin reconocer')
+    expect(document.querySelector('.torre__cuerpo')).toHaveClass('torre__cuerpo--ancho')
+
+    cleanup()
+    await pantalla()
+    fireEvent.click(panel().getByRole('button', { name: 'Mostrar alertas' }))
+    expect(await panel().findByRole('button', { name: /^PBA-0091/ })).toBeInTheDocument()
+  })
+
+  it('avisa cuando no alcanza a revisar todas', async () => {
+    totalDeAlertas = 636
+    await pantalla()
+    expect(await panel().findByText(/las 1 alertas abiertas más recientes/)).toBeInTheDocument()
+    expect(screen.getByText('entre las más recientes de 636 abiertas')).toBeInTheDocument()
   })
 })
 

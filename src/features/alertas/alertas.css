@@ -107,3 +107,80 @@
 .alertas--pagina .alertas__lista {
   overflow: visible;
 }
+
+/* Panel de la torre: cada alerta es un botón que lleva al vehículo. */
+.op__cab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 12px 20px;
+}
+
+.op__cab .a-h2 {
+  flex: 1;
+}
+
+.op__plegar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  gap: 0;
+}
+
+.op__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 20px 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-left: 4px solid var(--x-solid);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.op__item:hover {
+  background: var(--surface-2);
+}
+
+.op__item:focus-visible {
+  outline-offset: -2px;
+}
+
+.op__item[aria-current] {
+  background: var(--in-50);
+}
+
+.op__linea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.op__nota {
+  padding: 10px 20px;
+  font-size: 13px;
+}
+
+/* Plegado en escritorio: una columna estrecha con la cuenta y el botón para volver. */
+@media (min-width: 901px) {
+  .op--contraido .op__cab {
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    padding: 12px 4px;
+  }
+
+  .op--contraido .a-h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
