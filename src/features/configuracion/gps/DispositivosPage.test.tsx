@@ -239,6 +239,35 @@ describe('DispositivosPage', () => {
     expect(sin.getByText('Sin dirección de celular')).toBeInTheDocument()
   })
 
+  it('Conectar dispositivo abre la ventana, copia la URL y al cerrarla la olvida', async () => {
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+    servidor((metodo, url) => {
+      if (metodo === 'POST' && url.endsWith('/gps-devices/g2/token'))
+        return respuestaJson({ token: 'tok-123' })
+      if (url.endsWith('/connection-guide'))
+        return respuestaJson({
+          phoneUrlBase: '',
+          gateway: { host: '', enabled: false, brands: [] },
+        })
+      return undefined
+    })
+    pantalla()
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Conectar dispositivo 356938035643809' }),
+    )
+    const ventana = within(screen.getByRole('dialog'))
+    fireEvent.click(ventana.getByRole('button', { name: 'Celular' }))
+
+    const url = 'http://localhost:8080/ingesta/osmand?token=tok-123'
+    expect(await ventana.findByText(url)).toBeInTheDocument()
+    fireEvent.click(ventana.getByRole('button', { name: 'Copiar url del servidor' }))
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(url))
+    expect(window.location.href).not.toContain('tok-123')
+
+    fireEvent.click(ventana.getByRole('button', { name: 'Cerrar ventana' }))
+    expect(screen.queryByText(url)).not.toBeInTheDocument()
+  })
+
   it('el IMEI pegado con separadores no pierde dígitos y el modelo tiene tope', async () => {
     servidor()
     pantalla()
