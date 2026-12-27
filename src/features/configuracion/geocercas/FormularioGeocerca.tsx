@@ -14,8 +14,9 @@ import {
 } from '../../../shared/validacion'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { useToast } from '../../../shared/ui/useToast'
+import { CampoProposito } from './CampoProposito'
 import type { Vertice } from './editorPoligono'
-import { crearGeocerca, editarGeocerca, type Geocerca } from './geocercasApi'
+import { crearGeocerca, editarGeocerca, type Geocerca, type Proposito } from './geocercasApi'
 
 interface Props {
   /** `null` crea una geocerca nueva; con valor, edita esa. */
@@ -37,13 +38,14 @@ function leerLimite(texto: string): number | null {
   return texto.trim() === '' ? null : leerNumero(texto)
 }
 
-/** Datos de la geocerca (nombre, límite, alcance); el polígono llega ya dibujado en el mapa. */
+/** Datos de la geocerca (nombre, propósito, límite, alcance); el polígono llega ya dibujado en el mapa. */
 export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: Props) {
   const { avisar } = useToast()
   const queryClient = useQueryClient()
   const [nombre, setNombre] = useState(editada?.name ?? '')
   const [limite, setLimite] = useState(editada?.speedLimitKmh?.toString() ?? '')
   const [global, setGlobal] = useState(editada?.fleetWide ?? false)
+  const [proposito, setProposito] = useState<Proposito>(editada?.purpose ?? 'OTHER')
   const [errores, setErrores] = useState<Errores>(SIN_ERRORES)
 
   const guardar = useMutation({
@@ -54,11 +56,13 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
             polygon: vertices,
             speedLimitKmh: limiteKmh,
             fleetWide: global,
+            purpose: proposito,
           })
         : crearGeocerca({
             name: nombre.trim(),
             polygon: vertices,
             fleetWide: global,
+            purpose: proposito,
             ...(limiteKmh !== null && { speedLimitKmh: limiteKmh }),
           }),
     onSuccess: async (geocerca) => {
@@ -116,6 +120,7 @@ export function FormularioGeocerca({ editada, vertices, onCerrar, onGuardada }: 
           />
         )}
       </Field>
+      <CampoProposito valor={proposito} onCambio={setProposito} error={errores.campos.purpose} />
       <Field
         etiqueta="Límite de velocidad (km/h)"
         ancho="corto"

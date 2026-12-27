@@ -231,6 +231,8 @@ describe('GeocercasPage', () => {
     fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: ' Zona nueva ' } })
     fireEvent.change(screen.getByLabelText(/Límite/), { target: { value: '60' } })
     fireEvent.click(screen.getByLabelText('Aplica a toda la flota'))
+    expect(screen.getByRole('radio', { name: /Otra/ })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: /Patio o centro/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => expect(llamadas('POST', '/geofences')).toHaveLength(1))
@@ -243,6 +245,7 @@ describe('GeocercasPage', () => {
       ],
       speedLimitKmh: 60,
       fleetWide: true,
+      purpose: 'DEPOT',
     })
     expect(await screen.findByText('Geocerca creada.')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -331,6 +334,7 @@ describe('GeocercasPage', () => {
         { lat: -0.2, lon: -78.3 },
       ],
       speedLimitKmh: 55,
+      purpose: 'OTHER',
     })
     expect(await screen.findByText('Geocerca actualizada.')).toBeInTheDocument()
   })

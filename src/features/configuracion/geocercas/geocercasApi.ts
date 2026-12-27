@@ -43,6 +43,7 @@ export interface NuevaGeocerca {
   polygon: Vertice[]
   speedLimitKmh?: number
   fleetWide: boolean
+  purpose: Proposito
 }
 
 /** `PUT /geofences/{id}`: un campo nulo conserva el valor actual (el límite nulo no lo borra). */
@@ -51,6 +52,7 @@ export interface CambiosGeocerca {
   polygon: Vertice[]
   speedLimitKmh: number | null
   fleetWide: boolean
+  purpose: Proposito
 }
 
 export async function listarGeocercas(opciones?: OpcionesDeCarga): Promise<Geocerca[]> {

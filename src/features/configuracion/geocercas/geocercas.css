@@ -114,6 +114,30 @@
   gap: 8px;
 }
 
+.geo__propositos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.geo__proposito {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.geo__proposito-texto {
+  display: flex;
+  flex-direction: column;
+}
+.geo__proposito-ayuda {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
 /* Vértice arrastrable del polígono en edición. */
 .geo-vertice {
   box-sizing: border-box;
