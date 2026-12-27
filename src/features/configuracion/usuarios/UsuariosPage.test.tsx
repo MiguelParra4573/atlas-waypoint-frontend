@@ -378,6 +378,20 @@ describe('UsuariosPage', () => {
     expect(ventana().getByRole('button', { name: 'Guardar' })).toBeEnabled()
   })
 
+  it('señala al cargar los datos guardados que ya no son válidos', async () => {
+    servidor((url) =>
+      url === '/users/u2'
+        ? respuestaJson({ ...LUIS_DETALLE, fullName: 'Luis 2', phone: '022345678' })
+        : undefined,
+    )
+    await conLista()
+    await editar()
+
+    expect(ventana().getByText(/admite solo letras/)).toBeInTheDocument()
+    expect(ventana().getByText(/Celular inválido/)).toBeInTheDocument()
+    expect(ventana().getByRole('button', { name: 'Guardar' })).toBeDisabled()
+  })
+
   it('quien se edita a sí mismo no cambia su rol y se le actualiza el perfil', async () => {
     servidor((url) => (url === '/users/u1' ? respuestaJson({ ...ANA, document: null }) : undefined))
     await conLista()

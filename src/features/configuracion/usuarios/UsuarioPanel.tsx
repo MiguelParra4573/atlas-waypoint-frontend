@@ -114,7 +114,7 @@ export function UsuarioPanel({ usuario, roles, esPropio, onCerrar, onCreado, onE
   const role = form.role || (usuario ? '' : (codigos[0] ?? ''))
   const opciones = role === '' || codigos.includes(role) ? codigos : [role, ...codigos]
 
-  const v = useErroresEnLinea(
+  const locales: Record<string, string | null> =
     carga === null
       ? {}
       : {
@@ -123,9 +123,15 @@ export function UsuarioPanel({ usuario, roles, esPropio, onCerrar, onCreado, onE
           phone: form.phone.trim() === '' ? null : validarCelular(form.phone),
           document: form.document.trim() === '' ? null : validarCedula(form.document),
           role: role === '' ? 'Elige un rol' : null,
-        },
-    errores.campos,
-  )
+        }
+  const v = useErroresEnLinea(locales, errores.campos)
+  // Un dato guardado que ya no valida se señala al cargar: si no, Guardar quedaría deshabilitado
+  // sin que se vea por qué.
+  const [revisado, setRevisado] = useState(false)
+  if (usuario && carga && !revisado) {
+    setRevisado(true)
+    for (const [campo, error] of Object.entries(locales)) if (error) v.tocar(campo)
+  }
 
   const cambiar = (campo: keyof Formulario) => (valor: string) =>
     setCarga((c) => c && { ...c, form: { ...c.form, [campo]: valor } })
