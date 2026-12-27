@@ -114,6 +114,10 @@
   border-top: 1px solid var(--border);
 }
 
+.flota__lista:focus-visible {
+  outline-offset: -2px;
+}
+
 .flota__item {
   display: flex;
   align-items: center;

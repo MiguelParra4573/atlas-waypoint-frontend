@@ -26,11 +26,15 @@ function Anclada({ id, children }: { id: string; children: ReactNode }) {
   )
 }
 
-/** Cierra la tarjeta y devuelve el foco a donde estaba al fijarla. */
+/**
+ * Cierra la tarjeta y devuelve el foco a donde estaba al fijarla; si eso ya no existe (o no era
+ * nada), a la lista.
+ */
 function cerrar() {
   const { origen, cerrar: soltar } = useSeleccionStore.getState()
   soltar()
-  if (origen?.isConnected) origen.focus()
+  if (origen?.isConnected && origen !== document.body && !origen.closest('[inert]')) origen.focus()
+  else document.querySelector<HTMLElement>('.flota__lista')?.focus({ preventScroll: true })
 }
 
 interface Props {

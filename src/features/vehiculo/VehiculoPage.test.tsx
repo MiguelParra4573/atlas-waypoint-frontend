@@ -310,8 +310,8 @@ it('las abiertas van por gravedad y se reconocen', async () => {
   expect(primera).toHaveTextContent('90 km/h')
   expect(segunda).toHaveTextContent('Reconocida')
   expect(screen.getByText('2 abiertas')).toBeInTheDocument()
-  expect(lista.getAllByRole('button', { name: 'Reconocer' })).toHaveLength(1)
-  fireEvent.click(lista.getByRole('button', { name: 'Reconocer' }))
+  expect(lista.getAllByRole('button', { name: /^Reconocer/ })).toHaveLength(1)
+  fireEvent.click(lista.getByRole('button', { name: 'Reconocer Exceso de velocidad de ABC123' }))
   await waitFor(() =>
     expect(urls().some((u) => u.endsWith('/alerts/grave/acknowledge'))).toBe(true),
   )
@@ -319,11 +319,39 @@ it('las abiertas van por gravedad y se reconocen', async () => {
   await waitFor(() => expect(urls().filter((u) => u.endsWith('/alerts'))).toHaveLength(2))
 })
 
+it('tras reconocer avisa y lleva el foco a la siguiente alerta, y al final al título', async () => {
+  useSessionStore.getState().setAccessToken(jwtDePrueba(['RECONOCER_ALERTAS']))
+  const grave = alerta('grave', { status: 'ACTIVE', severity: 'HIGH' })
+  const leve = alerta('leve', { status: 'ACTIVE', severity: 'LOW', type: 'LONG_STOP' })
+  conAlertas([grave, leve])
+  montar()
+  const pulsar = async (nombre: RegExp) => {
+    const boton = await screen.findByRole('button', { name: nombre })
+    act(() => boton.focus())
+    fireEvent.click(boton)
+  }
+
+  conAlertas([{ ...grave, status: 'ACKNOWLEDGED' }, leve])
+  await pulsar(/^Reconocer Exceso/)
+  expect(await screen.findByText('Alerta reconocida')).toBeInTheDocument()
+  const abiertas = within(screen.getByRole('list', { name: 'Lista de alertas abiertas' }))
+  await waitFor(() => expect(abiertas.getAllByRole('listitem')[1]).toHaveFocus())
+
+  conAlertas([
+    { ...grave, status: 'ACKNOWLEDGED' },
+    { ...leve, status: 'ACKNOWLEDGED' },
+  ])
+  await pulsar(/^Reconocer Parada/)
+  await waitFor(() =>
+    expect(screen.getByRole('heading', { name: 'Alertas abiertas' })).toHaveFocus(),
+  )
+})
+
 it('sin permiso no ofrece reconocer', async () => {
   conAlertas([alerta('a', { status: 'ACTIVE' })])
   montar()
   await screen.findByText('1 abierta')
-  expect(screen.queryByRole('button', { name: 'Reconocer' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Reconocer/ })).not.toBeInTheDocument()
 })
 
 it('resume los últimos 7 días por tipo', async () => {

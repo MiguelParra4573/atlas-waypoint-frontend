@@ -128,7 +128,7 @@ export function PanelVehiculos({
           </button>
         ))}
       </div>
-      <ul className="flota__lista">
+      <ul className="flota__lista" tabIndex={-1} aria-label="Vehículos">
         {vehiculos.map((v) => (
           <Fila
             key={v.id}

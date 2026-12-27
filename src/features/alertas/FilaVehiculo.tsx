@@ -21,7 +21,8 @@ interface Acciones {
   puedeReconocer: boolean
   /** Se está reconociendo, o lo que se ve es de la página anterior. */
   bloqueado: boolean
-  onReconocer: (ids: string[]) => void
+  /** `boton` es el pulsado, para saber a dónde llevar el foco cuando desaparezca. */
+  onReconocer: (ids: string[], boton: HTMLElement) => void
 }
 
 function Detalle({
@@ -35,7 +36,11 @@ function Detalle({
   const titulo = tituloDeAlerta(alerta)
   const lleva = llevaAbierta(alerta.triggeredAt, ahora)
   return (
-    <li className={`bandeja__alerta is-${tonoSeveridad(alerta.severity)}`}>
+    <li
+      className={`bandeja__alerta is-${tonoSeveridad(alerta.severity)}`}
+      data-foco="alerta"
+      tabIndex={-1}
+    >
       <div className="bandeja__alerta-cab">
         <h3>{titulo}</h3>
         <Severidad valor={alerta.severity} />
@@ -55,7 +60,7 @@ function Detalle({
           className="bandeja__reconocer"
           aria-label={`Reconocer ${titulo} de ${placa}`}
           disabled={bloqueado}
-          onClick={() => onReconocer([alerta.id])}
+          onClick={(e) => onReconocer([alerta.id], e.currentTarget)}
         >
           Reconocer
         </Boton>
@@ -96,6 +101,7 @@ export function FilaVehiculo({
   return (
     <li
       className={`bandeja__vehiculo is-${tonoSeveridad(vehiculo.maxSeverity)}${nueva ? ' fila-nueva' : ''}`}
+      data-foco="bloque"
     >
       <div className="bandeja__fila">
         {puedeReconocer && (
@@ -112,6 +118,7 @@ export function FilaVehiculo({
         <button
           type="button"
           className="bandeja__resumen"
+          data-foco="titulo"
           aria-expanded={abierta}
           aria-controls={idDetalle}
           onClick={onAlternar}
@@ -156,7 +163,7 @@ export function FilaVehiculo({
                 tamano="sm"
                 className="bandeja__reconocer"
                 disabled={bloqueado}
-                onClick={() => onReconocer(pendientes)}
+                onClick={(e) => onReconocer(pendientes, e.currentTarget)}
               >
                 Reconocer las {pendientes.length} de {placa}
               </Boton>

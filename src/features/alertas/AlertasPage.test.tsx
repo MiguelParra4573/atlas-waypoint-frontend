@@ -322,6 +322,21 @@ describe('AlertasPage', () => {
     await waitFor(() => expect(consultas().length).toBeGreaterThan(1))
   })
 
+  it('tras reconocer, el foco pasa a la siguiente alerta del vehículo', async () => {
+    conPermisos('RECONOCER_ALERTAS')
+    pantalla()
+    await desplegar('PBA-0091')
+    const boton = screen.getByRole('button', {
+      name: 'Reconocer Exceso de velocidad de PBA-0091',
+    })
+    act(() => boton.focus())
+
+    fireEvent.click(boton)
+
+    const lista = screen.getByRole('list', { name: 'Alertas de PBA-0091' })
+    await waitFor(() => expect(within(lista).getAllByRole('listitem')[1]).toHaveFocus())
+  })
+
   it('reconoce todas las pendientes de un vehículo', async () => {
     conPermisos('RECONOCER_ALERTAS')
     pantalla()

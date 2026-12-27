@@ -72,10 +72,12 @@ function Problemas({ id, torre, ahora }: { id: string; torre: AlertasDeLaTorre; 
 
 function AlertaDesplegada({
   alerta,
+  placa,
   conductor,
   ahora,
 }: {
   alerta: VehicleAlert
+  placa: string
   conductor: string
   ahora: number
 }) {
@@ -83,9 +85,13 @@ function AlertaDesplegada({
     <section
       className={`tarjeta__foco is-${tonoSeveridad(alerta.severity)}`}
       aria-label="Alerta seleccionada"
+      data-foco="alerta"
+      tabIndex={-1}
     >
       <div className="tarjeta__linea">
-        <h3 className="tarjeta__foco-tipo">{tituloDeAlerta(alerta)}</h3>
+        <h3 className="tarjeta__foco-tipo" data-foco="titulo" tabIndex={-1}>
+          {tituloDeAlerta(alerta)}
+        </h3>
         <Severidad valor={alerta.severity} />
       </div>
       <p>{explicarAlerta(alerta, ahora)}</p>
@@ -101,7 +107,7 @@ function AlertaDesplegada({
         <dt>Situación</dt>
         <dd>{etiquetaEstadoAlerta(alerta.status)}</dd>
       </dl>
-      <ReconocerAlerta alerta={alerta} />
+      <ReconocerAlerta alerta={alerta} titulo={tituloDeAlerta(alerta)} placa={placa} />
     </section>
   )
 }
@@ -138,6 +144,7 @@ function AlertasAbiertas({
               <button
                 type="button"
                 className={`tarjeta__alerta is-${tonoSeveridad(a.severity)}`}
+                data-foco="alerta"
                 onClick={() => fijar(id, a)}
               >
                 <span>{explicarAlerta(a, ahora)}</span>
@@ -223,7 +230,7 @@ export function TarjetaVehiculo(props: Props) {
           </button>
         )}
       </header>
-      <div className="tarjeta__cuerpo">
+      <div className="tarjeta__cuerpo" data-foco="bloque">
         <p className="tarjeta__estado">
           <span className={`a-badge is-${tonoEstadoVehiculo(vehiculo.status)}`}>
             {etiquetaEstadoVehiculo(vehiculo.status)}
@@ -237,6 +244,7 @@ export function TarjetaVehiculo(props: Props) {
           <AlertaDesplegada
             key={desplegada.id}
             alerta={desplegada}
+            placa={vehiculo.plate}
             conductor={conductor}
             ahora={ahora}
           />

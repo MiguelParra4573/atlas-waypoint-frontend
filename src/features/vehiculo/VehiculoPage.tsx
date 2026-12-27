@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { esApiError } from '../../shared/api/problem'
 import { Boton } from '../../shared/ui/Boton'
 import { EnlaceInterno } from '../../shared/ui/EnlaceInterno'
+import { ToastProvider } from '../../shared/ui/Toast'
 import { REFRESCO_MS } from '../alertas/alertasQueries'
 import { useSeleccionStore } from '../flota/seleccionStore'
 import { AlertasAbiertas } from './AlertasAbiertas'
@@ -41,7 +42,7 @@ function SinFicha({ error, onReintentar }: { error: Error; onReintentar: () => v
   )
 }
 
-export function VehiculoPage() {
+function Ficha() {
   const { id = '' } = useParams()
   const detalle = useVehicleDetail(id, { refrescarCada: REFRESCO_FICHA_MS })
   const alertas = useVehicleAlerts(id, { refrescarCada: REFRESCO_MS })
@@ -73,6 +74,7 @@ export function VehiculoPage() {
       <div className="ficha__rejilla">
         <Recorrido key={id} id={id} />
         <AlertasAbiertas
+          placa={v.plate}
           alertas={alertas.data}
           error={alertas.isError}
           onReintentar={() => void alertas.refetch()}
@@ -80,5 +82,13 @@ export function VehiculoPage() {
       </div>
       {alertas.data && <HistorialAlertas key={id} alertas={alertas.data} />}
     </div>
+  )
+}
+
+export function VehiculoPage() {
+  return (
+    <ToastProvider>
+      <Ficha />
+    </ToastProvider>
   )
 }

@@ -19,6 +19,7 @@ import type { VehiculoEnBandeja } from './alertasApi'
 import { sinReconocer, useBandeja, useReconocerVarias } from './alertasQueries'
 import './bandeja.css'
 import { FilaVehiculo } from './FilaVehiculo'
+import { focoTrasReconocer } from './focoTrasReconocer'
 import { mensajeReconocimiento } from './mensajeReconocimiento'
 import { useBandejaQuieta } from './useBandejaQuieta'
 import { ESTADOS, GRAVEDADES, TIPOS, useVistaBandeja } from './vistaBandeja'
@@ -152,13 +153,17 @@ function Bandeja() {
     if (fueraDeRango) irA(ultima, true)
   }, [fueraDeRango, ultima, irA])
 
-  const onReconocer = (ids: string[]) =>
+  const onReconocer = (ids: string[], boton: HTMLElement) => {
+    const enfocar = focoTrasReconocer(boton)
     reconocer.mutate(ids, {
       onSuccess: (resultado) => {
         quieta.marcarReconocidas(resultado.confirmadas)
         avisar(mensajeReconocimiento(resultado), resultado.error ? 'error' : 'ok')
+        // Todavía no consta que terminó, así que la lista sigue quieta mientras llega el foco.
+        enfocar()
       },
     })
+  }
 
   const quitarFiltros = () => {
     setTexto('')
@@ -269,7 +274,7 @@ function Bandeja() {
 
       {vehiculos.length > 0 && (
         <div className="bandeja__zona" {...uso.puntero} {...uso.teclado}>
-          <div className="bandeja__lista a-card" aria-busy={anterior}>
+          <div className="bandeja__lista a-card" aria-busy={anterior} data-foco="bloque">
             {puedeReconocer && (
               <div className="bandeja__acciones">
                 <CasillaPagina
@@ -292,13 +297,13 @@ function Bandeja() {
                   variante="primaria"
                   className="bandeja__reconocer"
                   disabled={bloqueado || idsElegidos.length === 0}
-                  onClick={() => onReconocer(idsElegidos)}
+                  onClick={(e) => onReconocer(idsElegidos, e.currentTarget)}
                 >
                   Reconocer seleccionadas
                 </Boton>
               </div>
             )}
-            <ul ref={lista} tabIndex={-1} aria-label="Vehículos con alertas">
+            <ul ref={lista} tabIndex={-1} data-foco="titulo" aria-label="Vehículos con alertas">
               {vehiculos.map((v) => (
                 <FilaVehiculo
                   key={v.vehicleId}

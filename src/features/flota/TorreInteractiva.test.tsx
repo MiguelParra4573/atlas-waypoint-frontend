@@ -385,11 +385,61 @@ describe('tarjeta fijada', () => {
     expect(within(tarjeta()!).getAllByText('Ana Pérez')).toHaveLength(1)
 
     alertasDelVehiculo = [alertaDeVehiculo('a1', { status: 'ACKNOWLEDGED' })]
-    fireEvent.click(foco.getByRole('button', { name: 'Reconocer' }))
+    fireEvent.click(foco.getByRole('button', { name: 'Reconocer Parada prolongada de PBA-0091' }))
 
     expect(await foco.findByText('Reconocida')).toBeInTheDocument()
-    expect(foco.queryByRole('button', { name: 'Reconocer' })).not.toBeInTheDocument()
+    expect(foco.queryByRole('button', { name: /^Reconocer/ })).not.toBeInTheDocument()
     expect(pedidas(/\/alerts\/a1\/acknowledge$/)).toHaveLength(1)
+  })
+})
+
+describe('foco al reconocer y al cerrar', () => {
+  beforeEach(() => {
+    useSessionStore.getState().setAccessToken(jwtDePrueba(['RECONOCER_ALERTAS']))
+  })
+
+  it('reconocer en la tarjeta avisa y lleva el foco a la siguiente alerta', async () => {
+    alertasDelVehiculo = [alertaDeVehiculo('a1'), alertaDeVehiculo('a2', { type: 'NO_SIGNAL' })]
+    await pantalla(rutaEnMapa(A, 'a1'))
+    const boton = await screen.findByRole('button', {
+      name: 'Reconocer Parada prolongada de PBA-0091',
+    })
+
+    alertasDelVehiculo = [
+      alertaDeVehiculo('a1', { status: 'ACKNOWLEDGED' }),
+      alertaDeVehiculo('a2', { type: 'NO_SIGNAL' }),
+    ]
+    act(() => boton.focus())
+    fireEvent.click(boton)
+
+    expect(await screen.findByText('Alerta reconocida')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(within(tarjeta()!).getByRole('button', { name: /Dejó de enviar/ })).toHaveFocus(),
+    )
+  })
+
+  it('sin otra alerta, el foco va al título del bloque', async () => {
+    alertasDelVehiculo = [alertaDeVehiculo('a1')]
+    await pantalla(rutaEnMapa(A, 'a1'))
+    const boton = await screen.findByRole('button', { name: /^Reconocer Parada/ })
+
+    alertasDelVehiculo = [alertaDeVehiculo('a1', { status: 'ACKNOWLEDGED' })]
+    act(() => boton.focus())
+    fireEvent.click(boton)
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Parada prolongada' })).toHaveFocus(),
+    )
+  })
+
+  it('al cerrar, si lo que la abrió ya no está, el foco va a la lista', async () => {
+    await pantalla()
+    act(() => fila('PBA-0091').focus())
+    fireEvent.click(fila('PBA-0091'))
+    fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'pbb' } })
+    fireEvent.click(within(tarjeta()!).getByRole('button', { name: 'Cerrar' }))
+
+    expect(screen.getByRole('list', { name: 'Vehículos' })).toHaveFocus()
   })
 })
 
@@ -492,7 +542,7 @@ describe('alertas operativas', () => {
     expect(foco.getByText(/hace 4 min/)).toBeInTheDocument()
     expect(await foco.findByText('Ana Pérez')).toBeInTheDocument()
     // Sin permiso no se ofrece reconocer, y la desplegada no se repite en la lista.
-    expect(foco.queryByRole('button', { name: 'Reconocer' })).not.toBeInTheDocument()
+    expect(foco.queryByRole('button', { name: /^Reconocer/ })).not.toBeInTheDocument()
     expect(await within(tarjeta()!).findByText('No hay más.')).toBeInTheDocument()
   })
 

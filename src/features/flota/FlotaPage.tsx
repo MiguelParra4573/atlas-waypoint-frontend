@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useNavigationType, useSearchParams } from 'react-router'
 import { hoyEnQuito, sumarDias } from '../../shared/tiempo'
 import { coincide, CONSULTA_ESTRECHA, CONSULTA_MENOS_MOVIMIENTO } from '../../shared/ui/medios'
+import { ToastProvider } from '../../shared/ui/Toast'
 import { AlertasOperativas } from '../alertas/AlertasOperativas'
 import { useAlertas, useTotalesAlertas } from '../alertas/alertasQueries'
 import { resumirOperativas } from '../alertas/operativas'
@@ -33,7 +34,7 @@ import { useAhora } from './useAhora'
 /** Lo que llega escrito en la dirección no se usa si no es un identificador. */
 const ES_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export function FlotaPage() {
+function Torre() {
   const navigate = useNavigate()
   const cliente = useQueryClient()
   const busqueda = useSeleccionStore((s) => s.busqueda)
@@ -231,5 +232,13 @@ export function FlotaPage() {
         />
       </div>
     </div>
+  )
+}
+
+export function FlotaPage() {
+  return (
+    <ToastProvider>
+      <Torre />
+    </ToastProvider>
   )
 }
