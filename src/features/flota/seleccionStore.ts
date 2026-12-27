@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useSessionStore } from '../auth/sessionStore'
 import type { VehicleAlert } from '../vehiculo/vehiculoApi'
 import type { FiltroEstado } from './listaFlota'
 
@@ -136,5 +137,12 @@ export const useSeleccionStore = create<SeleccionState>((set, get) => {
       detenerRelojes()
       set(VACIO)
     },
+  }
+})
+
+// Lo que buscaba una persona no lo ve la siguiente que entre en la misma pestaña.
+useSessionStore.subscribe((estado, previo) => {
+  if (previo.user && previo.user.id !== estado.user?.id) {
+    useSeleccionStore.setState({ busqueda: '', filtro: 'TODOS', visto: null })
   }
 })
