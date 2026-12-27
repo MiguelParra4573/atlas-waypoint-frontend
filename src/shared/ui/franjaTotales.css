@@ -1,0 +1,52 @@
+/* Totales por estado: tantas columnas como quepan; las demás bajan de fila, sin ensanchar nada. */
+.totales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.totales li {
+  display: flex;
+  min-width: 0;
+}
+.totales__total {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--x-solid);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+button.totales__total:hover {
+  background: var(--surface-2);
+}
+/* Elegido: fondo y marco, no solo el color del estado. */
+button.totales__total[aria-pressed='true'] {
+  border-color: var(--x-fg);
+  background: var(--x-bg);
+  color: var(--x-fg);
+  box-shadow: inset 0 0 0 1px var(--x-fg);
+}
+.totales__nombre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.totales__cifra {
+  align-self: flex-start;
+  font: 600 22px/1.1 var(--f-head);
+}
