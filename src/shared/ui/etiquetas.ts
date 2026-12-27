@@ -88,6 +88,7 @@ export const ENTIDADES_AUDITORIA = [
   'delivery-window-templates',
   'gps-devices',
   'vehicle-types',
+  'holidays',
 ] as const
 
 export const etiquetaEntidadAuditoria = mapa({
@@ -103,4 +104,5 @@ export const etiquetaEntidadAuditoria = mapa({
   'delivery-window-templates': 'Plantillas de ventana',
   'gps-devices': 'Dispositivos GPS',
   'vehicle-types': 'Tipos de vehículo',
+  holidays: 'Feriados',
 })

@@ -109,6 +109,13 @@ describe('AuditoriaPage', () => {
     await waitFor(() => expect(urls().at(-1)).toContain('page=1'))
   })
 
+  it('ofrece filtrar por feriados', async () => {
+    pantalla()
+    await screen.findByText('Crear')
+
+    expect(screen.getByRole('option', { name: 'Feriados' })).toHaveValue('holidays')
+  })
+
   it('rango invertido muestra error y no consulta', async () => {
     pantalla()
     await screen.findByText('Crear')
