@@ -174,7 +174,14 @@ export function UsuarioPanel({ usuario, roles, esPropio, onCerrar, onCreado, onE
           detalle.isError ? (
             <div>
               <p role="alert">No se pudieron cargar los datos del usuario.</p>
-              <Boton icono="reintentar" onClick={() => void detalle.refetch()}>
+              <Boton
+                icono="reintentar"
+                onClick={(e) => {
+                  // El botón desaparece al recargar: el foco no debe salir de la ventana.
+                  e.currentTarget.form?.focus()
+                  void detalle.refetch()
+                }}
+              >
                 Reintentar
               </Boton>
             </div>

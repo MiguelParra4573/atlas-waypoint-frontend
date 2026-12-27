@@ -331,7 +331,10 @@ describe('UsuariosPage', () => {
     expect(ventana().queryByLabelText('Cédula')).not.toBeInTheDocument()
 
     falla = false
-    fireEvent.click(ventana().getByRole('button', { name: 'Reintentar' }))
+    const reintentar = ventana().getByRole('button', { name: 'Reintentar' })
+    reintentar.focus()
+    fireEvent.click(reintentar)
+    expect(screen.getByRole('dialog')).toHaveFocus()
     expect(await screen.findByLabelText('Cédula')).toHaveValue('1710034065')
     expect(enviados('PUT')).toHaveLength(0)
   })
@@ -589,7 +592,10 @@ describe('UsuariosPage · sesiones', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar')
     falla = false
-    fireEvent.click(ventana().getByRole('button', { name: 'Reintentar' }))
+    const reintentar = ventana().getByRole('button', { name: 'Reintentar' })
+    reintentar.focus()
+    fireEvent.click(reintentar)
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement)
     expect(await screen.findByText('No tiene sesiones abiertas.')).toBeInTheDocument()
 
     fireEvent.click(ventana().getByRole('button', { name: 'Entendido' }))

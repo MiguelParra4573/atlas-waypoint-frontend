@@ -84,7 +84,14 @@ export function SesionesModal({ usuario, esPropio, onCerrar }: Props) {
           ) : consulta.isError ? (
             <div>
               <p role="alert">No se pudieron cargar las sesiones.</p>
-              <Boton icono="reintentar" onClick={() => void consulta.refetch()}>
+              <Boton
+                icono="reintentar"
+                onClick={() => {
+                  // El botón desaparece al recargar: el foco no debe salir de la ventana.
+                  cuerpo.current?.focus()
+                  void consulta.refetch()
+                }}
+              >
                 Reintentar
               </Boton>
             </div>
