@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../../shared/ui/Toast'
@@ -87,6 +87,14 @@ const marcar = (nombre: string) =>
 const pulsar = (nombre: string) => fireEvent.click(ventana().getByRole('button', { name: nombre }))
 const boton = (nombre: string) => ventana().getByRole('button', { name: nombre })
 
+const campoZona = () => ventana().getByRole('combobox', { name: /Zona/ })
+const zonasCargadas = () =>
+  waitFor(() => expect(campoZona()).not.toHaveAttribute('placeholder', 'Cargando…'))
+function elegirZona(nombre: RegExp) {
+  fireEvent.click(campoZona())
+  fireEvent.click(screen.getByRole('option', { name: nombre }))
+}
+
 async function abrirNueva(condicion: string) {
   fireEvent.click(await screen.findByRole('button', { name: 'Nueva regla' }))
   escribir(/Nombre/, 'Mi regla')
@@ -114,9 +122,10 @@ describe('Condiciones de zona y fuera de horario', () => {
     expect(ventana().getByText(/no reemplaza a ninguna/)).toBeInTheDocument()
     expect(ventana().queryByLabelText('Hora de inicio')).not.toBeInTheDocument()
     expect(boton('Crear regla')).toBeDisabled()
-    await ventana().findByRole('option', { name: 'Puerto' })
-    expect(ventana().queryByRole('option', { name: /Bodega vieja/ })).not.toBeInTheDocument()
-    escribir(/Zona/, 'puerto')
+    await zonasCargadas()
+    fireEvent.click(campoZona())
+    expect(screen.queryByRole('option', { name: /Bodega vieja/ })).not.toBeInTheDocument()
+    elegirZona(/^Puerto/)
     pulsar('Crear regla')
 
     expect(await screen.findByText('Regla «Mi regla» creada')).toBeInTheDocument()
@@ -189,7 +198,7 @@ describe('Condiciones de zona y fuera de horario', () => {
 
     expect(ventana().getByLabelText(/Condición/)).toBeDisabled()
     expect(ventana().getByLabelText('Hora de inicio')).toHaveValue('08:00')
-    await ventana().findByRole('option', { name: 'Puerto' })
+    await zonasCargadas()
     marcar('Solo en un horario')
     pulsar('Guardar cambios')
 
@@ -232,7 +241,7 @@ describe('Condiciones de zona y fuera de horario', () => {
     await abrirEdicion('Vigilar puerto')
     expect(await ventana().findByText(/no vigila mientras siga así/)).toBeInTheDocument()
     expect(boton('Guardar cambios')).toBeDisabled()
-    escribir(/Zona/, 'puerto')
+    elegirZona(/^Puerto/)
     expect(ventana().queryByText(/no vigila/)).not.toBeInTheDocument()
     expect(boton('Guardar cambios')).toBeEnabled()
   })
@@ -290,7 +299,7 @@ describe('Condiciones de zona y fuera de horario', () => {
     servidor([ZONA], ZONAS, () => respuestaJson({ status: 422, field, detail }, 422))
     pantalla()
     await abrirEdicion('Vigilar puerto')
-    await ventana().findByRole('option', { name: 'Puerto' })
+    await zonasCargadas()
     pulsar('Guardar cambios')
 
     const aviso = await ventana().findByText(detail)

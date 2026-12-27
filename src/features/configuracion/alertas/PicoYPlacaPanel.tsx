@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { etiquetaSeveridad } from '../../../shared/ui/etiquetas'
+import { Combobox } from '../../../shared/ui/Combobox'
 import { Field, Select } from '../../../shared/ui/Field'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { useErroresEnLinea } from '../../../shared/validacion'
@@ -18,7 +19,7 @@ import {
 } from './picoYPlacaApi'
 import { CLAVE_REGLAS, type SeveridadRegla } from './reglasApi'
 import { opcionesDeTipos, useTiposDeVehiculo } from './useTiposDeVehiculo'
-import { useZonas, zonaElegida } from './useZonas'
+import { opcionesDeZonas, useZonas, zonaElegida } from './useZonas'
 
 const SEVERIDADES: SeveridadRegla[] = ['LOW', 'MEDIUM', 'HIGH']
 const SIN_ERRORES = { campos: {} as Record<string, string>, general: null as string | null }
@@ -77,8 +78,6 @@ export function PicoYPlacaPanel({ config, onCerrar, onGuardado }: Props) {
     onError: (e) => setErrores(erroresDePicoYPlaca(e)),
   })
 
-  // Las activas, más la elegida aunque esté inactiva o ya no venga en la lista.
-  const opciones = (zonas ?? []).filter((z) => z.active || z.id === zonaId)
   const errorActiva = faltaZona ?? errores.campos.enabled
 
   return (
@@ -144,25 +143,18 @@ export function PicoYPlacaPanel({ config, onCerrar, onGuardado }: Props) {
           ayuda="Dibuja el perímetro en Geocercas y no lo asignes a vehículos ni a toda la flota: generaría alertas de salida de zona."
         >
           {(p) => (
-            <Select
+            <Combobox
               {...p}
-              value={zonaId}
-              disabled={cargando}
-              onChange={(e) => {
-                setZonaId(e.target.value)
+              opciones={opcionesDeZonas(zonas, zonaId)}
+              valor={zonaId || null}
+              alCambiar={(o) => {
+                setZonaId(o?.valor ?? '')
                 setErrores(SIN_ERRORES)
               }}
-            >
-              <option value="">{cargando ? 'Cargando zonas…' : 'Sin zona'}</option>
-              {zonaId && !zona && !cargando && (
-                <option value={zonaId}>Zona que ya no existe</option>
-              )}
-              {opciones.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.active ? z.name : `${z.name} (inactiva)`}
-                </option>
-              ))}
-            </Select>
+              placeholder="Sin zona"
+              textoVacio="Ninguna zona coincide"
+              cargando={cargando}
+            />
           )}
         </Field>
       )}

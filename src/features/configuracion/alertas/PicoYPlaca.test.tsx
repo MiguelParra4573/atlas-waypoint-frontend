@@ -57,9 +57,18 @@ const puts = () => fetchMock.mock.calls.filter(([, i]) => i?.method === 'PUT')
 const cuerpo = () => JSON.parse(String(puts()[0]![1]!.body))
 const guardar = () => screen.getByRole('button', { name: 'Guardar' })
 const casillaActiva = () => screen.getByRole('checkbox', { name: 'Activa' })
-const elegirZona = async (id: string) => {
-  await screen.findByRole('option', { name: 'Centro de Quito' })
-  fireEvent.change(screen.getByLabelText('Zona'), { target: { value: id } })
+const campoZona = () => screen.getByRole('combobox', { name: 'Zona' })
+const zonasCargadas = () =>
+  waitFor(() => expect(campoZona()).not.toHaveAttribute('placeholder', 'Cargando…'))
+/** `null` quita la elegida. */
+const elegirZona = async (nombre: RegExp | null) => {
+  await zonasCargadas()
+  if (!nombre) {
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar selección' }))
+    return
+  }
+  fireEvent.click(campoZona())
+  fireEvent.click(screen.getByRole('option', { name: nombre }))
 }
 const franja = (n: number) => within(screen.getByRole('group', { name: `Franja ${n}` }))
 const horas = (n: number, inicio: string, fin: string) => {
@@ -114,10 +123,10 @@ describe('Pico y placa en Reglas de alerta', () => {
       'href',
       '/configuracion/feriados',
     )
-    await elegirZona('z1')
+    await elegirZona(/^Centro de Quito/)
     expect(casillaActiva()).toBeEnabled()
     fireEvent.click(casillaActiva())
-    await elegirZona('')
+    await elegirZona(null)
     expect(screen.getByText('No se puede activar sin elegir la zona')).toBeInTheDocument()
     expect(guardar()).toBeDisabled()
   })
@@ -126,7 +135,7 @@ describe('Pico y placa en Reglas de alerta', () => {
     servidor(PICO_INICIAL, () => respuestaJson(ACTIVA))
     pantalla()
     await abrir()
-    await elegirZona('z1')
+    await elegirZona(/^Centro de Quito/)
     fireEvent.click(casillaActiva())
     fireEvent.click(screen.getByRole('button', { name: 'Quitar franja 2' }))
     horas(1, '07:00', '10:00')
@@ -162,7 +171,7 @@ describe('Pico y placa en Reglas de alerta', () => {
     servidor(ACTIVA, () => respuestaJson(ACTIVA))
     pantalla()
     await abrir()
-    await screen.findByRole('option', { name: 'Centro de Quito' })
+    await zonasCargadas()
     fireEvent.click(guardar())
 
     await screen.findByText('Pico y placa guardado')
@@ -221,12 +230,13 @@ describe('Pico y placa en Reglas de alerta', () => {
     servidor()
     pantalla()
     await abrir()
-    await elegirZona('z2')
+    await elegirZona(/^Toda la ciudad/)
 
     expect(screen.getByText(/marcada para toda la flota: generará/)).toHaveAttribute(
       'role',
       'status',
     )
+    fireEvent.click(campoZona())
     expect(screen.queryByRole('option', { name: /Perímetro viejo/ })).not.toBeInTheDocument()
   })
 
@@ -236,10 +246,10 @@ describe('Pico y placa en Reglas de alerta', () => {
     expect(await screen.findByText(/«Perímetro viejo» está inactiva/)).toBeInTheDocument()
     await abrir()
 
-    expect(screen.getByRole('option', { name: 'Perímetro viejo (inactiva)' })).toBeInTheDocument()
+    await waitFor(() => expect(campoZona()).toHaveValue('Perímetro viejo (inactiva)'))
     expect(screen.getAllByText(/está inactiva/)).toHaveLength(2)
     expect(guardar()).toBeDisabled()
-    await elegirZona('z1')
+    await elegirZona(/^Centro de Quito/)
     expect(guardar()).toBeEnabled()
   })
 
@@ -249,7 +259,7 @@ describe('Pico y placa en Reglas de alerta', () => {
     expect(await screen.findByText(/ya no existe/)).toBeInTheDocument()
     await abrir()
 
-    expect(screen.getByLabelText('Zona')).toHaveValue('borrada')
+    await waitFor(() => expect(campoZona()).toHaveValue('Zona que ya no existe'))
     expect(guardar()).toBeDisabled()
   })
 
@@ -310,7 +320,7 @@ describe('Pico y placa en Reglas de alerta', () => {
     servidor(ACTIVA, () => respuestaJson({ status: 422, field, detail }, 422))
     pantalla()
     await abrir()
-    await screen.findByRole('option', { name: 'Centro de Quito' })
+    await zonasCargadas()
     fireEvent.click(guardar())
 
     expect(await within(screen.getByRole('dialog')).findByText(detail)).toBeInTheDocument()
@@ -332,7 +342,7 @@ describe('Pico y placa en Reglas de alerta', () => {
     )
     pantalla()
     await abrir()
-    await screen.findByRole('option', { name: 'Centro de Quito' })
+    await zonasCargadas()
     fireEvent.click(guardar())
 
     expect(await screen.findByText('no debe ser nulo')).toBeInTheDocument()
