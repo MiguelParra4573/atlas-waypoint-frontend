@@ -58,17 +58,36 @@ describe('Configuración', () => {
     vi.unstubAllGlobals()
   })
 
-  it('la cabecera lleva la marca, la etiqueta, el cargo y el retorno a la operación', async () => {
+  it('la cabecera lleva la marca, la etiqueta y el retorno a la operación', async () => {
     iniciarSesion(TODOS, 'ADMIN')
 
     await abrir('/configuracion/usuarios')
 
-    expect(await screen.findByText('Jefatura de bodega')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Volver a la operación/ })).toHaveAttribute(
+    const cabecera = within(document.querySelector<HTMLElement>('.cfg__cab')!)
+    expect(cabecera.getByText('Atlas Waypoint')).toBeInTheDocument()
+    expect(cabecera.getByText('Configuración')).toBeInTheDocument()
+    expect(cabecera.getByRole('link', { name: 'Volver a la operación' })).toHaveAttribute(
       'href',
       '/flota',
     )
-    expect(screen.getByText('Parámetros de la operación')).toBeInTheDocument()
+    expect(cabecera.queryByRole('button', { name: /menú de usuario/ })).not.toBeInTheDocument()
+  })
+
+  it('el menú lateral no repite el título y lleva el perfil al pie, fuera de la lista', async () => {
+    iniciarSesion(TODOS, 'ADMIN')
+
+    await abrir('/configuracion/usuarios')
+
+    const perfil = await screen.findByRole('button', {
+      name: 'Ana Núñez, Jefatura de bodega, menú de usuario',
+    })
+    expect(perfil).toHaveTextContent('Ana Núñez')
+    expect(perfil).toHaveTextContent('Jefatura de bodega')
+    const lista = screen.getByRole('navigation', { name: 'Configuración' })
+    expect(lista).not.toContainElement(perfil)
+    expect(document.getElementById('cfg-menu')).toContainElement(perfil)
+    expect(screen.queryByRole('heading', { name: 'Configuración' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Parámetros de la operación')).not.toBeInTheDocument()
   })
 
   it('el menú agrupa las secciones y marca la actual', async () => {
@@ -191,17 +210,32 @@ describe('Configuración', () => {
       expect(boton()).toHaveFocus()
     }
 
-    it('el botón muestra la sección actual y controla el menú', async () => {
+    it('el botón muestra la sección actual y controla el panel', async () => {
       iniciarSesion(TODOS)
       await abrir('/configuracion/vehiculos')
 
       expect(boton()).toHaveTextContent('Vehículos')
       expect(boton()).toHaveAttribute('aria-expanded', 'false')
-      expect(boton()).toHaveAttribute(
-        'aria-controls',
-        screen.getByRole('navigation', { name: 'Configuración' }).id,
-      )
+      const panel = document.getElementById(boton().getAttribute('aria-controls')!)
+      expect(panel).toContainElement(screen.getByRole('navigation', { name: 'Configuración' }))
+      expect(panel).toContainElement(screen.getByRole('button', { name: /menú de usuario/ }))
     })
+
+    it.each(['en una opción', 'en el botón'])(
+      'Escape con el foco %s del perfil cierra solo su menú, no el panel',
+      async (donde) => {
+        await abrirMenu()
+        const perfil = screen.getByRole('button', { name: /menú de usuario/ })
+        fireEvent.click(perfil)
+        if (donde === 'en el botón') perfil.focus()
+
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+        expect(boton()).toHaveAttribute('aria-expanded', 'true')
+        expect(perfil).toHaveFocus()
+      },
+    )
 
     it('al abrir, el foco entra al menú y lo de detrás queda inerte', async () => {
       await abrirMenu()

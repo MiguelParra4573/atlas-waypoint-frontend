@@ -9,14 +9,14 @@ import { PERFIL } from './testing'
 
 let perfil: () => Promise<Response>
 
-function montar(ruta = '/flota') {
+function montar(ruta = '/flota', compacto = false) {
   const router = createMemoryRouter(
     [
       {
         path: '*',
         element: (
           <>
-            <MenuUsuario />
+            <MenuUsuario compacto={compacto} />
             <p>Fuera del menú</p>
           </>
         ),
@@ -75,6 +75,17 @@ describe('MenuUsuario', () => {
     expect(boton()).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(fetchMock.mock.calls[0]?.[0]).toBe('http://localhost:8080/auth/me')
+  })
+
+  it('compacto, el botón muestra solo las iniciales y conserva su nombre accesible', async () => {
+    montar('/flota', true)
+    await conPerfil()
+
+    expect(boton()).toHaveAccessibleName('Ana Núñez, Jefatura de bodega, menú de usuario')
+    expect(boton()).toHaveTextContent(/^AN$/)
+    fireEvent.click(boton())
+    expect(screen.getByText('Ana Núñez')).toBeInTheDocument()
+    expect(screen.getByText('Jefatura de bodega')).toBeInTheDocument()
   })
 
   it('el clic abre con la cabecera y las acciones, y otro clic cierra', async () => {

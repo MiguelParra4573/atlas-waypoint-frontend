@@ -3,6 +3,7 @@ import { Link, useLocation, useMatch, useNavigate } from 'react-router'
 import { logout } from '../auth/authService'
 import { useTieneAlgunPermiso } from '../auth/sessionStore'
 import { PERMISOS_CONFIGURACION } from '../configuracion/secciones'
+import '../../shared/ui/iconosNavegacion.css'
 import { Avatar } from './Avatar'
 import './perfil.css'
 import { PerfilModal } from './PerfilModal'
@@ -18,11 +19,17 @@ const itemsDe = (menu: HTMLElement | null) => [
   ...(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
 ]
 
+interface Props {
+  /** El botón muestra solo el círculo de iniciales; nombre y cargo se leen al desplegar. */
+  compacto?: boolean
+}
+
 /**
- * Menú de usuario de la cabecera (patrón "menu button" de WAI-ARIA): avatar, nombre y cargo, con
- * las acciones de la cuenta. Funciona aunque el perfil no haya cargado.
+ * Menú de usuario (patrón "menu button" de WAI-ARIA): avatar, nombre y cargo, con las acciones de
+ * la cuenta. Vive abajo a la izquierda y se abre hacia arriba. Funciona aunque el perfil no haya
+ * cargado.
  */
-export function MenuUsuario() {
+export function MenuUsuario({ compacto = false }: Props) {
   const { perfil, cargando } = usePerfil()
   const veConfiguracion = useTieneAlgunPermiso(PERMISOS_CONFIGURACION)
   const enConfiguracion = useMatch('/configuracion/*') !== null
@@ -77,7 +84,11 @@ export function MenuUsuario() {
 
   function alTeclearBoton(e: KeyboardEvent) {
     // Con el menú abierto y el foco de vuelta en el botón, Escape y Tab también lo cierran.
-    if (abierto && (e.key === 'Escape' || e.key === 'Tab')) return cerrar()
+    if (abierto && (e.key === 'Escape' || e.key === 'Tab')) {
+      // Este Escape es del menú: no debe cerrar también el panel que lo contiene.
+      if (e.key === 'Escape') e.stopPropagation()
+      return cerrar()
+    }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     e.preventDefault()
     const destino = e.key === 'ArrowDown' ? 'primero' : 'ultimo'
@@ -120,7 +131,7 @@ export function MenuUsuario() {
 
   return (
     <>
-      <div className="menuusr" ref={raiz}>
+      <div className={compacto ? 'menuusr menuusr--compacto' : 'menuusr'} ref={raiz}>
         <button
           ref={boton}
           id={idBoton}
@@ -134,17 +145,21 @@ export function MenuUsuario() {
           onKeyDown={alTeclearBoton}
         >
           <Avatar nombre={perfil?.fullName} />
-          <span className="menuusr__texto">
-            <span className="menuusr__nombre" title={perfil?.fullName}>
-              {nombre}
-            </span>
-            {perfil && (
-              <span className="menuusr__cargo" title={perfil.roleName}>
-                {perfil.roleName}
+          {!compacto && (
+            <>
+              <span className="menuusr__texto">
+                <span className="menuusr__nombre" title={perfil?.fullName}>
+                  {nombre}
+                </span>
+                {perfil && (
+                  <span className="menuusr__cargo" title={perfil.roleName}>
+                    {perfil.roleName}
+                  </span>
+                )}
               </span>
-            )}
-          </span>
-          <span className="i i-down menuusr__flecha" aria-hidden="true" />
+              <span className="i i-down menuusr__flecha" aria-hidden="true" />
+            </>
+          )}
         </button>
 
         {abierto && (
@@ -189,7 +204,7 @@ export function MenuUsuario() {
               </button>
               {enConfiguracion ? (
                 <Link to="/flota" role="menuitem" tabIndex={-1} className="menuusr__item">
-                  <span className="i i-nav" aria-hidden="true" />
+                  <span className="i i-map" aria-hidden="true" />
                   Torre de control
                 </Link>
               ) : (

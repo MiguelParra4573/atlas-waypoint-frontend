@@ -1,4 +1,4 @@
-/* Marco de Configuración: cabecera oscura, menú lateral y contenido. */
+/* Marco de Configuración: cabecera oscura, menú lateral con el perfil al pie y contenido. */
 .cfg {
   height: 100vh;
   display: grid;
@@ -17,10 +17,6 @@
   padding: 0 20px;
   background: var(--in-900);
   color: #fff;
-  --menuusr-fg: #fff;
-  --menuusr-fg-2: var(--in-200);
-  --menuusr-activo: var(--in-800);
-  --menuusr-borde: var(--in-400);
 }
 .cfg__cab .a-brand {
   color: #fff;
@@ -52,13 +48,6 @@
 .cfg__volver:hover {
   background: var(--in-700);
 }
-.cfg__usuario {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-left: 16px;
-  border-left: 1px solid var(--in-700);
-}
 .cfg__cab :focus-visible {
   outline-color: #fff;
 }
@@ -73,33 +62,42 @@
     font-size: 0;
   }
   .cfg__etiqueta {
-    display: none;
+    font-size: 11px;
+    letter-spacing: 0.08em;
   }
   .cfg__volver {
     padding: 0 10px;
   }
-  .cfg__usuario {
-    padding-left: 8px;
+}
+
+/* El texto completo sigue en el nombre del enlace (`aria-label`). */
+@media (max-width: 420px) {
+  .cfg__volver-resto {
+    display: none;
   }
 }
 
+/* Columna fija: la lista se desplaza y el perfil queda al pie. El desplazamiento es solo de la
+   lista, para que el menú del perfil no salga recortado. */
 .cfg__menu {
   grid-area: menu;
-  overflow: auto;
-  padding: 24px 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   background: var(--surface);
   border-right: 1px solid var(--border);
 }
-.cfg__menu-titulo,
-.cfg__menu-sub {
-  padding: 0 24px;
+.cfg__lista {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 0 16px;
 }
-.cfg__menu-titulo {
-  font-size: 24px;
-}
-.cfg__menu-sub {
-  margin-bottom: 8px;
-  color: var(--text-2);
+.cfg__perfil {
+  flex: none;
+  padding: 8px 12px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
 }
 .cfg__grupo {
   margin-top: 16px;
@@ -109,6 +107,9 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-2);
+}
+.cfg__item:focus-visible {
+  outline-offset: -2px;
 }
 .cfg__item {
   display: block;
@@ -132,6 +133,11 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
+}
+
+/* Los z-index internos de Leaflet (hasta 1000) no pasan por encima del menú del perfil. */
+.cfg__contenido .leaflet-container {
+  isolation: isolate;
 }
 
 /* Marco de cada pantalla: migas, título, subtítulo y acciones. */
@@ -226,7 +232,6 @@
     left: 0;
     z-index: 17;
     width: min(300px, 85vw);
-    overscroll-behavior: contain;
     box-shadow: var(--sh-3);
     visibility: hidden;
     transform: translateX(-100%);
@@ -237,9 +242,13 @@
   }
   .cfg__cerrar {
     display: inline-grid;
-    width: 40px;
-    height: 40px;
-    margin: -16px 12px 4px auto;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin: 8px 12px 0 auto;
+  }
+  .cfg__lista {
+    overscroll-behavior: contain;
   }
   .cfg__velo {
     position: fixed;

@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { Forbidden } from '../auth/RequirePermission'
 import { useSessionStore } from '../auth/sessionStore'
 import { MenuUsuario } from '../perfil/MenuUsuario'
+import '../../shared/ui/iconosNavegacion.css'
 import { Marca } from '../../shared/ui/Marca'
 import { ToastProvider } from '../../shared/ui/Toast'
 import { SeccionContext } from './seccionActual'
@@ -61,13 +62,13 @@ export function ConfigLayout() {
         <header className="cfg__cab" inert={menuAbierto}>
           <Marca />
           <span className="cfg__etiqueta">Configuración</span>
-          <NavLink to="/flota" className="cfg__volver">
+          {/* El texto visible se acorta en pantallas muy estrechas; el nombre no cambia. */}
+          <NavLink to="/flota" className="cfg__volver" aria-label="Volver a la operación">
             <span className="i i-20 i-left" aria-hidden="true" />
-            Volver a la operación
+            <span>
+              Volver <span className="cfg__volver-resto">a la operación</span>
+            </span>
           </NavLink>
-          <div className="cfg__usuario">
-            <MenuUsuario />
-          </div>
         </header>
         <div className="cfg__barra" inert={menuAbierto}>
           <button
@@ -78,15 +79,12 @@ export function ConfigLayout() {
             aria-controls="cfg-menu"
             onClick={() => setMenuAbierto(true)}
           >
+            <span className="i i-menu" aria-hidden="true" />
             Secciones
             {actual && <span className="cfg__secciones-actual">{actual.etiqueta}</span>}
           </button>
         </div>
-        <nav
-          id="cfg-menu"
-          className={menuAbierto ? 'cfg__menu cfg__menu--abierto' : 'cfg__menu'}
-          aria-label="Configuración"
-        >
+        <div id="cfg-menu" className={menuAbierto ? 'cfg__menu cfg__menu--abierto' : 'cfg__menu'}>
           <button
             ref={botonCerrar}
             type="button"
@@ -96,26 +94,29 @@ export function ConfigLayout() {
           >
             <span className="i i-20 i-x" aria-hidden="true" />
           </button>
-          <h2 className="a-h2 cfg__menu-titulo">Configuración</h2>
-          <p className="cfg__menu-sub">Parámetros de la operación</p>
-          {grupos.map((g) => (
-            <div key={g.etiqueta} role="group" aria-label={g.etiqueta}>
-              <p className="cfg__grupo" aria-hidden="true">
-                {g.etiqueta}
-              </p>
-              {g.secciones.map((s) => (
-                <NavLink
-                  key={s.ruta}
-                  to={s.ruta}
-                  className="cfg__item"
-                  onClick={() => setMenuAbierto(false)}
-                >
-                  {s.etiqueta}
-                </NavLink>
-              ))}
-            </div>
-          ))}
-        </nav>
+          <nav className="cfg__lista" aria-label="Configuración">
+            {grupos.map((g) => (
+              <div key={g.etiqueta} role="group" aria-label={g.etiqueta}>
+                <p className="cfg__grupo" aria-hidden="true">
+                  {g.etiqueta}
+                </p>
+                {g.secciones.map((s) => (
+                  <NavLink
+                    key={s.ruta}
+                    to={s.ruta}
+                    className="cfg__item"
+                    onClick={() => setMenuAbierto(false)}
+                  >
+                    {s.etiqueta}
+                  </NavLink>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <div className="cfg__perfil">
+            <MenuUsuario />
+          </div>
+        </div>
         {menuAbierto && (
           <div className="cfg__velo" aria-hidden="true" onClick={() => setMenuAbierto(false)} />
         )}
