@@ -4,6 +4,7 @@ import { logout } from '../auth/authService'
 import { useTieneAlgunPermiso } from '../auth/sessionStore'
 import { PERMISOS_CONFIGURACION } from '../configuracion/secciones'
 import '../../shared/ui/iconosNavegacion.css'
+import { refSalida } from '../../shared/ui/movimiento'
 import { Avatar } from './Avatar'
 import './perfil.css'
 import { PerfilModal } from './PerfilModal'
@@ -163,7 +164,7 @@ export function MenuUsuario({ compacto = false }: Props) {
         </button>
 
         {abierto && (
-          <div className="menuusr__panel">
+          <div ref={refSalida} className="menuusr__panel">
             <div className="menuusr__cabecera" id={idCabecera}>
               <Avatar nombre={perfil?.fullName} tamano="md" />
               <div className="menuusr__datos">

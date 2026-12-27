@@ -219,8 +219,10 @@
   place-items: center;
   padding: 24px;
   background: var(--overlay);
+  animation: aparecer var(--dur-media) var(--curva);
 }
 .modal {
+  animation: entrar-desde-abajo var(--dur-media) var(--curva);
   display: flex;
   flex-direction: column;
   width: min(100%, 560px);
@@ -312,8 +314,10 @@
   place-items: center;
   padding: 24px;
   background: var(--overlay);
+  animation: aparecer var(--dur-media) var(--curva);
 }
 .dialogo {
+  animation: entrar-desde-abajo var(--dur-media) var(--curva);
   width: min(100%, 420px);
   display: flex;
   flex-direction: column;
@@ -343,6 +347,7 @@
   max-width: min(100vw - 48px, 380px);
 }
 .aviso {
+  animation: entrar-desde-abajo var(--dur-media) var(--curva);
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import './primitivas.css'
+import { refSalida } from './movimiento'
 import { useDevolverFoco } from './useDevolverFoco'
 import { Boton } from './Boton'
 import type { NombreIcono } from './iconos'
@@ -53,7 +54,7 @@ export function ConfirmDialog({
   }
 
   return (
-    <div className="dialogo__velo" onKeyDown={alTeclear}>
+    <div ref={refSalida} className="dialogo__velo" onKeyDown={alTeclear}>
       <div
         role="alertdialog"
         aria-modal="true"

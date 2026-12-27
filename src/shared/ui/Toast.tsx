@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AvisosContext, type TipoAviso } from './useToast'
 import './primitivas.css'
+import { refSalida } from './movimiento'
 
 interface Aviso {
   id: number
@@ -46,7 +47,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="avisos" role="status" aria-live="polite">
         {avisos.map((a) => (
-          <div key={a.id} className={`aviso aviso--${a.tipo}`}>
+          <div key={a.id} ref={refSalida} className={`aviso aviso--${a.tipo}`}>
             <span>{a.mensaje}</span>
             <button
               type="button"

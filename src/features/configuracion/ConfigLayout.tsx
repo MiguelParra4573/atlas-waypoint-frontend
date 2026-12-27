@@ -6,6 +6,7 @@ import { MenuUsuario } from '../perfil/MenuUsuario'
 import '../../shared/ui/iconosNavegacion.css'
 import { Boton } from '../../shared/ui/Boton'
 import { Marca } from '../../shared/ui/Marca'
+import { refSalida } from '../../shared/ui/movimiento'
 import { ToastProvider } from '../../shared/ui/Toast'
 import { SeccionContext } from './seccionActual'
 import { gruposPermitidos, SECCIONES_CONFIGURACION } from './secciones'
@@ -152,7 +153,12 @@ export function ConfigLayout() {
           </div>
         </div>
         {menuAbierto && (
-          <div className="cfg__velo" aria-hidden="true" onClick={() => setMenuAbierto(false)} />
+          <div
+            ref={refSalida}
+            className="cfg__velo"
+            aria-hidden="true"
+            onClick={() => setMenuAbierto(false)}
+          />
         )}
         <main className="cfg__contenido" inert={menuAbierto}>
           <SeccionContext
