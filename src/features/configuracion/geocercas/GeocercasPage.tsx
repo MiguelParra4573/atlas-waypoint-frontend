@@ -4,6 +4,8 @@ import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { useToast } from '../../../shared/ui/useToast'
 import { useTienePermiso } from '../../auth/sessionStore'
+import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { AsignarVehiculos } from './AsignarVehiculos'
 import {
@@ -67,6 +69,7 @@ export function GeocercasPage() {
   const [errorPoligono, setErrorPoligono] = useState<string | null>(null)
 
   const lista = geocercas.data ?? []
+  const pag = usePaginaEnPantalla(geocercas.data, '')
   const seleccionada = lista.find((g) => g.id === seleccionadaId) ?? null
   const dibujando = modo.tipo !== 'ver'
   const editada = modo.tipo === 'editar' ? (lista.find((g) => g.id === modo.id) ?? null) : null
@@ -89,6 +92,12 @@ export function GeocercasPage() {
     },
     onError: (e) => avisar(e.message, 'error'),
   })
+
+  /** Elegida en el mapa: la tabla salta a la página donde está. */
+  function elegirEnMapa(id: string) {
+    setSeleccionadaId(id)
+    pag.irAFila(lista.findIndex((g) => g.id === id))
+  }
 
   function nueva() {
     setSeleccionadaId(null)
@@ -184,7 +193,7 @@ export function GeocercasPage() {
               dibujando={dibujando}
               vertices={editor.vertices}
               cerrado={editor.cerrado}
-              onSeleccionar={setSeleccionadaId}
+              onSeleccionar={elegirEnMapa}
               onClicMapa={alAgregar}
               onMoverVertice={(indice, vertice) => dispatch({ tipo: 'mover', indice, vertice })}
               onEliminarVertice={(indice) => dispatch({ tipo: 'eliminar', indice })}
@@ -206,12 +215,17 @@ export function GeocercasPage() {
           <DataTable
             etiqueta="Geocercas"
             columnas={columnas}
-            filas={lista}
+            filas={pag.visibles}
             clave={(g) => g.id}
             seleccionada={seleccionadaId}
             {...(!dibujando && { onSeleccionar: (g: Geocerca) => setSeleccionadaId(g.id) })}
             cargando={geocercas.isPending}
             vacio="Aún no hay geocercas. Crea la primera con «Nueva geocerca»."
+          />
+          <Paginador
+            pagina={pag.pagina}
+            total={geocercas.isError && !geocercas.data ? 0 : pag.total}
+            onCambio={pag.irA}
           />
           {seleccionada && !dibujando && (
             <section className="a-card geo__detalle" aria-label={`Detalle de ${seleccionada.name}`}>

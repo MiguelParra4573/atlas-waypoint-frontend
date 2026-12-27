@@ -4,6 +4,7 @@ import { fechaHoraLarga } from '../../../shared/tiempo'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input, Select } from '../../../shared/ui/Field'
 import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginacion } from '../../../shared/ui/usePaginacion'
 import {
   ENTIDADES_AUDITORIA,
   etiquetaAccionAuditoria,
@@ -13,36 +14,38 @@ import { validarFechaIso } from '../../../shared/validacion'
 import { type Usuario } from '../acceso/accesoApi'
 import { listarTodas } from '../listarTodas'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
-import {
-  TAMANO_AUDITORIA,
-  listarAuditoria,
-  rutaLegible,
-  textoDetalle,
-  type EntradaAuditoria,
-} from './auditoriaApi'
+import { listarAuditoria, rutaLegible, textoDetalle, type EntradaAuditoria } from './auditoriaApi'
 
 const SIN_FILTROS = { entityType: '', actorId: '', desde: '', hasta: '' }
 
 const COLUMNAS: Columna<EntradaAuditoria>[] = [
   { id: 'fecha', encabezado: 'Fecha (Quito)', celda: (e) => fechaHoraLarga(e.at) },
-  { id: 'actor', encabezado: 'Actor', celda: (e) => e.actorEmail ?? 'Sistema' },
+  {
+    id: 'actor',
+    encabezado: 'Actor',
+    celda: (e) => <span className="aud__actor">{e.actorEmail ?? 'Sistema'}</span>,
+  },
   { id: 'accion', encabezado: 'Acción', celda: (e) => etiquetaAccionAuditoria(e.action) },
   { id: 'entidad', encabezado: 'Entidad', celda: (e) => etiquetaEntidadAuditoria(e.entityType) },
   {
     id: 'solicitud',
     encabezado: 'Solicitud',
     celda: (e) => (
-      <code>
+      <code className="aud__codigo">
         {e.httpMethod} {rutaLegible(e.path)} · {e.status}
       </code>
     ),
   },
-  { id: 'detalle', encabezado: 'Detalle', celda: (e) => <code>{textoDetalle(e.detail)}</code> },
+  {
+    id: 'detalle',
+    encabezado: 'Detalle',
+    celda: (e) => <code className="aud__codigo">{textoDetalle(e.detail)}</code>,
+  },
 ]
 
 export function AuditoriaPage() {
   const [filtros, setFiltros] = useState(SIN_FILTROS)
-  const [pagina, setPagina] = useState(0)
+  const paginacion = usePaginacion(JSON.stringify(filtros))
   const usuarios = useQuery({
     queryKey: ['configuracion', 'usuarios-todos'],
     queryFn: () => listarTodas<Usuario>('/users'),
@@ -58,18 +61,19 @@ export function AuditoriaPage() {
   const invalido = Boolean(errorDesde ?? errorHasta ?? errorRango)
 
   const consulta = useQuery({
-    queryKey: ['auditoria', filtros, pagina],
-    queryFn: () => listarAuditoria({ ...filtros, pagina }),
+    queryKey: ['auditoria', filtros, paginacion.pagina, paginacion.tamano],
+    queryFn: () =>
+      listarAuditoria({ ...filtros, pagina: paginacion.pagina, tamano: paginacion.tamano }),
     enabled: !invalido,
     placeholderData: keepPreviousData,
   })
 
   function filtrar(cambio: Partial<typeof SIN_FILTROS>) {
     setFiltros((f) => ({ ...f, ...cambio }))
-    setPagina(0)
   }
 
   const total = consulta.data?.total ?? 0
+  const pagina = paginacion.limitar(consulta.isFetching ? undefined : consulta.data?.total)
 
   return (
     <PaginaConfiguracion subtitulo={`${total} registros. Solo lectura.`}>
@@ -139,7 +143,7 @@ export function AuditoriaPage() {
           vacio="Sin registros para estos filtros."
         />
       )}
-      <Paginador pagina={pagina} tamano={TAMANO_AUDITORIA} total={total} onCambio={setPagina} />
+      <Paginador pagina={pagina} total={consulta.isError ? 0 : total} onCambio={paginacion.irA} />
     </PaginaConfiguracion>
   )
 }

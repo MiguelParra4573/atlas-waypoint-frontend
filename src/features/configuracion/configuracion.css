@@ -28,6 +28,7 @@
 }
 .cfg {
   height: 100vh;
+  height: 100dvh;
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
   grid-template-rows: 56px minmax(0, 1fr);
@@ -282,6 +283,24 @@
   justify-content: flex-end;
 }
 
+/* Auditoría: el correo y las rutas, sin espacios donde partir, ceden ancho en vez de desbordar. */
+.aud__actor,
+.aud__codigo {
+  display: inline-block;
+  overflow-wrap: anywhere;
+}
+.aud__actor {
+  min-width: 8rem;
+}
+.aud__codigo {
+  min-width: 6rem;
+}
+@media (min-width: 901px) and (max-width: 1279px) {
+  .aud__codigo {
+    font-size: 12px;
+  }
+}
+
 /* El botón «Secciones» y el de cierre solo existen en pantallas estrechas. */
 .cfg__barra,
 .cfg__cerrar {
@@ -315,6 +334,11 @@
     height: auto;
     min-height: 40px;
     max-width: 100%;
+  }
+  .cfg__secciones .a-btn__texto {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
   }
   .cfg__secciones-actual {
     min-width: 0;
@@ -408,9 +432,6 @@
   .cfg__contenido .chips .a-chip:focus-visible {
     outline-offset: -4px;
   }
-  .cfg__contenido .paginador {
-    flex-wrap: wrap;
-  }
 
   /* La tabla se desplaza sola, sin ensanchar la página, con la primera columna fija. */
   .cfg__contenido .tabla {
@@ -424,18 +445,7 @@
     position: sticky;
     left: 0;
     z-index: 1;
-    background: var(--bg);
     box-shadow: 1px 0 0 var(--border);
-  }
-  .cfg__contenido .modal .tabla th:first-child,
-  .cfg__contenido .modal .tabla td:first-child {
-    background: var(--surface);
-  }
-  .cfg__contenido .tabla .tabla__fila--selecc:hover > td:first-child {
-    background: var(--surface-2);
-  }
-  .cfg__contenido .tabla .tabla__fila[aria-current='true'] > td:first-child {
-    background: var(--in-bg);
   }
 
   /* Mapas: alto útil que deja a la vista con qué desplazar la página. */

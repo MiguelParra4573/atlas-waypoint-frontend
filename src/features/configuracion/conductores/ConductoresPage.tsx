@@ -4,6 +4,8 @@ import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { useToast } from '../../../shared/ui/useToast'
+import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { AsignarVehiculoPanel } from './AsignarVehiculoPanel'
 import type { Conductor } from './conductoresApi'
@@ -32,6 +34,7 @@ function columnasConductores({ onEditar, onAsignar, onLiberar, onCambiarActivo }
     {
       id: 'vehiculo',
       encabezado: 'Vehículo',
+      sinCorte: true,
       celda: (c) => c.plate ?? '—',
     },
     {
@@ -109,6 +112,7 @@ export function ConductoresPage() {
   const visibles = conductores.filter(
     (c) => filtro === 'TODOS' || (filtro === 'ACTIVOS') === c.active,
   )
+  const pag = usePaginaEnPantalla(data && visibles, filtro)
 
   async function ejecutar(accion: () => Promise<unknown>, exito: string, falla: string) {
     try {
@@ -183,12 +187,13 @@ export function ConductoresPage() {
         <DataTable
           etiqueta="Conductores"
           columnas={columnas}
-          filas={visibles}
+          filas={pag.visibles}
           clave={(c) => c.id}
           cargando={isPending}
           vacio="Ningún conductor coincide"
         />
       )}
+      <Paginador pagina={pag.pagina} total={isError ? 0 : pag.total} onCambio={pag.irA} />
       {editando !== undefined && (
         <ConductorPanel
           key={editando?.id ?? 'nuevo'}

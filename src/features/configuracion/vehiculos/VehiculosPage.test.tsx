@@ -69,7 +69,7 @@ describe('VehiculosPage', () => {
     pantalla()
     expect(await screen.findByText('PBA-1234')).toBeInTheDocument()
     expect(screen.getByText('3 vehículos')).toBeInTheDocument()
-    expect(urls()[0]).toContain('/vehicles?page=0&size=25')
+    expect(urls()[0]).toContain('/vehicles?page=0&size=10')
     expect(urls()[0]).not.toContain('status=')
 
     fireEvent.click(screen.getByRole('button', { name: /^De baja/ }))
@@ -81,12 +81,16 @@ describe('VehiculosPage', () => {
   })
 
   it('pagina en el servidor', async () => {
-    fetchMock.mockResolvedValue(respuestaJson({ items: LISTA, page: 0, size: 25, total: 60 }))
+    fetchMock.mockResolvedValue(respuestaJson({ items: LISTA, page: 0, size: 10, total: 60 }))
     pantalla()
     await screen.findByText('PBA-1234')
-    expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
+    expect(screen.getByText('1–10 de 60')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
-    await waitFor(() => expect(urls().at(-1)).toContain('page=1'))
+    await waitFor(() => expect(urls().at(-1)).toContain('page=1&size=10'))
+
+    fireEvent.change(screen.getByLabelText('Filas por página'), { target: { value: '50' } })
+    await waitFor(() => expect(urls().at(-1)).toContain('page=0&size=50'))
+    localStorage.clear()
   })
 
   it('editar la placa la envía en el PUT; sin cambio no la envía', async () => {

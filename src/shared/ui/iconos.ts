@@ -21,10 +21,12 @@ export const CLASE_ICONO = {
   liberar: 'i-link-off',
   menu: 'i-menu',
   poligono: 'i-pentagon',
+  primera: 'i-chevrons-left',
   reintentar: 'i-rotate-ccw',
   revisar: 'i-eye',
   siguiente: 'i-right',
   subir: 'i-upload',
+  ultima: 'i-chevrons-right',
   volver: 'i-left',
 } as const
 

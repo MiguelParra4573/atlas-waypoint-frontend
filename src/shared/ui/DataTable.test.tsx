@@ -39,6 +39,20 @@ describe('DataTable', () => {
     expect(t.getByText('PCD-5678')).toBeInTheDocument()
   })
 
+  it('una columna sin corte marca su cabecera y sus celdas', () => {
+    render(
+      <DataTable
+        etiqueta="Conductores"
+        columnas={[{ ...columnas[1]!, sinCorte: true }]}
+        filas={filas}
+        clave={(f) => f.id}
+      />,
+    )
+
+    expect(screen.getByRole('columnheader')).toHaveClass('tabla__der', 'tabla__sin-corte')
+    expect(screen.getByRole('cell', { name: 'PBA-1234' })).toHaveClass('tabla__sin-corte')
+  })
+
   it('sin onSeleccionar las filas no son interactivas', () => {
     tabla()
 

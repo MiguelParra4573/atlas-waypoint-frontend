@@ -19,6 +19,8 @@ import {
 import { FormModal } from '../../../shared/ui/FormModal'
 import { useToast } from '../../../shared/ui/useToast'
 import { CamposCoordenadas } from '../CamposCoordenadas'
+import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { MapaPuntos } from './MapaPuntos'
 import {
@@ -111,7 +113,9 @@ export function PuntosDeEntregaPage() {
     queryFn: () => listarPuntos(filtro),
   })
   const puntos = consulta.data ?? []
+  const pag = usePaginaEnPantalla(consulta.data, filtro)
 
+  const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null)
   const [panel, setPanel] = useState(false)
   const [form, setForm] = useState<Formulario>(VACIO)
   const [errores, setErrores] = useState<{
@@ -181,6 +185,11 @@ export function PuntosDeEntregaPage() {
     },
   })
 
+  /** Elegido en el mapa: se marca su fila y la tabla salta a su página. */
+  function seleccionar(id: string) {
+    setSeleccionadoId(id)
+    pag.irAFila(puntos.findIndex((p) => p.id === id))
+  }
   function abrirPanel() {
     setForm(VACIO)
     setErrores({ campos: {}, general: null })
@@ -235,13 +244,19 @@ export function PuntosDeEntregaPage() {
       <DataTable
         etiqueta="Puntos de entrega"
         columnas={columnas}
-        filas={puntos}
+        filas={pag.visibles}
         clave={(p) => p.id}
+        seleccionada={seleccionadoId}
         cargando={consulta.isPending}
         vacio="Todavía no hay puntos de entrega."
       />
+      <Paginador pagina={pag.pagina} total={pag.total} onCambio={pag.irA} />
       <div style={{ marginTop: 24 }}>
-        <MapaPuntos puntos={puntos.filter((p) => p.active)} />
+        <MapaPuntos
+          puntos={puntos.filter((p) => p.active)}
+          seleccionadoId={seleccionadoId}
+          onSeleccionar={seleccionar}
+        />
       </div>
 
       <FormModal

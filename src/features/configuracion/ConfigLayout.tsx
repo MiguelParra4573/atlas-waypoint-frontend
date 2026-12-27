@@ -83,8 +83,7 @@ export function ConfigLayout() {
             aria-controls="cfg-menu"
             onClick={() => setMenuAbierto(true)}
           >
-            Secciones
-            {actual && <span className="cfg__secciones-actual">{actual.etiqueta}</span>}
+            Secciones {actual && <span className="cfg__secciones-actual">{actual.etiqueta}</span>}
           </Boton>
         </div>
         <div id="cfg-menu" className={menuAbierto ? 'cfg__menu cfg__menu--abierto' : 'cfg__menu'}>

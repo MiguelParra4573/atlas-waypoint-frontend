@@ -1,4 +1,5 @@
 import { apiFetch } from '../../../shared/api/http'
+import { listarTodas } from '../listarTodas'
 
 /** `DeliveryResponse` del backend. */
 export interface Entrega {
@@ -37,13 +38,11 @@ export interface VehiculoElegible {
 }
 
 export const CLAVE_ENTREGAS = ['deliveries'] as const
-export const TAMANO_PAGINA_ENTREGAS = 25
 export const CLAVE_VEHICULOS_ELEGIBLES = ['fleet', 'snapshot', 'vehiculos'] as const
 
 /** `GET /deliveries/pending`: solo las entregas todavía sin vehículo asignado. */
-export async function listarPendientes(): Promise<Entrega[]> {
-  const pagina = await apiFetch<{ items: Entrega[] }>('/deliveries/pending?size=200')
-  return pagina.items
+export function listarPendientes(): Promise<Entrega[]> {
+  return listarTodas<Entrega>('/deliveries/pending')
 }
 
 export type EstadoEntrega = 'PENDING' | 'IN_TRANSIT' | 'DELAYED' | 'DELIVERED'
@@ -56,12 +55,12 @@ export interface PaginaEntregas {
 }
 
 /** `GET /deliveries?status`: una página de entregas en ese estado, la más reciente primero. */
-export function listarPorEstado(status: EstadoEntrega, page: number): Promise<PaginaEntregas> {
-  const params = new URLSearchParams({
-    status,
-    page: String(page),
-    size: String(TAMANO_PAGINA_ENTREGAS),
-  })
+export function listarPorEstado(
+  status: EstadoEntrega,
+  page: number,
+  size: number,
+): Promise<PaginaEntregas> {
+  const params = new URLSearchParams({ status, page: String(page), size: String(size) })
   return apiFetch<PaginaEntregas>(`/deliveries?${params}`)
 }
 

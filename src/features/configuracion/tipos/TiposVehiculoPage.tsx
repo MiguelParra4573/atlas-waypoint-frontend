@@ -5,6 +5,8 @@ import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { FilterChips } from '../../../shared/ui/FilterChips'
 import { useToast } from '../../../shared/ui/useToast'
+import { Paginador } from '../../../shared/ui/Paginador'
+import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { TipoPanel } from './TipoPanel'
 import { CLAVE_TIPOS, cambiarActivoTipo, listarTipos, type TipoVehiculo } from './tiposApi'
@@ -69,6 +71,7 @@ export function TiposVehiculoPage() {
   const tipos = useMemo(() => consulta.data ?? [], [consulta.data])
   const activos = tipos.filter((t) => t.active).length
   const visibles = tipos.filter((t) => filtro === 'todos' || (filtro === 'activos') === t.active)
+  const pag = usePaginaEnPantalla(consulta.data && visibles, filtro)
 
   const cambiar = useMutation({
     mutationFn: (t: TipoVehiculo) => cambiarActivoTipo(t.code, !t.active),
@@ -118,12 +121,13 @@ export function TiposVehiculoPage() {
         <DataTable
           etiqueta="Tipos de vehículo"
           columnas={columnasTipos(setEditando, setACambiar)}
-          filas={visibles}
+          filas={pag.visibles}
           clave={(t) => t.code}
           cargando={consulta.isPending}
           vacio="Ningún tipo coincide."
         />
       )}
+      <Paginador pagina={pag.pagina} total={consulta.isError ? 0 : pag.total} onCambio={pag.irA} />
       {editando !== undefined && (
         <TipoPanel
           key={editando?.code ?? 'nuevo'}

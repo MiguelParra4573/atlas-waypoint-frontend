@@ -1,8 +1,6 @@
 import { apiFetch } from '../../../shared/api/http'
 import { etiquetaTipoAlerta } from '../../../shared/ui/etiquetas'
 
-export const TAMANO_AUDITORIA = 50
-
 /** `AuditEntryResponse` del backend. */
 export interface EntradaAuditoria {
   id: string
@@ -32,6 +30,7 @@ export interface FiltrosAuditoria {
   desde: string
   hasta: string
   pagina: number
+  tamano: number
 }
 
 /** Instante UTC de un día de Quito (Ecuador no tiene horario de verano: UTC-5 fijo). */
@@ -40,7 +39,7 @@ export function instanteQuito(dia: string, finDeDia: boolean): string {
 }
 
 export function listarAuditoria(f: FiltrosAuditoria): Promise<PaginaAuditoria> {
-  const q = new URLSearchParams({ page: String(f.pagina), size: String(TAMANO_AUDITORIA) })
+  const q = new URLSearchParams({ page: String(f.pagina), size: String(f.tamano) })
   if (f.entityType) q.set('entityType', f.entityType)
   if (f.actorId) q.set('actorId', f.actorId)
   if (f.desde) q.set('desde', instanteQuito(f.desde, false))

@@ -13,6 +13,7 @@ interface PropsMapa {
   dibujando: boolean
   vertices: Vertice[]
   cerrado: boolean
+  onSeleccionar: (id: string) => void
   onClicMapa: (v: Vertice) => void
   onMoverVertice: (i: number, v: Vertice) => void
   onEliminarVertice: (i: number) => void
@@ -25,6 +26,9 @@ vi.mock('./GeocercasMapa', () => ({
       <p>{p.geocercas.length} polígonos</p>
       <p>{p.dibujando ? `${p.vertices.length} vértices` : 'sin borrador'}</p>
       <p>{p.cerrado ? 'cerrado' : 'abierto'}</p>
+      <button type="button" onClick={() => p.onSeleccionar(p.geocercas.at(-1)!.id)}>
+        Elegir la última geocerca
+      </button>
       <button type="button" onClick={() => p.onClicMapa({ lat: -0.1, lon: -78.1 })}>
         Clic A
       </button>
@@ -161,6 +165,23 @@ describe('GeocercasPage', () => {
     expect(within(inactiva).getByText('Global')).toBeInTheDocument()
     expect(within(inactiva).getByText('Inactiva')).toBeInTheDocument()
     expect(screen.getByText('2 polígonos')).toBeInTheDocument()
+  })
+
+  it('al elegir una geocerca en el mapa la tabla salta a su página', async () => {
+    const muchas = Array.from({ length: 12 }, (_, i) => ({
+      ...ORIENTE,
+      id: `z${i + 1}`,
+      name: `Zona ${i + 1}`,
+    }))
+    simular((url) => (url.includes('/geofences?') ? pagina(muchas) : undefined), vehiculos)
+    abrir([])
+    await screen.findByRole('row', { name: /Zona 1 / })
+    expect(screen.queryByRole('row', { name: /Zona 12/ })).not.toBeInTheDocument()
+
+    clic('Elegir la última geocerca')
+
+    expect(screen.getByRole('row', { name: /Zona 12/ })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByText('11–12 de 12')).toBeInTheDocument()
   })
 
   it('avisa si no se pueden cargar', async () => {

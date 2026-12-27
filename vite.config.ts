@@ -10,6 +10,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './src/setupTests.ts',
+    // Las hojas con iconos se leen de verdad: una prueba comprueba que cada uno tenga su dibujo.
+    css: { include: [/\/(atlas|iconos\w*)\.css/] },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],

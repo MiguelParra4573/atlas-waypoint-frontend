@@ -124,13 +124,47 @@
 }
 
 /* ── Tabla ────────────────────────────────────────────────────── */
+/* Fondos opacos: la columna fija del celular los reutiliza sin dejar ver lo que pasa por debajo. */
+:root {
+  --tabla-base: #ffffff;
+  --tabla-alterna: #f3f5f7;
+  --tabla-cursor: #e4e8ed;
+  --tabla-cab: #e9ecf0;
+}
+.a-dark {
+  --tabla-base: #1b1f24;
+  --tabla-alterna: #22272e;
+  --tabla-cursor: #303741;
+  --tabla-cab: #2a3038;
+}
 .tabla table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
 }
-.tabla th {
+/* Cada fila decide su fondo en `--fondo-fila` y todas sus celdas lo pintan. Prioridad:
+   seleccionada, cursor, alterna, base. */
+.tabla tr {
+  --fondo-fila: var(--tabla-base);
+}
+.tabla thead tr {
+  --fondo-fila: var(--tabla-cab);
+}
+.tabla tbody tr:nth-child(even) {
+  --fondo-fila: var(--tabla-alterna);
+}
+.tabla tbody tr.tabla__fila:hover {
+  --fondo-fila: var(--tabla-cursor);
+}
+.tabla tbody tr.tabla__fila[aria-current='true'] {
+  --fondo-fila: var(--in-bg);
+}
+.tabla th,
+.tabla td {
   padding: 12px;
+  background: var(--fondo-fila);
+}
+.tabla th {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -139,26 +173,40 @@
   border-bottom: 1px solid var(--border-input);
 }
 .tabla td {
-  padding: 12px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
 .tabla__der {
   text-align: right;
 }
+.tabla__sin-corte {
+  white-space: nowrap;
+}
 .tabla__fila--selecc {
   cursor: pointer;
-}
-.tabla__fila--selecc:hover {
-  background: var(--surface-2);
-}
-.tabla__fila[aria-current='true'] {
-  background: var(--in-bg);
 }
 .tabla__estado {
   padding: 32px 12px;
   text-align: center;
   color: var(--text-2);
+}
+
+/* Ventanas medianas (menú lateral y tabla a la vez): menos relleno para que no desborde. Si aun así
+   no cabe, se desplaza la tabla y no la página. */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .tabla {
+    overflow-x: auto;
+  }
+  .tabla th,
+  .tabla td {
+    padding-inline: 8px;
+  }
+  .tabla th {
+    letter-spacing: 0.02em;
+  }
+  .tabla .cfgacciones {
+    gap: 4px;
+  }
 }
 
 /* ── Ventana modal de formulario ──────────────────────────────── */
@@ -313,11 +361,60 @@
 /* ── Paginador ────────────────────────────────────────────────── */
 .paginador {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 8px 16px;
   margin-top: 12px;
+  /* Los botones se compactan según el ancho disponible, no el de la ventana. */
+  container-type: inline-size;
 }
 .paginador__texto {
   color: var(--text-2);
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.paginador__botones {
+  display: flex;
+  gap: 8px;
+}
+.paginador .a-btn {
+  height: 40px;
+  min-width: 40px;
+}
+.paginador .a-btn__texto:empty {
+  display: none;
+}
+/* `aria-disabled` en lugar de `disabled`: el botón recién pulsado no pierde el foco. */
+.paginador .a-btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--surface);
+}
+.paginador__tamano {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.paginador__tamano .a-select {
+  width: auto;
+  min-width: 76px;
+}
+/* Sin sitio para los cuatro con texto: quedan solo los iconos; el nombre sigue para el lector. */
+@container (max-width: 340px) {
+  .paginador__botones .a-btn {
+    position: relative;
+    width: 40px;
+    padding: 0;
+  }
+  .paginador__botones .a-btn__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }

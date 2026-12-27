@@ -25,10 +25,11 @@ export interface AlertPage {
   total: number
 }
 
-export const TAMANO_PAGINA = 20
+/** La torre solo ve las primeras: el panel lateral no pagina. */
+export const TAMANO_TORRE = 20
 
-export function listarAlertas(page: number): Promise<AlertPage> {
-  return apiFetch<AlertPage>(`/alerts?page=${page}&size=${TAMANO_PAGINA}`)
+export function listarAlertas(page: number, size: number): Promise<AlertPage> {
+  return apiFetch<AlertPage>(`/alerts?page=${page}&size=${size}`)
 }
 
 export function reconocerAlerta(id: string): Promise<Alert> {

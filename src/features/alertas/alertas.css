@@ -91,11 +91,11 @@
 }
 
 .alertas__paginas {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   padding: 12px 20px;
   border-top: 1px solid var(--border);
+}
+.alertas__paginas .paginador {
+  margin-top: 0;
 }
 
 .alertas--pagina {

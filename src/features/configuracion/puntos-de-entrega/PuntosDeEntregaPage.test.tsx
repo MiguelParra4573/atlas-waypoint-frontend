@@ -12,7 +12,17 @@ vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: { children: ReactNode }) => <div data-testid="mapa">{children}</div>,
   TileLayer: () => null,
   Tooltip: () => null,
-  Circle: ({ radius }: { radius: number }) => <div data-testid="circulo">{radius}</div>,
+  Circle: ({
+    radius,
+    eventHandlers,
+  }: {
+    radius: number
+    eventHandlers?: { click: () => void }
+  }) => (
+    <div data-testid="circulo" onClick={eventHandlers?.click}>
+      {radius}
+    </div>
+  ),
   useMapEvents: (h: { click: (e: unknown) => void }) => {
     mapa.clic = h.click
     return null
@@ -51,6 +61,24 @@ describe('PuntosDeEntregaPage', () => {
   afterEach(() => {
     fetchMock.mockReset()
     vi.unstubAllGlobals()
+  })
+
+  it('al elegir un punto en el mapa la tabla salta a su página y lo marca', async () => {
+    const muchos = Array.from({ length: 12 }, (_, i) => ({
+      ...PUNTOS[0]!,
+      id: `p${i + 1}`,
+      name: `Punto ${i + 1}`,
+      radiusM: i + 1,
+    }))
+    fetchMock.mockResolvedValue(respuestaJson({ items: muchos, page: 0, size: 200, total: 12 }))
+    pantalla()
+    await screen.findByText('Punto 1')
+    expect(screen.queryByText('Punto 12')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getAllByTestId('circulo')[11]!)
+
+    expect(screen.getByRole('row', { name: /Punto 12/ })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByText('11–12 de 12')).toBeInTheDocument()
   })
 
   it('lista los puntos y dibuja un círculo con su radio', async () => {
