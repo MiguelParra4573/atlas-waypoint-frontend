@@ -262,3 +262,78 @@
     transition: transform 0.16s ease-out;
   }
 }
+
+/* Contenido en pantallas estrechas. Los selectores llevan `.cfg__contenido` delante para ganar a
+   las hojas de cada página, que se cargan después que esta. */
+@media (max-width: 900px) {
+  .cfg__contenido .cfgpag {
+    padding: 16px 16px 32px;
+  }
+  .cfg__contenido .cfgpag__cab {
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .cfg__contenido .cfgpag__cab > div {
+    min-width: 0;
+  }
+  /* Solo las acciones de la cabecera: las que van dentro de una celda siguen en una línea. */
+  .cfg__contenido .cfgpag__cab .cfgpag__acciones {
+    flex-wrap: wrap;
+  }
+
+  /* Filtros: cada control en su fila. */
+  .cfg__contenido .cfgbarra > *,
+  .cfg__contenido .acc__barra > * {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .cfg__contenido .cfgbarra .a-search {
+    width: 100%;
+  }
+  .cfg__contenido .chips {
+    overflow-x: auto;
+  }
+  /* Por dentro: la franja con desplazamiento recortaría el contorno exterior. */
+  .cfg__contenido .chips .a-chip:focus-visible {
+    outline-offset: -4px;
+  }
+  .cfg__contenido .paginador {
+    flex-wrap: wrap;
+  }
+
+  /* La tabla se desplaza sola, sin ensanchar la página, con la primera columna fija. */
+  .cfg__contenido .tabla {
+    overflow-x: auto;
+  }
+  .cfg__contenido .tabla table:has(th:nth-child(4)) {
+    min-width: 40rem;
+  }
+  .cfg__contenido .tabla th:first-child,
+  .cfg__contenido .tabla td:first-child:not(.tabla__estado) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--bg);
+    box-shadow: 1px 0 0 var(--border);
+  }
+  .cfg__contenido .modal .tabla th:first-child,
+  .cfg__contenido .modal .tabla td:first-child {
+    background: var(--surface);
+  }
+  .cfg__contenido .tabla .tabla__fila--selecc:hover > td:first-child {
+    background: var(--surface-2);
+  }
+  .cfg__contenido .tabla .tabla__fila[aria-current='true'] > td:first-child {
+    background: var(--in-bg);
+  }
+
+  /* Mapas: alto útil que deja a la vista con qué desplazar la página. */
+  .cfg__contenido .geo__lienzo {
+    height: clamp(240px, 55dvh, 420px);
+  }
+  .cfg__contenido .leaflet-container {
+    min-height: 240px;
+    max-height: max(240px, 55dvh);
+  }
+}
