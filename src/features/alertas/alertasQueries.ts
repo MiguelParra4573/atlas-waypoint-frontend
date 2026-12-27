@@ -13,6 +13,7 @@ import {
   TAMANO_TORRE,
   type Alert,
   type ConsultaBandeja,
+  type VehiculoEnBandeja,
 } from './alertasApi'
 
 /** El stream SSE (evento `alert`) mantiene la caché al día; este sondeo es solo la red de seguridad. */
@@ -66,6 +67,11 @@ export function useReconocerVarias() {
     mutationFn: reconocerAlertas,
     onSettled: () => invalidarAlertas(queryClient),
   })
+}
+
+/** Los ids de un vehículo que todavía se pueden reconocer. */
+export function sinReconocer(vehiculo: VehiculoEnBandeja): string[] {
+  return vehiculo.alerts.filter((a) => a.status === 'ACTIVE').map((a) => a.id)
 }
 
 export function contarSinReconocer(alertas: readonly Alert[]): number {
