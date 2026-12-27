@@ -1,15 +1,17 @@
 import 'leaflet/dist/leaflet.css'
-import { useEffect } from 'react'
-import { CircleMarker, MapContainer, Tooltip, useMap, ZoomControl } from 'react-leaflet'
+import { useEffect, useState } from 'react'
+import { MapContainer, useMap, ZoomControl } from 'react-leaflet'
 import { CapaBase } from '../../shared/mapa/CapaBase'
 import { QUITO } from '../../shared/geo'
-import { estiloMarcador, tieneSenal } from './listaFlota'
+import { CONSULTA_ESTRECHA, useCoincide } from '../../shared/ui/medios'
+import { Anclar, Enfocar, PlacasCercanas } from './capasDelMapa'
+import { tieneSenal } from './listaFlota'
+import { MarcadorVehiculo, ZonaDeToque } from './MarcadorVehiculo'
 import type { VehiculoEnVivo } from './types'
 
 interface Props {
   vehiculos: VehiculoEnVivo[]
   ahora: number
-  onSeleccionar: (id: string) => void
 }
 
 /**
@@ -27,7 +29,11 @@ function AjustarAlTamano() {
   return null
 }
 
-export function FlotaMapa({ vehiculos, ahora, onSeleccionar }: Props) {
+const SIN_PLACAS: ReadonlySet<string> = new Set()
+
+export function FlotaMapa({ vehiculos, ahora }: Props) {
+  const estrecha = useCoincide(CONSULTA_ESTRECHA)
+  const [etiquetados, setEtiquetados] = useState(SIN_PLACAS)
   return (
     <MapContainer
       center={QUITO}
@@ -38,16 +44,18 @@ export function FlotaMapa({ vehiculos, ahora, onSeleccionar }: Props) {
       <CapaBase />
       <AjustarAlTamano />
       <ZoomControl position="bottomright" />
+      <Enfocar />
+      <Anclar />
+      <PlacasCercanas vehiculos={vehiculos} onCambio={setEtiquetados} />
+      {/* Todas las zonas de toque antes que los círculos, para que no los tapen. */}
+      {estrecha && vehiculos.map((v) => <ZonaDeToque key={v.id} vehiculo={v} />)}
       {vehiculos.map((v) => (
-        <CircleMarker
+        <MarcadorVehiculo
           key={v.id}
-          center={[v.lat, v.lon]}
-          radius={7}
-          pathOptions={estiloMarcador(v.status, tieneSenal(v, ahora))}
-          eventHandlers={{ click: () => onSeleccionar(v.id) }}
-        >
-          <Tooltip>{v.plate}</Tooltip>
-        </CircleMarker>
+          vehiculo={v}
+          conSenal={tieneSenal(v, ahora)}
+          etiquetado={etiquetados.has(v.id)}
+        />
       ))}
     </MapContainer>
   )

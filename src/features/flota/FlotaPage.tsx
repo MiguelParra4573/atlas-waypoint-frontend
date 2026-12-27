@@ -1,19 +1,30 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { hoyEnQuito, sumarDias } from '../../shared/tiempo'
-import { contarSinReconocer, useAlertas } from '../alertas/alertasQueries'
-import { PanelAlertas } from '../alertas/PanelAlertas'
+import { coincide, CONSULTA_ESTRECHA, CONSULTA_MENOS_MOVIMIENTO } from '../../shared/ui/medios'
+import { AlertasOperativas } from '../alertas/AlertasOperativas'
+import { useAlertas } from '../alertas/alertasQueries'
+import { resumirOperativas } from '../alertas/operativas'
+import { usePanelContraido } from '../alertas/usePanelContraido'
 import { FlotaMapa } from './FlotaMapa'
 import { pedirSnapshot } from './flotaApi'
 import { useFlotaStore } from './flotaStore'
 import { KpisTorre } from './KpisTorre'
 import { LeyendaMapa } from './LeyendaMapa'
-import { contarPorEstado, filtrarVehiculos, tieneSenal, type FiltroEstado } from './listaFlota'
+import {
+  contarPorEstado,
+  esOperativo,
+  filtrarVehiculos,
+  tieneSenal,
+  type FiltroEstado,
+} from './listaFlota'
 import { PanelVehiculos } from './PanelVehiculos'
 import { useAvisoPicoYPlaca } from './picoYPlacaApi'
 import { ResumenPicoYPlaca } from './ResumenPicoYPlaca'
+import { useSeleccionStore } from './seleccionStore'
 import { mantenerStream } from './streamFlota'
+import { TarjetaFlotante } from './TarjetaFlotante'
 import './torre.css'
 import { useAhora } from './useAhora'
 
@@ -22,9 +33,14 @@ export function FlotaPage() {
   const cliente = useQueryClient()
   const [busqueda, setBusqueda] = useState('')
   const [estado, setEstado] = useState<FiltroEstado>('TODOS')
+  // Solo lo que cambia con un clic: pasar el puntero no repinta la torre.
+  const fijadoId = useSeleccionStore((s) => s.fijado?.id ?? null)
+  const enfoque = useSeleccionStore((s) => s.enfoque)
+  const lienzo = useRef<HTMLDivElement>(null)
   const vehiculos = useFlotaStore((s) => s.vehiculos)
   const ahora = useAhora()
   const alertas = useAlertas(0)
+  const panel = usePanelContraido()
   // `useAhora` repinta cada pocos segundos: al pasar la medianoche cambian las fechas solas.
   const hoy = hoyEnQuito()
   const picoHoy = useAvisoPicoYPlaca(hoy)
@@ -46,12 +62,37 @@ export function FlotaPage() {
     }
   }, [carga.data, cliente])
 
+  useEffect(() => () => useSeleccionStore.getState().reiniciar(), [])
+
+  // En el celular la lista y las alertas están lejos del mapa: hay que ir a verlo.
+  useEffect(() => {
+    if (!enfoque || !coincide(CONSULTA_ESTRECHA)) return
+    const behavior = coincide(CONSULTA_MENOS_MOVIMIENTO) ? 'auto' : 'smooth'
+    lienzo.current?.scrollIntoView?.({ block: 'start', behavior })
+  }, [enfoque])
+
   const todos = useMemo(() => Object.values(vehiculos), [vehiculos])
   const lista = useMemo(() => filtrarVehiculos(todos, busqueda, estado), [todos, busqueda, estado])
   const conteos = useMemo(() => contarPorEstado(todos), [todos])
-  const placas = useMemo(() => Object.fromEntries(todos.map((v) => [v.id, v.plate])), [todos])
-  const conSenal = todos.filter((v) => tieneSenal(v, ahora)).length
-  const verVehiculo = (id: string) => void navigate(`/vehiculos/${id}`)
+  const resumen = useMemo(
+    () => (alertas.data ? resumirOperativas(alertas.data.items, vehiculos) : null),
+    [alertas.data, vehiculos],
+  )
+  const operativos = conteos.TODOS
+  const conSenal = todos.filter((v) => esOperativo(v) && tieneSenal(v, ahora)).length
+  const verVehiculo = useCallback((id: string) => void navigate(`/vehiculos/${id}`), [navigate])
+  // El fijado se ve en el mapa aunque la búsqueda o el filtro lo dejen fuera de la lista.
+  const enMapa = useMemo(() => {
+    const fijado = fijadoId ? vehiculos[fijadoId] : undefined
+    return !fijado || !esOperativo(fijado) || lista.includes(fijado) ? lista : [...lista, fijado]
+  }, [lista, vehiculos, fijadoId])
+  const cambiarEstado = (nuevo: FiltroEstado) => {
+    const fijado = fijadoId ? vehiculos[fijadoId] : undefined
+    if (fijado && !esOperativo(fijado) && nuevo !== 'DECOMMISSIONED') {
+      useSeleccionStore.getState().cerrar()
+    }
+    setEstado(nuevo)
+  }
   // Una sola consulta para toda la lista: cada fila solo mira si su id está en el conjunto.
   const restringidosHoy = useMemo(
     () => new Set(picoHoy.data?.applies ? picoHoy.data.vehicles.map((v) => v.id) : []),
@@ -75,19 +116,26 @@ export function FlotaPage() {
     )
   }
 
-  const abiertas = alertas.data
+  // Si hay más abiertas de las que caben en una respuesta, las cifras salen de las más recientes.
+  const soloRecientes =
+    alertas.data && alertas.data.total > alertas.data.items.length
+      ? alertas.data.items.length
+      : null
   return (
     <div className="torre">
       <h1 className="sr">Torre de control</h1>
       <KpisTorre
         conSenal={conSenal}
-        total={todos.length}
+        total={operativos}
         activos={conteos.ACTIVE}
         disponibles={conteos.IDLE}
-        alertasSinReconocer={abiertas ? contarSinReconocer(abiertas.items) : null}
-        alertasAbiertas={abiertas ? abiertas.total : null}
+        alertasSinReconocer={resumen ? resumen.pendientes.length : null}
+        alertasAbiertas={
+          soloRecientes === null ? (resumen?.abiertas ?? null) : (alertas.data?.total ?? null)
+        }
+        alertasParciales={soloRecientes !== null}
       />
-      <div className="torre__cuerpo">
+      <div className={`torre__cuerpo${panel.contraido ? ' torre__cuerpo--ancho' : ''}`}>
         <PanelVehiculos
           vehiculos={lista}
           conteos={conteos}
@@ -96,20 +144,37 @@ export function FlotaPage() {
           ahora={ahora}
           restringidosHoy={restringidosHoy}
           onBusqueda={setBusqueda}
-          onEstado={setEstado}
-          onSeleccionar={verVehiculo}
+          onEstado={cambiarEstado}
+          onVerDetalle={verVehiculo}
         />
         <div className="torre__centro">
           <ResumenPicoYPlaca hoy={picoHoy} manana={picoManana} />
-          <div className="torre__mapa">
-            <FlotaMapa vehiculos={lista} ahora={ahora} onSeleccionar={verVehiculo} />
-            <p className="torre__lugar">
-              <strong>Quito</strong> {todos.length} vehículos con posición
-            </p>
-            <LeyendaMapa conteos={conteos} sinSenal={todos.length - conSenal} />
+          <div className="torre__lienzo" ref={lienzo}>
+            <div className="torre__mapa">
+              <FlotaMapa vehiculos={enMapa} ahora={ahora} />
+              <p className="torre__lugar">
+                <strong>Quito</strong> {operativos} vehículos con posición
+              </p>
+              <LeyendaMapa
+                conteos={conteos}
+                sinSenal={operativos - conSenal}
+                conBajas={estado === 'DECOMMISSIONED'}
+              />
+            </div>
+            <TarjetaFlotante
+              restringidosHoy={restringidosHoy}
+              franjasHoy={picoHoy.data?.timeRanges ?? []}
+            />
           </div>
         </div>
-        <PanelAlertas placas={placas} />
+        <AlertasOperativas
+          resumen={resumen}
+          error={alertas.error}
+          soloRecientes={soloRecientes}
+          ahora={ahora}
+          contraido={panel.contraido}
+          onAlternar={panel.alternar}
+        />
       </div>
     </div>
   )

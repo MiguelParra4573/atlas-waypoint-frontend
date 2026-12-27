@@ -18,7 +18,14 @@ export function useReconocerAlerta() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: reconocerAlerta,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE }),
+    // También las del vehículo, que muestran la tarjeta y la ficha.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: CLAVE }),
+        queryClient.invalidateQueries({
+          predicate: ({ queryKey }) => queryKey[0] === 'vehiculo' && queryKey[2] === 'alertas',
+        }),
+      ]),
   })
 }
 

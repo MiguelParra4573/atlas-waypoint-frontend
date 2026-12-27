@@ -73,6 +73,10 @@
   border-left: 1px solid var(--border);
 }
 
+.torre__cuerpo--ancho {
+  grid-template-columns: 320px minmax(0, 1fr) 56px;
+}
+
 /* Panel izquierdo */
 .flota {
   display: flex;
@@ -110,26 +114,52 @@
   border-top: 1px solid var(--border);
 }
 
+.flota__item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.flota__item:is(:hover, [data-senalado]) {
+  background: var(--surface-2);
+}
+
+.flota__item[data-fijado] {
+  background: var(--in-50);
+  box-shadow: inset 4px 0 var(--in-solid);
+}
+
+.flota__detalle {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  gap: 0;
+}
+
 .flota__fila {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 100%;
-  padding: 12px 20px;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 8px 12px 20px;
   border: 0;
-  border-bottom: 1px solid var(--border);
   background: transparent;
   color: inherit;
   text-align: left;
   font: inherit;
 }
 
-.flota__fila:hover {
-  background: var(--surface-2);
+.flota__fila:focus-visible {
+  outline-offset: -2px;
 }
 
 .flota__linea {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -141,12 +171,6 @@
   align-items: center;
   gap: 4px 8px;
   min-width: 0;
-}
-
-.flota__placa {
-  font-weight: 500;
-  font-size: 16px;
-  letter-spacing: 0.02em;
 }
 
 /* Columna central: el resumen de pico y placa (si hay) y el mapa en lo que quede. */
@@ -216,6 +240,15 @@
   padding: 0 4px;
 }
 
+/* El mapa y, encima, la tarjeta: fuera del mapa para que sus clics no lo muevan. */
+.torre__lienzo {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 /* Mapa central: teselas en gris, como el mapa del diseño, y controles sobre él */
 .torre__mapa {
   position: relative;
@@ -234,6 +267,12 @@
   border: 1px solid var(--border);
   border-radius: var(--r-2);
   box-shadow: var(--sh-1);
+}
+
+.torre__placa {
+  padding: 1px 6px;
+  color: #1b1f24;
+  font: 600 12px/1.4 var(--f-mono);
 }
 
 .torre__lugar {
@@ -291,8 +330,17 @@
 /* Con el riel, entre 901 y 1100 px las columnas laterales se estrechan para que la leyenda y el
    zoom quepan en el mapa. */
 @media (min-width: 901px) and (max-width: 1100px) {
+  /* La placa y el estado comparten línea en la columna angosta. */
+  .flota__item .a-placa {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+
   .torre__cuerpo {
     grid-template-columns: 260px minmax(0, 1fr) 300px;
+  }
+  .torre__cuerpo--ancho {
+    grid-template-columns: 260px minmax(0, 1fr) 56px;
   }
   .leyenda {
     min-width: 180px;
@@ -334,7 +382,8 @@
     font-size: 28px;
   }
 
-  .torre__cuerpo {
+  .torre__cuerpo,
+  .torre__cuerpo--ancho {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -344,8 +393,12 @@
     border-bottom: 1px solid var(--border);
   }
 
+  .torre__lienzo,
   .torre__mapa {
     flex: none;
+  }
+
+  .torre__mapa {
     height: 60vh;
   }
 

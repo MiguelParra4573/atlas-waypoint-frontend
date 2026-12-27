@@ -1,8 +1,65 @@
+import { memo } from 'react'
+import { Boton } from '../../shared/ui/Boton'
 import { etiquetaEstadoVehiculo, tonoEstadoVehiculo } from '../../shared/ui/etiquetas'
 import { haceCuanto, tieneSenal, type FiltroEstado } from './listaFlota'
+import { useSeleccionStore } from './seleccionStore'
 import type { VehiculoEnVivo } from './types'
 
 const FILTROS: FiltroEstado[] = ['TODOS', 'ACTIVE', 'IDLE', 'MAINTENANCE', 'DECOMMISSIONED']
+
+interface FilaProps {
+  vehiculo: VehiculoEnVivo
+  /** Antigüedad de la señal, o «Sin señal». */
+  senal: string
+  restringido: boolean
+  onVerDetalle: (id: string) => void
+}
+
+/** Solo se repinta si cambia su vehículo o si se le señala o fija: no con cada cambio de la flota. */
+const Fila = memo(function Fila({ vehiculo: v, senal, restringido, onVerDetalle }: FilaProps) {
+  const senalado = useSeleccionStore((s) => s.senalado === v.id)
+  const fijado = useSeleccionStore((s) => s.fijado?.id === v.id)
+  const senalar = useSeleccionStore((s) => s.senalar)
+  const ubicar = useSeleccionStore((s) => s.ubicar)
+  return (
+    <li
+      className="flota__item"
+      data-senalado={senalado || undefined}
+      data-fijado={fijado || undefined}
+      onMouseEnter={() => senalar(v.id)}
+      onMouseLeave={() => senalar(null)}
+    >
+      <button
+        type="button"
+        className="flota__fila"
+        aria-current={fijado || undefined}
+        onClick={() => ubicar(v.id)}
+        onFocus={() => senalar(v.id)}
+        onBlur={() => senalar(null)}
+      >
+        <span className="flota__linea">
+          <span className="flota__identidad">
+            <span className="a-placa">{v.plate}</span>
+            {restringido && <span className="a-badge is-wa">Pico y placa hoy</span>}
+          </span>
+          <span className={`a-badge is-${tonoEstadoVehiculo(v.status)}`}>
+            {etiquetaEstadoVehiculo(v.status)}
+          </span>
+        </span>
+        <span className="flota__linea muted">
+          <span>{senal}</span>
+          <span className="num">{v.speedKmh !== null ? `${v.speedKmh} km/h` : '—'}</span>
+        </span>
+      </button>
+      <Boton
+        icono="revisar"
+        className="flota__detalle"
+        aria-label={`Ver detalle de ${v.plate}`}
+        onClick={() => onVerDetalle(v.id)}
+      />
+    </li>
+  )
+})
 
 interface Props {
   vehiculos: VehiculoEnVivo[]
@@ -15,7 +72,7 @@ interface Props {
   restringidosHoy: ReadonlySet<string>
   onBusqueda: (texto: string) => void
   onEstado: (estado: FiltroEstado) => void
-  onSeleccionar: (id: string) => void
+  onVerDetalle: (id: string) => void
 }
 
 export function PanelVehiculos({
@@ -27,7 +84,7 @@ export function PanelVehiculos({
   restringidosHoy,
   onBusqueda,
   onEstado,
-  onSeleccionar,
+  onVerDetalle,
 }: Props) {
   return (
     <aside className="flota">
@@ -61,30 +118,15 @@ export function PanelVehiculos({
         ))}
       </div>
       <ul className="flota__lista">
-        {vehiculos.map((v) => {
-          const conSenal = tieneSenal(v, ahora)
-          return (
-            <li key={v.id}>
-              <button type="button" className="flota__fila" onClick={() => onSeleccionar(v.id)}>
-                <span className="flota__linea">
-                  <span className="flota__identidad">
-                    <span className="flota__placa mono">{v.plate}</span>
-                    {restringidosHoy.has(v.id) && (
-                      <span className="a-badge is-wa">Pico y placa hoy</span>
-                    )}
-                  </span>
-                  <span className={`a-badge is-${tonoEstadoVehiculo(v.status)}`}>
-                    {etiquetaEstadoVehiculo(v.status)}
-                  </span>
-                </span>
-                <span className="flota__linea muted">
-                  <span>{conSenal ? haceCuanto(v.ts, ahora) : 'Sin señal'}</span>
-                  <span className="num">{v.speedKmh !== null ? `${v.speedKmh} km/h` : '—'}</span>
-                </span>
-              </button>
-            </li>
-          )
-        })}
+        {vehiculos.map((v) => (
+          <Fila
+            key={v.id}
+            vehiculo={v}
+            senal={tieneSenal(v, ahora) ? haceCuanto(v.ts, ahora) : 'Sin señal'}
+            restringido={restringidosHoy.has(v.id)}
+            onVerDetalle={onVerDetalle}
+          />
+        ))}
       </ul>
     </aside>
   )

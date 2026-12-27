@@ -127,10 +127,10 @@ describe('Pico y placa en la torre', () => {
     )
     pantalla()
 
-    const marcado = await screen.findByRole('button', { name: /ABC-1233.*Pico y placa hoy/ })
+    const marcado = await screen.findByRole('button', { name: /^ABC-1233.*Pico y placa hoy/ })
     expect(within(marcado).getByText('Pico y placa hoy')).toBeInTheDocument()
     // El de mañana no se marca.
-    expect(screen.getByRole('button', { name: /PBA-1001/ })).not.toHaveTextContent('Pico y placa')
+    expect(screen.getByRole('button', { name: /^PBA-1001/ })).not.toHaveTextContent('Pico y placa')
     expect(consultadas()).toHaveLength(2)
   })
 
@@ -161,7 +161,7 @@ describe('Pico y placa en la torre', () => {
   it('con la regla apagada no ocupa sitio', async () => {
     servidor((f) => sinRestriccion(f, 'DISABLED'))
     pantalla()
-    await screen.findByRole('button', { name: /ABC-1233/ })
+    await screen.findByRole('button', { name: /^ABC-1233/ })
     await vi.waitFor(() => expect(consultadas()).toHaveLength(2))
 
     expect(screen.queryByRole('region', { name: 'Pico y placa' })).not.toBeInTheDocument()
@@ -173,7 +173,7 @@ describe('Pico y placa en la torre', () => {
 
     expect(await within(await dia('Hoy')).findByText('No se pudo consultar')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'pba' } })
-    expect(screen.getByRole('button', { name: /PBA-1001/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^PBA-1001/ })).toBeInTheDocument()
     expect(screen.getByTestId('mapa')).toBeInTheDocument()
   })
 

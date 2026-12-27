@@ -29,8 +29,13 @@ function versionConocida(evento: string, datos: Record<string, unknown>): boolea
   return false
 }
 
-function aVehicleAlert(a: Alert): VehicleAlert {
+export function aVehicleAlert(a: Alert): VehicleAlert {
   return {
+    measuredValue: a.measuredValue ?? null,
+    thresholdValue: a.thresholdValue ?? null,
+    zoneName: a.zoneName ?? null,
+    lat: a.lat ?? null,
+    lon: a.lon ?? null,
     id: a.id,
     type: a.type,
     severity: a.severity,

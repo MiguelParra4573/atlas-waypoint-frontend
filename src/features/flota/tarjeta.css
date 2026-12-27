@@ -1,0 +1,157 @@
+/* Tarjeta del vehículo sobre el mapa. El contenedor marca la región libre junto al círculo; la
+   tarjeta ocupa solo lo que necesita y, si no cabe, desplaza su cuerpo. */
+.tarjeta-flotante {
+  position: absolute;
+  /* El mapa aísla sus capas; esto queda encima y por debajo del menú del perfil. */
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.tarjeta-flotante--suelta {
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: min(320px, calc(100% - 24px));
+}
+
+.tarjeta-flotante__hueco {
+  flex-grow: 0;
+  flex-shrink: 1000;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  pointer-events: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-input);
+  border-radius: var(--r-3);
+  box-shadow: var(--sh-3);
+}
+
+.tarjeta .tacometro {
+  max-width: 170px;
+}
+
+.tarjeta__cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 12px 8px 16px;
+}
+
+.tarjeta__cerrar {
+  width: 40px;
+  height: 40px;
+}
+
+.tarjeta__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px 12px;
+}
+
+.tarjeta__cuerpo > * {
+  flex: none;
+}
+
+.tarjeta__estado,
+.tarjeta__linea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tarjeta__estado {
+  justify-content: flex-start;
+}
+
+.tarjeta__pico {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--r-2);
+  background: var(--x-bg);
+  color: var(--x-fg);
+  font-weight: 500;
+}
+
+.tarjeta__foco {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--x-solid);
+  border-left-width: 4px;
+  border-radius: var(--r-2);
+}
+
+.tarjeta__foco-tipo {
+  margin: 0;
+  font: 600 18px/1.2 var(--f-head);
+}
+
+.tarjeta__alertas h3 {
+  margin: 0 0 6px;
+}
+
+.tarjeta__alertas ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+
+.tarjeta__alerta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--x-solid);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.tarjeta__alerta:hover {
+  background: var(--surface-2);
+}
+
+.tarjeta__pie {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* Celular: hoja inferior, por encima de la barra de navegación. */
+.tarjeta-flotante--hoja {
+  position: fixed;
+  right: 0;
+  left: 0;
+  bottom: calc(var(--alto-barra, 57px) + env(safe-area-inset-bottom, 0px));
+  max-height: 55dvh;
+}
+
+.tarjeta-flotante--hoja .tarjeta {
+  border-width: 1px 0 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
+}

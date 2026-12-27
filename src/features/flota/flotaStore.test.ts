@@ -50,6 +50,29 @@ describe('flotaStore', () => {
     })
   })
 
+  it('conserva el rumbo del snapshot y el de cada posición, que es opcional', () => {
+    const rumbo = () => useFlotaStore.getState().vehiculos[ID]?.headingDeg
+    useFlotaStore.getState().cargar([
+      {
+        vehicleId: ID,
+        ts: 't0',
+        lat: 0,
+        lon: 0,
+        speedKmh: 1,
+        headingDeg: 45,
+        plate: 'ABC123',
+        status: 'ACTIVE',
+      },
+    ])
+    expect(rumbo()).toBe(45)
+
+    useFlotaStore.getState().aplicarEvento(posicion(ID, { lat: 1, lon: 1, headingDeg: 180 }))
+    expect(rumbo()).toBe(180)
+
+    useFlotaStore.getState().aplicarEvento(posicion(ID, { lat: 2, lon: 2 }))
+    expect(rumbo()).toBeNull()
+  })
+
   it('ignora tipos desconocidos, vehículos ajenos y datos inválidos', () => {
     const antes = useFlotaStore.getState().vehiculos
     const { aplicarEvento } = useFlotaStore.getState()

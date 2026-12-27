@@ -16,6 +16,7 @@ const v = (plate: string, status: VehiculoEnVivo['status']): VehiculoEnVivo => (
   lat: 0,
   lon: 0,
   speedKmh: null,
+  headingDeg: null,
   ts: '',
 })
 const todos = [v('ZZZ999', 'IDLE'), v('ABC123', 'ACTIVE'), v('ABD777', 'ACTIVE')]
@@ -30,6 +31,13 @@ describe('filtrarVehiculos', () => {
   })
   it('busca por placa sin distinguir mayúsculas', () => {
     expect(filtrarVehiculos(todos, ' abc', 'TODOS').map((x) => x.plate)).toEqual(['ABC123'])
+  })
+  it('los de baja solo salen con su filtro', () => {
+    const conBaja = [...todos, v('BAJ001', 'DECOMMISSIONED')]
+    expect(filtrarVehiculos(conBaja, '', 'TODOS')).toHaveLength(3)
+    expect(filtrarVehiculos(conBaja, 'baj', 'TODOS')).toHaveLength(0)
+    expect(filtrarVehiculos(conBaja, '', 'DECOMMISSIONED').map((x) => x.plate)).toEqual(['BAJ001'])
+    expect(contarPorEstado(conBaja)).toMatchObject({ TODOS: 3, DECOMMISSIONED: 1 })
   })
   it('filtra por estado y combina con la búsqueda', () => {
     expect(filtrarVehiculos(todos, '', 'IDLE')).toHaveLength(1)
@@ -50,7 +58,10 @@ describe('señal y conteos', () => {
     expect(haceCuanto('2026-12-21T09:59:58Z', ahora)).toBe('hace 2 s')
     expect(haceCuanto('2026-12-21T09:57:00Z', ahora)).toBe('hace 3 min')
     expect(haceCuanto('2026-12-21T08:00:00Z', ahora)).toBe('hace 2 h')
+    expect(haceCuanto('2026-12-20T09:00:00Z', ahora)).toBe('hace 1 día')
+    expect(haceCuanto('2026-12-18T10:00:00Z', ahora)).toBe('hace 3 días')
     expect(haceCuanto('', ahora)).toBe('sin posición')
+    expect(haceCuanto('', ahora, 'sin fecha')).toBe('sin fecha')
   })
 
   it('cuenta los vehículos por estado', () => {

@@ -1,5 +1,7 @@
 /* Marco de la app: cabecera de 56 px, riel lateral de 72 px y contenido que ocupa el resto. */
 .layout {
+  /* Alto de la barra inferior en pantallas estrechas: lo que flota sobre ella la esquiva. */
+  --alto-barra: 57px;
   height: 100vh;
   height: 100dvh;
   display: grid;

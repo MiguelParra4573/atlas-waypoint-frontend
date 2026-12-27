@@ -6,3 +6,19 @@ export function rumboCardinal(grados: number | null): string {
   const indice = Math.round((((grados % 360) + 360) % 360) / 45) % 8
   return PUNTOS[indice] ?? '—'
 }
+
+const NOMBRES: Record<string, string> = {
+  N: 'Norte',
+  NE: 'Noreste',
+  E: 'Este',
+  SE: 'Sureste',
+  S: 'Sur',
+  SO: 'Suroeste',
+  O: 'Oeste',
+  NO: 'Noroeste',
+}
+
+/** El mismo rumbo escrito entero: 90 → "Este". */
+export function rumboEnPalabras(grados: number | null): string {
+  return NOMBRES[rumboCardinal(grados)] ?? '—'
+}
