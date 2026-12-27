@@ -222,7 +222,9 @@ export function TarjetaVehiculo({ id, fijada, seleccionada, picoHoy, onCerrar, r
           <span className={`a-badge is-${tonoEstadoVehiculo(vehiculo.status)}`}>
             {etiquetaEstadoVehiculo(vehiculo.status)}
           </span>
-          {detalle.data && <span className="muted">{detalle.data.type}</span>}
+          {detalle.data && (
+            <span className="muted">{detalle.data.typeName ?? detalle.data.type}</span>
+          )}
         </p>
         {desplegada && (
           <AlertaDesplegada

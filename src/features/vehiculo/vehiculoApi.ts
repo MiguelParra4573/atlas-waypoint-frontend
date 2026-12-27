@@ -6,6 +6,8 @@ export interface VehicleDetail {
   id: string
   plate: string
   type: string
+  /** Nombre del tipo («Camión»); falta si el backend aún no lo envía. */
+  typeName?: string | null
   capacityKg: number | null
   status: string
   lastPositionAt: string | null
