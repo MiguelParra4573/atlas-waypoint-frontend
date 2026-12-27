@@ -1,5 +1,5 @@
 import { apiFetch } from '../../../shared/api/http'
-import { listarTodas } from '../listarTodas'
+import { listarTodas, type OpcionesDeCarga } from '../listarTodas'
 
 export const CLAVE_CENTROS = ['configuracion', 'centros'] as const
 
@@ -21,7 +21,8 @@ export interface DatosCentro {
 }
 
 /** Todos los centros, activos e inactivos: el filtro se aplica en pantalla. */
-export const listarCentros = () => listarTodas<Centro>('/distribution-centers?active=all')
+export const listarCentros = (opciones?: OpcionesDeCarga) =>
+  listarTodas<Centro>('/distribution-centers?active=all', opciones)
 
 export const crearCentro = (datos: DatosCentro) =>
   apiFetch<Centro>('/distribution-centers', { method: 'POST', json: datos })

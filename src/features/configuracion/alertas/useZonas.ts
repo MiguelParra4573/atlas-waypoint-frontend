@@ -12,7 +12,7 @@ export function useZonas() {
   const permitido = useTienePermiso('VER_OPERACION')
   const consulta = useQuery({
     queryKey: ['geocercas', 'todas'],
-    queryFn: () => listarTodas<Geocerca>('/geofences'),
+    queryFn: ({ signal }) => listarTodas<Geocerca>('/geofences', { signal }),
     enabled: permitido,
   })
   const aviso = !permitido

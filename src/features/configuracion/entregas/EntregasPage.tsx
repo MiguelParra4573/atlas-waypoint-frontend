@@ -158,7 +158,10 @@ export function EntregasPage() {
   })
   const total = entregas.data?.total ?? 0
   const pagina = paginacion.limitar(entregas.isFetching ? undefined : entregas.data?.total)
-  const puntosConsulta = useQuery({ queryKey: CLAVE_PUNTOS, queryFn: () => listarPuntos() })
+  const puntosConsulta = useQuery({
+    queryKey: CLAVE_PUNTOS,
+    queryFn: ({ signal }) => listarPuntos('true', { signal }),
+  })
   const vehiculosConsulta = useQuery({
     queryKey: CLAVE_VEHICULOS_ELEGIBLES,
     queryFn: listarVehiculosElegibles,

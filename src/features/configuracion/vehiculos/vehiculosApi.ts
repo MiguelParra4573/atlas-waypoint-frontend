@@ -1,5 +1,5 @@
 import { apiFetch } from '../../../shared/api/http'
-import { listarTodas } from '../listarTodas'
+import { listarTodas, type OpcionesDeCarga } from '../listarTodas'
 
 export type EstadoVehiculo = 'IDLE' | 'ACTIVE' | 'MAINTENANCE' | 'DECOMMISSIONED'
 
@@ -43,7 +43,8 @@ export function puedeDarseDeBaja(estado: EstadoVehiculo): boolean {
   return estado === 'IDLE' || estado === 'MAINTENANCE'
 }
 
-export const listarVehiculos = () => listarTodas<Vehiculo>('/vehicles')
+export const listarVehiculos = (opciones?: OpcionesDeCarga) =>
+  listarTodas<Vehiculo>('/vehicles', opciones)
 
 export const crearVehiculo = (datos: DatosVehiculo) =>
   apiFetch<Vehiculo>('/vehicles', { method: 'POST', json: datos })

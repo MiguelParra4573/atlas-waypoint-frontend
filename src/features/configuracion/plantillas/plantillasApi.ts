@@ -1,5 +1,5 @@
 import { apiFetch } from '../../../shared/api/http'
-import { listarTodas } from '../listarTodas'
+import { listarTodas, type OpcionesDeCarga } from '../listarTodas'
 
 export const CLAVE_PLANTILLAS = ['configuracion', 'plantillas'] as const
 
@@ -18,8 +18,8 @@ export interface DatosPlantilla {
   endTime: string
 }
 
-export const listarPlantillas = () =>
-  listarTodas<Plantilla>('/delivery-window-templates?active=all')
+export const listarPlantillas = (opciones?: OpcionesDeCarga) =>
+  listarTodas<Plantilla>('/delivery-window-templates?active=all', opciones)
 
 export const crearPlantilla = (datos: DatosPlantilla) =>
   apiFetch<Plantilla>('/delivery-window-templates', { method: 'POST', json: datos })

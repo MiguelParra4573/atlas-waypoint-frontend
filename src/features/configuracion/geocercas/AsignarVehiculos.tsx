@@ -29,7 +29,7 @@ export function AsignarVehiculos({ geocerca }: Props) {
   const claveAsignados = ['geocercas', 'asignados', geocerca.id]
   const asignados = useQuery({
     queryKey: claveAsignados,
-    queryFn: () => listarAsignados(geocerca.id),
+    queryFn: ({ signal }) => listarAsignados(geocerca.id, { signal }),
   })
   const idsAsignados = useMemo(
     () => new Set((asignados.data ?? []).map((v) => v.id)),

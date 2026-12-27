@@ -1,4 +1,5 @@
 import { apiFetch } from '../../../shared/api/http'
+import { listarTodas, type OpcionesDeCarga } from '../listarTodas'
 import type { Vertice } from './editorPoligono'
 
 /** `GeofenceResponse` del backend. */
@@ -22,16 +23,6 @@ export interface VehiculoAsignable {
   status: string
 }
 
-interface Pagina<T> {
-  items: T[]
-  page: number
-  size: number
-  total: number
-}
-
-/** Tamaño máximo de página que acepta el backend (`PageParams.TAMANO_MAXIMO`). */
-const TAMANO_MAXIMO = 200
-
 export interface NuevaGeocerca {
   name: string
   polygon: Vertice[]
@@ -47,9 +38,8 @@ export interface CambiosGeocerca {
   fleetWide: boolean
 }
 
-export async function listarGeocercas(): Promise<Geocerca[]> {
-  const pagina = await apiFetch<Pagina<Geocerca>>(`/geofences?page=0&size=${TAMANO_MAXIMO}`)
-  return pagina.items
+export function listarGeocercas(opciones?: OpcionesDeCarga): Promise<Geocerca[]> {
+  return listarTodas<Geocerca>('/geofences', opciones)
 }
 
 export function crearGeocerca(cuerpo: NuevaGeocerca): Promise<Geocerca> {
@@ -69,11 +59,11 @@ export function reactivarGeocerca(id: string): Promise<Geocerca> {
 }
 
 /** Vehículos asignados a la geocerca (vacío si es de toda la flota). */
-export async function listarAsignados(geofenceId: string): Promise<VehiculoAsignable[]> {
-  const pagina = await apiFetch<Pagina<VehiculoAsignable>>(
-    `/geofences/${geofenceId}/vehicles?page=0&size=${TAMANO_MAXIMO}`,
-  )
-  return pagina.items
+export function listarAsignados(
+  geofenceId: string,
+  opciones?: OpcionesDeCarga,
+): Promise<VehiculoAsignable[]> {
+  return listarTodas<VehiculoAsignable>(`/geofences/${geofenceId}/vehicles`, opciones)
 }
 
 export function desasignarGeocerca(vehicleId: string, geofenceId: string): Promise<void> {
@@ -85,7 +75,9 @@ export function asignarGeocerca(vehicleId: string, geofenceId: string): Promise<
 }
 
 /** Requiere GESTIONAR_FLOTA; quien no lo tenga no debe llegar a llamarlo. */
-export async function listarVehiculosAsignables(): Promise<VehiculoAsignable[]> {
-  const pagina = await apiFetch<Pagina<VehiculoAsignable>>(`/vehicles?page=0&size=${TAMANO_MAXIMO}`)
-  return pagina.items.filter((v) => v.status !== 'DECOMMISSIONED')
+export async function listarVehiculosAsignables(
+  opciones?: OpcionesDeCarga,
+): Promise<VehiculoAsignable[]> {
+  const todos = await listarTodas<VehiculoAsignable>('/vehicles', opciones)
+  return todos.filter((v) => v.status !== 'DECOMMISSIONED')
 }

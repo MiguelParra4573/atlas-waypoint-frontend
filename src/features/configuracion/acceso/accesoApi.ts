@@ -1,4 +1,5 @@
 import { apiFetch, conLimite, type ApiRequestInit } from '../../../shared/api/http'
+import { listarTodas, type OpcionesDeCarga } from '../listarTodas'
 
 export interface Usuario {
   id: string
@@ -75,9 +76,6 @@ interface Pagina<T> {
   total: number
 }
 
-/** El backend recorta el tamaño de página a 200. */
-const TODOS = '?page=0&size=200'
-
 export interface ConsultaUsuarios {
   role?: string
   active?: boolean
@@ -95,7 +93,10 @@ export function consultarUsuarios({ role, active, q, page, size }: ConsultaUsuar
   return apiFetch<Pagina<Usuario>>(`/users?${params}`)
 }
 
-export const listarRoles = () => apiFetch<Pagina<Rol>>(`/roles${TODOS}`)
+export async function listarRoles(opciones?: OpcionesDeCarga): Promise<Pagina<Rol>> {
+  const items = await listarTodas<Rol>('/roles', opciones)
+  return { items, total: items.length }
+}
 export const listarPermisos = () => apiFetch<Permiso[]>('/permissions')
 
 export const crearUsuario = (cuerpo: DatosUsuario) =>

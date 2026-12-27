@@ -48,7 +48,7 @@ export function AuditoriaPage() {
   const paginacion = usePaginacion(JSON.stringify(filtros))
   const usuarios = useQuery({
     queryKey: ['configuracion', 'usuarios-todos'],
-    queryFn: () => listarTodas<Usuario>('/users'),
+    queryFn: ({ signal }) => listarTodas<Usuario>('/users', { signal }),
   })
 
   const errorDesde =
