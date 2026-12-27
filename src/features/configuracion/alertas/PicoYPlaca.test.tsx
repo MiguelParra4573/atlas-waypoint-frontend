@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { useSessionStore } from '../../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
-import { PicoYPlacaBloque } from './PicoYPlacaBloque'
-import { PICO_INICIAL } from './testing'
+import { SeccionContext } from '../seccionActual'
+import { ReglasAlertaPage } from './ReglasAlertaPage'
+import { confirmar, elegirAccion, fila, PICO_INICIAL } from './testing'
 
 const CENTRO = { id: 'z1', name: 'Centro de Quito', active: true, fleetWide: false }
 const TODA = { id: 'z2', name: 'Toda la ciudad', active: true, fleetWide: true }
@@ -28,7 +29,7 @@ function servidor(config: object = PICO_INICIAL, escritura?: () => Response) {
     if (ruta.includes('/vehicle-types')) return Promise.resolve(pagina(TIPOS))
     if (ruta.includes('/geofences')) return Promise.resolve(pagina([CENTRO, TODA, VIEJA]))
     if (init?.method === 'PUT' && escritura) return Promise.resolve(escritura())
-    return Promise.resolve(respuestaJson(config))
+    return Promise.resolve(respuestaJson(ruta.includes('/pico-y-placa') ? config : []))
   })
 }
 
@@ -40,7 +41,15 @@ function pantalla(permisos = TODOS) {
     >
       <ToastProvider>
         <MemoryRouter>
-          <PicoYPlacaBloque />
+          <SeccionContext
+            value={{
+              etiqueta: 'Reglas de alerta',
+              grupo: 'Operación',
+              permiso: 'GESTIONAR_ALERTAS',
+            }}
+          >
+            <ReglasAlertaPage />
+          </SeccionContext>
         </MemoryRouter>
       </ToastProvider>
     </QueryClientProvider>,
@@ -48,14 +57,14 @@ function pantalla(permisos = TODOS) {
 }
 
 async function abrir() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Configurar pico y placa' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Editar Pico y placa' }))
   return screen.getByRole('dialog')
 }
 
 const llamadas = (parte: string) => fetchMock.mock.calls.filter(([u]) => String(u).includes(parte))
 const puts = () => fetchMock.mock.calls.filter(([, i]) => i?.method === 'PUT')
 const cuerpo = () => JSON.parse(String(puts()[0]![1]!.body))
-const guardar = () => screen.getByRole('button', { name: 'Guardar' })
+const guardar = () => within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar' })
 const casillaActiva = () => screen.getByRole('checkbox', { name: 'Activa' })
 const campoZona = () => screen.getByRole('combobox', { name: 'Zona' })
 const zonasCargadas = () =>
@@ -85,30 +94,72 @@ describe('Pico y placa en Reglas de alerta', () => {
     vi.unstubAllGlobals()
   })
 
-  it('resume la configuración de forma legible', async () => {
-    servidor({ ...ACTIVA, excludedVehicleTypes: ['CAMION'], updatedAt: '2026-12-26T15:00:00Z' })
+  it('resume la configuración de forma legible en su fila', async () => {
+    servidor({ ...ACTIVA, excludedVehicleTypes: ['CAMION'] })
     pantalla()
-    const tarjeta = await screen.findByRole('article', { name: 'Pico y placa' })
+    const renglon = await fila('Pico y placa')
 
-    expect(within(tarjeta).getByText('Activa')).toBeInTheDocument()
-    expect(await within(tarjeta).findByText('Centro de Quito')).toBeInTheDocument()
-    expect(within(tarjeta).getByText('06:00 a 09:30 y 16:00 a 20:00')).toBeInTheDocument()
-    expect(within(tarjeta).getByText('Lunes: 1 y 2')).toBeInTheDocument()
-    expect(within(tarjeta).getByText('Viernes: 0 y 9')).toBeInTheDocument()
-    expect(await within(tarjeta).findByText('Camión')).toBeInTheDocument()
-    expect(within(tarjeta).getByText('Media')).toBeInTheDocument()
-    expect(within(tarjeta).getByText(/Actualizada/)).toBeInTheDocument()
+    expect(within(renglon).getByText('Activa')).toBeInTheDocument()
+    expect(within(renglon).getByText('De fábrica')).toBeInTheDocument()
+    expect(
+      await within(renglon).findByText(
+        'Placa restringida en «Centro de Quito» · 06:00 a 09:30 y 16:00 a 20:00',
+      ),
+    ).toBeInTheDocument()
+    expect(await within(renglon).findByText('Toda la flota, salvo Camión')).toBeInTheDocument()
+    expect(within(renglon).getByText('Media')).toBeInTheDocument()
   })
 
-  it('apagada y sin zona lo dice', async () => {
+  it('apagada, sin zona y sin dígitos lo dice', async () => {
     servidor({ ...PICO_INICIAL, digitsByDay: {} })
     pantalla()
-    const tarjeta = await screen.findByRole('article', { name: 'Pico y placa' })
+    const renglon = await fila('Pico y placa')
 
-    expect(within(tarjeta).getByText('Inactiva')).toBeInTheDocument()
-    expect(within(tarjeta).getByText('Sin elegir')).toBeInTheDocument()
-    expect(within(tarjeta).getByText('Ninguno')).toBeInTheDocument()
-    expect(within(tarjeta).getByText('Ningún día tiene restricción')).toBeInTheDocument()
+    expect(within(renglon).getByText('Inactiva')).toBeInTheDocument()
+    expect(within(renglon).getByText(/^Sin zona elegida/)).toBeInTheDocument()
+    expect(within(renglon).getByText('Toda la flota')).toBeInTheDocument()
+    expect(within(renglon).getByText('Ningún día tiene restricción')).toBeInTheDocument()
+  })
+
+  it('la ventana conserva la fecha de actualización', async () => {
+    servidor({ ...ACTIVA, updatedAt: '2026-12-26T15:00:00Z' })
+    pantalla()
+    const dialogo = await abrir()
+
+    expect(within(dialogo).getByText(/Actualizada/)).toBeInTheDocument()
+  })
+
+  it('desactiva desde la fila tras confirmar, sin perder la configuración', async () => {
+    servidor({ ...ACTIVA, updatedAt: '2026-12-26T15:00:00Z' }, () => respuestaJson(PICO_INICIAL))
+    pantalla()
+    await within(await fila('Pico y placa')).findByText(/Centro de Quito/)
+    await elegirAccion('Pico y placa', 'Desactivar')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('circule restringido')
+    confirmar('Desactivar')
+
+    expect(await screen.findByText('Pico y placa desactivado')).toBeInTheDocument()
+    expect(cuerpo()).toEqual({
+      enabled: false,
+      severity: 'MEDIUM',
+      geofenceId: 'z1',
+      timeRanges: PICO_INICIAL.timeRanges,
+      digitsByDay: PICO_INICIAL.digitsByDay,
+      excludedVehicleTypes: [],
+    })
+  })
+
+  it.each([
+    ['sin zona', PICO_INICIAL, 'Activar'],
+    ['con la zona inactiva', { ...PICO_INICIAL, geofenceId: 'z3' }, 'Activar'],
+  ])('%s, activar desde la fila abre la ventana', async (_caso, config, accion) => {
+    servidor(config)
+    pantalla()
+    await fila('Pico y placa')
+    if (config.geofenceId) await screen.findByText(/está inactiva/)
+    await elegirAccion('Pico y placa', accion)
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(puts()).toHaveLength(0)
   })
 
   it('no deja activar sin zona, lo explica y enlaza a Feriados', async () => {
@@ -143,7 +194,9 @@ describe('Pico y placa en Reglas de alerta', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sábado, dígito 5' }))
     fireEvent.click(screen.getByRole('button', { name: 'Sábado, dígito 0' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Moto' }))
-    fireEvent.change(screen.getByLabelText('Severidad'), { target: { value: 'HIGH' } })
+    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText('Gravedad'), {
+      target: { value: 'HIGH' },
+    })
     fireEvent.click(guardar())
 
     expect(await screen.findByText('Pico y placa guardado')).toBeInTheDocument()
@@ -266,8 +319,8 @@ describe('Pico y placa en Reglas de alerta', () => {
   it('sin permiso para ver zonas avisa, no las consulta y conserva la actual', async () => {
     servidor(ACTIVA, () => respuestaJson(ACTIVA))
     pantalla(['GESTIONAR_ALERTAS'])
-    const tarjeta = await screen.findByRole('article', { name: 'Pico y placa' })
-    expect(within(tarjeta).getByText('Zona elegida')).toBeInTheDocument()
+    const renglon = await fila('Pico y placa')
+    expect(within(renglon).getByText(/en la zona elegida/)).toBeInTheDocument()
     await abrir()
 
     expect(screen.queryByRole('combobox', { name: 'Zona' })).not.toBeInTheDocument()

@@ -1,14 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
-import { etiquetaSeveridad, etiquetaTipoAlerta } from '../../../shared/ui/etiquetas'
+import { etiquetaTipoAlerta } from '../../../shared/ui/etiquetas'
 import { Field, Input, Select } from '../../../shared/ui/Field'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { LARGO_MAXIMO, useErroresEnLinea, validarNombre } from '../../../shared/validacion'
+import { CampoGravedad } from './CampoGravedad'
 import { CamposHorario } from './CamposHorario'
 import { CamposParametros } from './CamposParametros'
 import { CamposZona } from './CamposZona'
 import { erroresDeHorario, HORARIO_VACIO } from './horario'
+import { notaDeCambio } from './notaDeCambio'
 import { numerosDe, validarValores, valoresDe } from './parametros'
 import {
   CLAVE_REGLAS,
@@ -22,8 +24,6 @@ import {
 } from './reglasApi'
 import { opcionesDeTipos, useTiposDeVehiculo } from './useTiposDeVehiculo'
 import { useZonas, zonaElegida } from './useZonas'
-
-const SEVERIDADES: SeveridadRegla[] = ['LOW', 'MEDIUM', 'HIGH']
 
 interface Props {
   /** `null` crea una regla; con una regla propia, la edita (la condición no cambia). */
@@ -125,6 +125,7 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
       titulo={regla ? `Editar ${regla.name}` : 'Nueva regla'}
       textoGuardar={regla ? 'Guardar cambios' : 'Crear regla'}
       iconoGuardar={regla ? 'guardar' : 'crear'}
+      nota={regla ? notaDeCambio(regla.updatedAt) : undefined}
       guardando={guardar.isPending}
       guardarDeshabilitado={v.invalido || zonaBloquea}
       error={errores.general}
@@ -221,21 +222,7 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
         camposHorario(
           'Se avisa cuando el vehículo se mueve dentro de los días y horas que elijas, por ejemplo de 22:00 a 05:00.',
         )}
-      <Field etiqueta="Severidad" ancho="medio" error={v.error('severity')}>
-        {(p) => (
-          <Select
-            {...p}
-            value={severity}
-            onChange={(e) => setSeverity(e.target.value as SeveridadRegla)}
-          >
-            {SEVERIDADES.map((s) => (
-              <option key={s} value={s}>
-                {etiquetaSeveridad(s)}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
+      <CampoGravedad valor={severity} onCambio={setSeverity} error={v.error('severity')} />
       <fieldset className="regla__tipos" aria-describedby={errorTipos ? idErrorTipos : undefined}>
         <legend className="a-label">
           Tipos de vehículo<span aria-hidden="true"> *</span>

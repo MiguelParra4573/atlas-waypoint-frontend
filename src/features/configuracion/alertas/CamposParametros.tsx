@@ -13,7 +13,7 @@ interface Props {
   onValor: (clave: string, valor: string) => void
 }
 
-/** Los campos numéricos del tipo de regla; los comparten la tarjeta y el formulario. */
+/** Los campos numéricos del tipo de regla; los comparten las ventanas de fábrica y propias. */
 export function CamposParametros({ tipo, valores, errores, propia = false, onValor }: Props) {
   return PARAMETROS[tipo].map((p) => (
     <Field

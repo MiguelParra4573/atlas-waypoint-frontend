@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { useSessionStore } from '../../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
 import { SeccionContext } from '../seccionActual'
 import { ReglasAlertaPage } from './ReglasAlertaPage'
-import { PICO_INICIAL } from './testing'
+import { confirmar, elegirAccion, fila, PICO_INICIAL } from './testing'
 
 const base = {
   enabled: true,
@@ -60,13 +61,19 @@ function pantalla(permisos = ['GESTIONAR_ALERTAS', 'GESTIONAR_FLOTA']) {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <ToastProvider>
-        <SeccionContext
-          value={{ etiqueta: 'Reglas de alerta', grupo: 'Operación', permiso: 'GESTIONAR_ALERTAS' }}
-        >
-          <ReglasAlertaPage />
-        </SeccionContext>
-      </ToastProvider>
+      <MemoryRouter>
+        <ToastProvider>
+          <SeccionContext
+            value={{
+              etiqueta: 'Reglas de alerta',
+              grupo: 'Operación',
+              permiso: 'GESTIONAR_ALERTAS',
+            }}
+          >
+            <ReglasAlertaPage />
+          </SeccionContext>
+        </ToastProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -91,18 +98,27 @@ describe('Reglas por tipo de vehículo', () => {
     vi.unstubAllGlobals()
   })
 
-  it('separa las generales de las propias y las describe', async () => {
+  it('distingue las de fábrica de las propias y las describe', async () => {
     servidor([GENERAL, PROPIA])
     pantalla()
 
-    const regla = await screen.findByRole('article', { name: 'Motos despacio' })
-    expect(screen.getByRole('heading', { name: 'Reglas generales' })).toBeInTheDocument()
-    expect(screen.getAllByRole('region')).toHaveLength(1)
+    const regla = await fila('Motos despacio')
     expect(within(regla).getByText('Exceso de velocidad')).toBeInTheDocument()
-    expect(within(regla).getByText(/Más de 60 km\/h/)).toBeInTheDocument()
+    expect(within(regla).getByText('Más de 60 km/h en 2 lecturas seguidas')).toBeInTheDocument()
     expect(await within(regla).findByText('Moto')).toBeInTheDocument()
     expect(within(regla).getByText('Media')).toBeInTheDocument()
     expect(within(regla).getByText('Activa')).toBeInTheDocument()
+    expect(within(await fila('Salida de zona')).getByText('De fábrica')).toBeInTheDocument()
+  })
+
+  it('la de fábrica dice qué tipos cubre una propia activa', async () => {
+    const fabrica = { ...PROPIA, id: 'g2', name: null, deFabrica: true, vehicleTypes: [] }
+    servidor([fabrica, PROPIA])
+    pantalla()
+
+    expect(
+      await within(await fila('Exceso de velocidad')).findByText('Toda la flota, salvo Moto'),
+    ).toBeInTheDocument()
   })
 
   it('sin reglas propias explica para qué sirven', async () => {
@@ -122,7 +138,7 @@ describe('Reglas por tipo de vehículo', () => {
     expect(within(dialogo).queryByLabelText(/Límite de velocidad/)).not.toBeInTheDocument()
     escribir(/Parada mínima/, '300')
     escribir(/Nombre/, ' Motos paradas ')
-    escribir(/Severidad/, 'HIGH')
+    escribir(/Gravedad/, 'HIGH')
     expect(within(dialogo).getByRole('button', { name: 'Crear regla' })).toBeDisabled()
     fireEvent.click(await within(dialogo).findByRole('checkbox', { name: 'Moto' }))
     expect(within(dialogo).queryByRole('checkbox', { name: /Triciclo/ })).not.toBeInTheDocument()
@@ -209,33 +225,64 @@ describe('Reglas por tipo de vehículo', () => {
     expect(await screen.findByText('No existe el tipo de vehículo MOTO')).toBeInTheDocument()
   })
 
-  it('borra solo tras confirmar y explica que vuelve la general', async () => {
+  it('elimina solo tras confirmar y explica que vuelve la de fábrica', async () => {
     servidor([PROPIA], () => new Response(null, { status: 204 }))
     pantalla()
-    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Motos despacio' }))
-    const confirmacion = screen.getByRole('alertdialog')
+    await elegirAccion('Motos despacio', 'Eliminar')
 
-    expect(confirmacion).toHaveTextContent('vuelve a regir la regla general')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('vuelve a regir la regla de fábrica')
     expect(llamadas('DELETE')).toHaveLength(0)
-    fireEvent.click(within(confirmacion).getByRole('button', { name: 'Borrar' }))
+    confirmar('Eliminar')
 
-    expect(await screen.findByText('Regla «Motos despacio» borrada')).toBeInTheDocument()
+    expect(await screen.findByText('Regla «Motos despacio» eliminada')).toBeInTheDocument()
     expect(String(llamadas('DELETE')[0]![0])).toMatch(/\/alert-rules\/custom\/p1$/)
   })
 
-  it('un fallo al borrar se avisa', async () => {
+  it('un fallo al eliminar se avisa', async () => {
     servidor([PROPIA], () => respuestaJson({ status: 404, detail: 'No es una regla propia' }, 404))
     pantalla()
-    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Motos despacio' }))
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar' }))
+    await elegirAccion('Motos despacio', 'Eliminar')
+    confirmar('Eliminar')
 
     expect(await screen.findByText('No es una regla propia')).toBeInTheDocument()
+  })
+
+  it('desactiva desde la fila reenviando la regla entera', async () => {
+    servidor([PROPIA], () => respuestaJson(PROPIA))
+    pantalla()
+    await elegirAccion('Motos despacio', 'Desactivar')
+
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'dejará de vigilar: Más de 60 km/h en 2 lecturas seguidas',
+    )
+    confirmar('Desactivar')
+
+    expect(await screen.findByText('Regla «Motos despacio» desactivada')).toBeInTheDocument()
+    expect(String(llamadas('PUT')[0]![0])).toMatch(/\/alert-rules\/custom\/p1$/)
+    expect(cuerpoDe('PUT')).toEqual({
+      type: 'SPEEDING',
+      name: 'Motos despacio',
+      enabled: false,
+      severity: 'MEDIUM',
+      lecturasDeExceso: 2,
+      limiteGlobalKmh: 60,
+      vehicleTypes: ['MOTO'],
+    })
+  })
+
+  it('el 409 al activar desde la fila se avisa', async () => {
+    const detail = 'Ya existe una regla propia de SPEEDING para: MOTO'
+    servidor([{ ...PROPIA, enabled: false }], () => respuestaJson({ status: 409, detail }, 409))
+    pantalla()
+    await elegirAccion('Motos despacio', 'Activar')
+
+    expect(await screen.findByText(detail)).toBeInTheDocument()
   })
 
   it('con solo el permiso de alertas consulta los tipos y muestra sus nombres', async () => {
     servidor([PROPIA])
     pantalla(['GESTIONAR_ALERTAS'])
-    const regla = await screen.findByRole('article', { name: 'Motos despacio' })
+    const regla = await fila('Motos despacio')
 
     expect(await within(regla).findByText('Moto')).toBeInTheDocument()
     const dialogo = await abrirNueva()
@@ -246,7 +293,7 @@ describe('Reglas por tipo de vehículo', () => {
   it('sin permiso para leer tipos no los consulta, muestra códigos y avisa', async () => {
     servidor([PROPIA])
     pantalla([])
-    const regla = await screen.findByRole('article', { name: 'Motos despacio' })
+    const regla = await fila('Motos despacio')
 
     expect(within(regla).getByText('MOTO')).toBeInTheDocument()
     const dialogo = await abrirNueva()
@@ -268,7 +315,7 @@ describe('Reglas por tipo de vehículo', () => {
       ),
     )
     pantalla()
-    await screen.findByRole('article', { name: 'Motos despacio' })
+    await fila('Motos despacio')
     const dialogo = await abrirNueva()
 
     await waitFor(() =>
