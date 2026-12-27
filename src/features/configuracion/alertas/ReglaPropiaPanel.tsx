@@ -153,6 +153,7 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
         tipo={condicion}
         valores={valores}
         errores={v}
+        propia
         onValor={(clave, valor) => setValores((x) => ({ ...x, [clave]: valor }))}
       />
       <Field etiqueta="Severidad" ancho="medio" error={v.error('severity')}>

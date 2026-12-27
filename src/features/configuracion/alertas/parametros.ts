@@ -15,6 +15,8 @@ interface Parametro {
   clave: ClaveParametro
   etiqueta: string
   ayuda: string
+  /** Textos en una regla propia, si allí el parámetro significa otra cosa. */
+  enPropia?: { etiqueta: string; ayuda: string }
   filtrar: Filtro
   validar: (valor: string) => string | null
 }
@@ -33,6 +35,10 @@ export const PARAMETROS: Record<TipoRegla, Parametro[]> = {
       clave: 'limiteGlobalKmh',
       etiqueta: 'Límite global (km/h)',
       ayuda: 'Rige donde la geocerca no fija su propio límite (5 a 200).',
+      enPropia: {
+        etiqueta: 'Límite de velocidad (km/h)',
+        ayuda: 'De 5 a 200. Si la geocerca fija un límite menor, rige el de la geocerca.',
+      },
       filtrar: filtrarKmh,
       validar: validarLimiteGlobal,
     },

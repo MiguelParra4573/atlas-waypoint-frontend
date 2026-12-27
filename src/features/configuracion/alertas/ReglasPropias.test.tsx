@@ -115,9 +115,9 @@ describe('Reglas por tipo de vehículo', () => {
     pantalla()
     const dialogo = await abrirNueva()
 
-    escribir(/Límite global/, '60')
+    escribir(/Límite de velocidad/, '60')
     escribir(/Condición/, 'LONG_STOP')
-    expect(within(dialogo).queryByLabelText(/Límite global/)).not.toBeInTheDocument()
+    expect(within(dialogo).queryByLabelText(/Límite de velocidad/)).not.toBeInTheDocument()
     escribir(/Parada mínima/, '300')
     escribir(/Nombre/, ' Motos paradas ')
     escribir(/Severidad/, 'HIGH')
@@ -165,7 +165,7 @@ describe('Reglas por tipo de vehículo', () => {
     const dialogo = screen.getByRole('dialog')
 
     expect(within(dialogo).getByLabelText(/Condición/)).toBeDisabled()
-    escribir(/Límite global/, '50')
+    escribir(/Límite de velocidad/, '50')
     fireEvent.click(await within(dialogo).findByRole('checkbox', { name: 'Camión' }))
     fireEvent.click(within(dialogo).getByRole('checkbox', { name: 'Regla activa' }))
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar cambios' }))

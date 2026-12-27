@@ -8,17 +8,19 @@ interface Props {
   tipo: TipoRegla
   valores: ValoresParametros
   errores: ErroresEnLinea
+  /** En una regla propia, no en la general. */
+  propia?: boolean
   onValor: (clave: string, valor: string) => void
 }
 
 /** Los campos numéricos del tipo de regla; los comparten la tarjeta y el formulario. */
-export function CamposParametros({ tipo, valores, errores, onValor }: Props) {
+export function CamposParametros({ tipo, valores, errores, propia = false, onValor }: Props) {
   return PARAMETROS[tipo].map((p) => (
     <Field
       key={p.clave}
-      etiqueta={p.etiqueta}
+      etiqueta={(propia ? p.enPropia?.etiqueta : undefined) ?? p.etiqueta}
       error={errores.error(p.clave)}
-      ayuda={p.ayuda}
+      ayuda={(propia ? p.enPropia?.ayuda : undefined) ?? p.ayuda}
       requerido
       ancho="corto"
     >
