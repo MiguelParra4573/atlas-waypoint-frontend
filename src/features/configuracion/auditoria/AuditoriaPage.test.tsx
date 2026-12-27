@@ -115,10 +115,10 @@ describe('AuditoriaPage', () => {
   it('filtra por entidad, actor y rango en hora de Quito, y pagina', async () => {
     pantalla()
     await screen.findByText('Crear')
-    await screen.findByRole('option', { name: /Ana/ })
 
     fireEvent.change(screen.getByLabelText('Entidad'), { target: { value: 'vehicles' } })
-    fireEvent.change(screen.getByLabelText('Actor'), { target: { value: 'u1' } })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Actor' }))
+    fireEvent.click(await screen.findByRole('option', { name: /^Ana/ }))
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-12-01' } })
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-12-02' } })
 
