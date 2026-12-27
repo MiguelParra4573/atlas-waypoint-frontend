@@ -35,6 +35,20 @@ export const fechaHora = (iso: string | null): string =>
 export const fechaHoraLarga = (iso: string | null): string =>
   iso ? formatoFechaHoraLarga.format(new Date(iso)) : '—'
 
+/** `45 min`, `2 h`, `1 h 20 min`, `4 días 6 h`: desde un día, los minutos ya no aportan. */
+export function duracionEnMinutos(minutos: number): string {
+  const total = Math.round(minutos)
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  if (h >= 24) {
+    const dias = Math.floor(h / 24)
+    const texto = dias === 1 ? '1 día' : `${dias} días`
+    return h % 24 === 0 ? texto : `${texto} ${h % 24} h`
+  }
+  if (h === 0) return `${m} min`
+  return m === 0 ? `${h} h` : `${h} h ${m} min`
+}
+
 /*
  * Fechas sin hora (`YYYY-MM-DD`): se tratan como texto. Pasarlas por `Date` las leería como
  * medianoche UTC y en Quito se verían un día antes.

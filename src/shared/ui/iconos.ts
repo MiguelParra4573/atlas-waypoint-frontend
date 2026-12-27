@@ -29,6 +29,7 @@ export const CLASE_ICONO = {
   siguiente: 'i-right',
   subir: 'i-upload',
   ultima: 'i-chevrons-right',
+  verEnMapa: 'i-map',
   volver: 'i-left',
 } as const
 

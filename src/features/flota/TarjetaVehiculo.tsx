@@ -1,23 +1,20 @@
 import type { Ref } from 'react'
 import { useNavigate } from 'react-router'
-import { esApiError } from '../../shared/api/problem'
 import { fechaHora } from '../../shared/tiempo'
 import { Boton } from '../../shared/ui/Boton'
 import {
   etiquetaEstadoAlerta,
-  etiquetaEstadoEntrega,
   etiquetaEstadoVehiculo,
-  etiquetaTipoAlerta,
   tonoEstadoVehiculo,
   tonoSeveridad,
 } from '../../shared/ui/etiquetas'
 import { Severidad } from '../../shared/ui/Severidad'
 import { Tacometro } from '../../shared/ui/Tacometro'
-import { useReconocerAlerta } from '../alertas/alertasQueries'
-import { explicarAlerta } from '../alertas/explicarAlerta'
+import { explicarAlerta, tituloDeAlerta } from '../alertas/explicarAlerta'
 import { porGravedad } from '../alertas/porGravedad'
-import { useTienePermiso } from '../auth/sessionStore'
+import { ReconocerAlerta } from '../alertas/ReconocerAlerta'
 import { rumboEnPalabras } from '../vehiculo/rumbo'
+import { conductorDe, entregaDe } from '../vehiculo/textos'
 import {
   useVehicleAlerts,
   useVehicleDetail,
@@ -45,13 +42,6 @@ function delDetalle(
   return consulta.isError ? 'No se pudo cargar' : 'Cargando…'
 }
 
-const conductorDe = (d: VehicleDetail) => d.driverName ?? 'Sin conductor asignado'
-
-function entregaDe(d: VehicleDetail): string {
-  if (!d.deliveryId) return 'Sin entrega en curso'
-  return d.deliveryStatus ? etiquetaEstadoEntrega(d.deliveryStatus) : 'En curso'
-}
-
 function AlertaDesplegada({
   alerta,
   conductor,
@@ -61,19 +51,13 @@ function AlertaDesplegada({
   conductor: string
   ahora: number
 }) {
-  const puedeReconocer = useTienePermiso('RECONOCER_ALERTAS')
-  const reconocer = useReconocerAlerta()
-  const yaReconocida = esApiError(reconocer.error) && reconocer.error.status === 409
   return (
     <section
       className={`tarjeta__foco is-${tonoSeveridad(alerta.severity)}`}
       aria-label="Alerta seleccionada"
     >
       <div className="tarjeta__linea">
-        <h3 className="tarjeta__foco-tipo">
-          {etiquetaTipoAlerta(alerta.type)}
-          {alerta.ruleName && ` · ${alerta.ruleName}`}
-        </h3>
+        <h3 className="tarjeta__foco-tipo">{tituloDeAlerta(alerta)}</h3>
         <Severidad valor={alerta.severity} />
       </div>
       <p>{explicarAlerta(alerta)}</p>
@@ -89,20 +73,7 @@ function AlertaDesplegada({
         <dt>Situación</dt>
         <dd>{etiquetaEstadoAlerta(alerta.status)}</dd>
       </dl>
-      {reconocer.isError && (
-        <p role="alert">
-          {yaReconocida ? 'La alerta ya fue reconocida.' : reconocer.error.message}
-        </p>
-      )}
-      {puedeReconocer && alerta.status === 'ACTIVE' && (
-        <Boton
-          icono="confirmar"
-          disabled={reconocer.isPending}
-          onClick={() => reconocer.mutate(alerta.id)}
-        >
-          Reconocer
-        </Boton>
-      )}
+      <ReconocerAlerta alerta={alerta} />
     </section>
   )
 }

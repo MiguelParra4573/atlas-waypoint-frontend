@@ -3,8 +3,7 @@ import type { VehiculoEnVivo, VehicleStatus } from './types'
 export type FiltroEstado = VehicleStatus | 'TODOS'
 
 /** Un vehículo de baja no está en la operación: solo se ve pidiéndolo con su filtro. */
-export const esOperativo = (v: Pick<VehiculoEnVivo, 'status'>): boolean =>
-  v.status !== 'DECOMMISSIONED'
+export const esOperativo = (v: { status: string }): boolean => v.status !== 'DECOMMISSIONED'
 
 /**
  * Filtra por estado y por placa (sin distinguir mayúsculas), ordenado por placa. `TODOS` son los
