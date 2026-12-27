@@ -28,6 +28,7 @@
 }
 .cfg {
   height: 100vh;
+  height: 100dvh;
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
   grid-template-rows: 56px minmax(0, 1fr);
