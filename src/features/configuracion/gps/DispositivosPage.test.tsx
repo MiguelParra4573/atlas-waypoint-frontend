@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
@@ -67,6 +67,7 @@ describe('DispositivosPage', () => {
   beforeEach(() => vi.stubGlobal('fetch', fetchMock))
   afterEach(() => {
     fetchMock.mockReset()
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   })
 
@@ -80,6 +81,40 @@ describe('DispositivosPage', () => {
     expect(screen.queryByText('Viejo')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Inactivos/ }))
     expect(screen.getByText('Viejo')).toBeInTheDocument()
+  })
+
+  it('muestra la última señal, se actualiza sola y avisa del rechazo posterior', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-12-26T15:00:00Z'))
+    const senal = { receivedAt: '2026-12-26T14:59:50Z', source: 'CELULAR' }
+    servidor((metodo, url) =>
+      metodo === 'GET' && url.includes('/gps-devices')
+        ? pagina([
+            {
+              ...DISPOSITIVOS[0],
+              lastSignal: senal,
+              lastRejection: { at: '2026-12-26T14:00:00Z', reason: 'TOKEN_INVALIDO' },
+            },
+            {
+              ...DISPOSITIVOS[1],
+              lastSignal: null,
+              lastRejection: { at: '2026-12-26T14:57:00Z', reason: 'SIN_VEHICULO' },
+            },
+          ])
+        : undefined,
+    )
+    pantalla()
+
+    const una = within(await screen.findByRole('row', { name: new RegExp(IMEI_OK) }))
+    const otra = within(screen.getByRole('row', { name: /356938035643809/ }))
+    expect(una.getByText(/^hace 1\d s$/)).toBeInTheDocument()
+    expect(una.queryByText(/Rechazado/)).not.toBeInTheDocument()
+    expect(otra.getByText('Nunca')).toBeInTheDocument()
+    expect(otra.getByText(/Rechazado hace 3 min: sin vehículo asignado/)).toBeInTheDocument()
+
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(una.getByText('hace 1 min')).toBeInTheDocument()
+    vi.useRealTimers()
   })
 
   it('valida el IMEI con Luhn y el modelo antes de enviar', async () => {
@@ -195,13 +230,13 @@ describe('DispositivosPage', () => {
     expect(JSON.parse(String(llamadas('PATCH')[1]![1]!.body))).toEqual({ active: true })
   })
 
-  it('muestra la columna Conexión según tieneToken', async () => {
+  it('indica bajo el modelo si ya hay dirección de celular', async () => {
     servidor()
     pantalla()
     const con = within(await screen.findByRole('row', { name: new RegExp(IMEI_OK) }))
-    expect(con.getByText('Token generado')).toBeInTheDocument()
+    expect(con.getByText('Con dirección de celular')).toBeInTheDocument()
     const sin = within(screen.getByRole('row', { name: /356938035643809/ }))
-    expect(sin.getByText('Sin token')).toBeInTheDocument()
+    expect(sin.getByText('Sin dirección de celular')).toBeInTheDocument()
   })
 
   it('Conectar dispositivo muestra una vez la URL con el token y permite copiarla', async () => {

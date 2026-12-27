@@ -4,8 +4,33 @@ import { listarTodas } from '../listarTodas'
 
 export const CLAVE_GPS = ['configuracion', 'gps'] as const
 
+export interface UltimaSenal {
+  /** Hora de recepción en el servidor. */
+  receivedAt: string
+  source: 'CELULAR' | 'TRACCAR'
+}
+
+export type MotivoRechazo =
+  | 'SIN_VEHICULO'
+  | 'TOKEN_INVALIDO'
+  | 'LECTURA_INVALIDA'
+  | 'DEMASIADAS_LECTURAS'
+  | 'DISPOSITIVO_DE_BAJA'
+
+export interface Rechazo {
+  /** Hora de recepción en el servidor. */
+  at: string
+  reason: MotivoRechazo
+}
+
+/** Lo que el servidor sabe de las señales de un dispositivo. */
+export interface EstadoSenal {
+  lastSignal: UltimaSenal | null
+  lastRejection: Rechazo | null
+}
+
 /** `GpsDeviceResponse`. */
-export interface Dispositivo {
+export interface Dispositivo extends EstadoSenal {
   id: string
   imei: string
   model: string
