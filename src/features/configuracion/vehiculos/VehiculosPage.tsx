@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { esApiError } from '../../../shared/api/problem'
+import { fechaLegible, hoyEnQuito } from '../../../shared/tiempo'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { FilterChips } from '../../../shared/ui/FilterChips'
@@ -20,6 +21,20 @@ import { VehiculoPanel } from './VehiculoPanel'
 /** `OPERATIVOS`: sin estado, el backend omite los retirados. */
 type Filtro = 'OPERATIVOS' | EstadoVehiculo
 const ESTADOS: EstadoVehiculo[] = ['IDLE', 'ACTIVE', 'MAINTENANCE', 'DECOMMISSIONED']
+
+/** Vigente, o vencida si su último día ya pasó en Quito. */
+function marcaExencion({ picoPlacaExemption: e }: Vehiculo) {
+  if (!e) return '—'
+  const vencida = e.validUntil !== null && e.validUntil < hoyEnQuito()
+  return (
+    <span title={e.reason}>
+      <span className={`a-badge ${vencida ? 'is-ne' : 'is-in'}`}>
+        {vencida ? 'Exención vencida' : 'Exento'}
+      </span>
+      {e.validUntil && <span className="muted"> hasta el {fechaLegible(e.validUntil)}</span>}
+    </span>
+  )
+}
 
 function columnasVehiculos(
   onEditar: (v: Vehiculo) => void,
@@ -43,6 +58,7 @@ function columnasVehiculos(
         </span>
       ),
     },
+    { id: 'picoPlaca', encabezado: 'Pico y placa', celda: marcaExencion },
     {
       id: 'acciones',
       encabezado: 'Acciones',

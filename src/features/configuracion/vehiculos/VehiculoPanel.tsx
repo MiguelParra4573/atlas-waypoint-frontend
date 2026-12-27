@@ -2,13 +2,16 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { esApiError } from '../../../shared/api/problem'
-import { Field, Select } from '../../../shared/ui/Field'
+import { Field, Input, Select } from '../../../shared/ui/Field'
 import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import {
   filtrarKilos,
   filtrarPlaca,
+  LARGO_MAXIMO,
   useErroresEnLinea,
   validarCapacidad,
+  validarFechaIso,
+  validarNombre,
   validarPlaca,
 } from '../../../shared/validacion'
 import { etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
@@ -16,6 +19,16 @@ import { FormModal } from '../../../shared/ui/FormModal'
 import { CLAVE_TIPOS_ACTIVOS, listarTiposActivos } from '../tipos/tiposApi'
 import { useCrearVehiculo, useEditarVehiculo } from './vehiculosQueries'
 import { transicionesDe, type EstadoVehiculo, type Vehiculo } from './vehiculosApi'
+
+/** La fecha es opcional; el backend admite años de 2000 a 2100. */
+function validarVigencia(fecha: string): string | null {
+  if (fecha === '') return null
+  const error = validarFechaIso(fecha, 'La vigencia')
+  if (error) return error
+  return fecha >= '2000-01-01' && fecha <= '2100-12-31'
+    ? null
+    : 'El año debe estar entre 2000 y 2100'
+}
 
 interface Props {
   /** `null` crea un vehículo nuevo; con un vehículo, edita ese. */
@@ -32,6 +45,10 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
   const [tipo, setTipo] = useState(vehiculo?.type ?? '')
   const [capacidad, setCapacidad] = useState(vehiculo?.capacityKg?.toString() ?? '')
   const [estado, setEstado] = useState<EstadoVehiculo>(vehiculo?.status ?? 'IDLE')
+  const exencion = vehiculo?.picoPlacaExemption ?? null
+  const [exento, setExento] = useState(exencion !== null)
+  const [motivo, setMotivo] = useState(exencion?.reason ?? '')
+  const [vigencia, setVigencia] = useState(exencion?.validUntil ?? '')
   const [errores, setErrores] = useState<{
     campos: Record<string, string>
     general: string | null
@@ -48,12 +65,17 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
       plate: validarPlaca(placa),
       type: tipo === '' ? 'Elige un tipo' : null,
       capacityKg: capacidad.trim() === '' ? null : validarCapacidad(capacidad),
+      'picoPlacaExemption.reason': exento ? validarNombre(motivo, 'El motivo') : null,
+      'picoPlacaExemption.validUntil': exento ? validarVigencia(vigencia) : null,
     },
     errores.campos,
   )
 
   async function guardar() {
     const capacityKg = capacidad.trim() === '' ? null : Number(capacidad)
+    const picoPlacaExemption = exento
+      ? { reason: motivo.trim(), validUntil: vigencia || null }
+      : null
     try {
       if (vehiculo) {
         const nueva = placa.trim()
@@ -63,12 +85,18 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
             ...(nueva !== vehiculo.plate && { plate: nueva }),
             type: tipo.trim(),
             capacityKg,
+            picoPlacaExemption,
           },
           estado,
         })
         onGuardado(`Vehículo ${nueva} actualizado`)
       } else {
-        await crear.mutateAsync({ plate: placa.trim(), type: tipo.trim(), capacityKg })
+        await crear.mutateAsync({
+          plate: placa.trim(),
+          type: tipo.trim(),
+          capacityKg,
+          picoPlacaExemption,
+        })
         onGuardado(`Vehículo ${placa.trim()} creado`)
       }
     } catch (e) {
@@ -162,6 +190,49 @@ export function VehiculoPanel({ vehiculo, onCerrar, onGuardado }: Props) {
             </Select>
           )}
         </Field>
+      )}
+      <label className="a-casilla">
+        <input type="checkbox" checked={exento} onChange={(e) => setExento(e.target.checked)} />
+        Exento de pico y placa
+      </label>
+      {exento && (
+        <>
+          <Field
+            etiqueta="Motivo"
+            requerido
+            error={v.error('picoPlacaExemption.reason')}
+            contador={{ valor: motivo, maximo: LARGO_MAXIMO.nombre }}
+          >
+            {(p) => (
+              <Input
+                {...p}
+                maxLength={LARGO_MAXIMO.nombre}
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                onBlur={() => v.tocar('picoPlacaExemption.reason')}
+                autoComplete="off"
+              />
+            )}
+          </Field>
+          <Field
+            etiqueta="Vigente hasta"
+            ancho="medio"
+            error={v.error('picoPlacaExemption.validUntil')}
+            ayuda="El vehículo queda exento hasta ese día inclusive; vacío, sin vencimiento."
+          >
+            {(p) => (
+              <Input
+                {...p}
+                type="date"
+                min="2000-01-01"
+                max="2100-12-31"
+                value={vigencia}
+                onChange={(e) => setVigencia(e.target.value)}
+                onBlur={() => v.tocar('picoPlacaExemption.validUntil')}
+              />
+            )}
+          </Field>
+        </>
       )}
     </FormModal>
   )
