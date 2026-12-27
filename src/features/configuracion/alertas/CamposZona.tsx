@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
-import { Field, Select } from '../../../shared/ui/Field'
+import { Combobox } from '../../../shared/ui/Combobox'
+import { Field } from '../../../shared/ui/Field'
 import type { ErroresEnLinea } from '../../../shared/validacion'
-import { avisoZonaDeRegla, useZonas, zonaElegida } from './useZonas'
+import { avisoZonaDeRegla, opcionesDeZonas, useZonas, zonaElegida } from './useZonas'
 
 interface Props {
   zonaId: string
@@ -44,22 +45,17 @@ export function CamposZona({ zonaId, onCambio, errores, admiteApagada }: Props) 
     <div>
       <Field etiqueta="Zona" requerido ancho="medio" error={error}>
         {(p) => (
-          <Select
+          <Combobox
             {...p}
-            value={zonaId}
-            disabled={cargando}
-            onChange={(e) => onCambio(e.target.value)}
+            requerido
+            opciones={opcionesDeZonas(zonas, zonaId)}
+            valor={zonaId || null}
+            alCambiar={(o) => onCambio(o?.valor ?? '')}
             onBlur={() => errores.tocar('geofenceId')}
-          >
-            <option value="">{cargando ? 'Cargando zonas…' : 'Elige una zona'}</option>
-            {zonaId && !zona && !cargando && <option value={zonaId}>Zona que ya no existe</option>}
-            {zona && !zona.active && <option value={zona.id}>{zona.name} (inactiva)</option>}
-            {activas.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.name}
-              </option>
-            ))}
-          </Select>
+            placeholder="Elige una zona"
+            textoVacio="Ninguna zona coincide"
+            cargando={cargando}
+          />
         )}
       </Field>
       {zonas && activas.length === 0 && (

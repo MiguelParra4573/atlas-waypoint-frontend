@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import type { Opcion } from '../../../shared/ui/Combobox'
 import { useTienePermiso } from '../../auth/sessionStore'
 import type { Geocerca } from '../geocercas/geocercasApi'
 import { listarTodas } from '../listarTodas'
@@ -12,7 +13,7 @@ export function useZonas() {
   const permitido = useTienePermiso('VER_OPERACION')
   const consulta = useQuery({
     queryKey: ['geocercas', 'todas'],
-    queryFn: () => listarTodas<Geocerca>('/geofences'),
+    queryFn: ({ signal }) => listarTodas<Geocerca>('/geofences', { signal }),
     enabled: permitido,
   })
   const aviso = !permitido
@@ -44,4 +45,23 @@ export function zonaElegida(id: string | null, zonas: Geocerca[] | undefined) {
       ? null
       : `La zona «${zona.name}» está inactiva. Reactívala en Geocercas o elige otra.`,
   }
+}
+
+/**
+ * Las zonas activas para elegir, más la guardada aunque esté inactiva (con su nombre) o ya no
+ * exista: así el campo nunca se ve vacío teniendo un valor.
+ */
+export function opcionesDeZonas(zonas: Geocerca[] | undefined, elegida: string): Opcion[] {
+  if (!zonas) return []
+  const opciones: Opcion[] = zonas
+    .filter((z) => z.active || z.id === elegida)
+    .map((z) => ({
+      valor: z.id,
+      etiqueta: z.active ? z.name : `${z.name} (inactiva)`,
+      detalle: z.fleetWide ? 'Vigila a toda la flota' : undefined,
+    }))
+  if (elegida && !zonas.some((z) => z.id === elegida)) {
+    opciones.unshift({ valor: elegida, etiqueta: 'Zona que ya no existe', deshabilitada: true })
+  }
+  return opciones
 }

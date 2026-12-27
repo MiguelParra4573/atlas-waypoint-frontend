@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { fechaHoraLarga } from '../../../shared/tiempo'
+import { Combobox } from '../../../shared/ui/Combobox'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input, Select } from '../../../shared/ui/Field'
 import { Paginador } from '../../../shared/ui/Paginador'
@@ -48,7 +49,7 @@ export function AuditoriaPage() {
   const paginacion = usePaginacion(JSON.stringify(filtros))
   const usuarios = useQuery({
     queryKey: ['configuracion', 'usuarios-todos'],
-    queryFn: () => listarTodas<Usuario>('/users'),
+    queryFn: ({ signal }) => listarTodas<Usuario>('/users', { signal }),
   })
 
   const errorDesde =
@@ -96,18 +97,21 @@ export function AuditoriaPage() {
         </Field>
         <Field etiqueta="Actor">
           {(p) => (
-            <Select
+            <Combobox
               {...p}
-              value={filtros.actorId}
-              onChange={(e) => filtrar({ actorId: e.target.value })}
-            >
-              <option value="">Todos</option>
-              {(usuarios.data ?? []).map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.fullName} ({u.email})
-                </option>
-              ))}
-            </Select>
+              opciones={(usuarios.data ?? []).map((u) => ({
+                valor: u.id,
+                etiqueta: u.fullName,
+                detalle: u.active ? u.email : `${u.email} · Inactivo`,
+              }))}
+              valor={filtros.actorId || null}
+              alCambiar={(o) => filtrar({ actorId: o?.valor ?? '' })}
+              placeholder="Todos"
+              textoVacio="Ningún usuario coincide"
+              cargando={usuarios.isPending}
+              error={usuarios.isError ? 'No se pudieron cargar los usuarios.' : null}
+              alReintentar={() => void usuarios.refetch()}
+            />
           )}
         </Field>
         <Field etiqueta="Desde" error={errorDesde ?? errorRango}>

@@ -1,4 +1,5 @@
 import { apiFetch } from '../../../shared/api/http'
+import { listarTodas, type OpcionesDeCarga } from '../listarTodas'
 
 export const CLAVE_PUNTOS = ['locations'] as const
 
@@ -12,13 +13,6 @@ export interface PuntoDeEntrega {
   active: boolean
 }
 
-interface Pagina<T> {
-  items: T[]
-  page: number
-  size: number
-  total: number
-}
-
 /** `LocationRequest`: sin `radiusM` el backend aplica su radio por defecto. */
 export interface PuntoNuevo {
   name: string
@@ -30,9 +24,11 @@ export interface PuntoNuevo {
 /** `active` del backend: `true` (defecto), `false` o `all`. */
 export type EstadoPuntos = 'true' | 'false' | 'all'
 
-export async function listarPuntos(active: EstadoPuntos = 'true'): Promise<PuntoDeEntrega[]> {
-  const pagina = await apiFetch<Pagina<PuntoDeEntrega>>(`/locations?active=${active}&size=200`)
-  return pagina.items
+export function listarPuntos(
+  active: EstadoPuntos = 'true',
+  opciones?: OpcionesDeCarga,
+): Promise<PuntoDeEntrega[]> {
+  return listarTodas<PuntoDeEntrega>(`/locations?active=${active}`, opciones)
 }
 
 export function crearPunto(punto: PuntoNuevo): Promise<PuntoDeEntrega> {

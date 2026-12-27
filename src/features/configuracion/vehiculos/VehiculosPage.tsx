@@ -4,11 +4,12 @@ import { fechaLegible, hoyEnQuito } from '../../../shared/tiempo'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { FilterChips } from '../../../shared/ui/FilterChips'
-import { etiquetaEstadoVehiculo, tonoEstadoVehiculo } from '../../../shared/ui/etiquetas'
+import { codigosDe, entradaDe } from '../../../shared/ui/catalogo'
 import { Paginador } from '../../../shared/ui/Paginador'
 import { usePaginacion } from '../../../shared/ui/usePaginacion'
 import { useToast } from '../../../shared/ui/useToast'
 import { useValorDiferido } from '../../../shared/ui/useValorDiferido'
+import { useTiposDeVehiculo } from '../alertas/useTiposDeVehiculo'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { puedeDarseDeBaja, type EstadoVehiculo, type Vehiculo } from './vehiculosApi'
 import { useDarDeBajaVehiculo, usePaginaVehiculos } from './vehiculosQueries'
@@ -17,7 +18,7 @@ import { Boton } from '../../../shared/ui/Boton'
 
 /** `OPERATIVOS`: sin estado, el backend omite los retirados. */
 type Filtro = 'OPERATIVOS' | EstadoVehiculo
-const ESTADOS: EstadoVehiculo[] = ['IDLE', 'ACTIVE', 'MAINTENANCE', 'DECOMMISSIONED']
+const ESTADOS = codigosDe('vehiculo') as EstadoVehiculo[]
 
 /** Vigente, o vencida si su último día ya pasó en Quito. */
 function marcaExencion({ picoPlacaExemption: e }: Vehiculo) {
@@ -34,12 +35,13 @@ function marcaExencion({ picoPlacaExemption: e }: Vehiculo) {
 }
 
 function columnasVehiculos(
+  nombreTipo: (codigo: string) => string,
   onEditar: (v: Vehiculo) => void,
   onBaja: (v: Vehiculo) => void,
 ): Columna<Vehiculo>[] {
   return [
     { id: 'placa', encabezado: 'Placa', sinCorte: true, celda: (v) => <strong>{v.plate}</strong> },
-    { id: 'tipo', encabezado: 'Tipo', celda: (v) => v.type },
+    { id: 'tipo', encabezado: 'Tipo', celda: (v) => nombreTipo(v.type) },
     {
       id: 'capacidad',
       encabezado: 'Capacidad',
@@ -49,11 +51,10 @@ function columnasVehiculos(
     {
       id: 'estado',
       encabezado: 'Estado',
-      celda: (v) => (
-        <span className={`a-badge is-${tonoEstadoVehiculo(v.status)}`}>
-          {etiquetaEstadoVehiculo(v.status)}
-        </span>
-      ),
+      celda: (v) => {
+        const estado = entradaDe('vehiculo', v.status)
+        return <span className={`a-badge is-${estado.tono}`}>{estado.etiqueta}</span>
+      },
     },
     { id: 'picoPlaca', encabezado: 'Pico y placa', celda: marcaExencion },
     {
@@ -91,6 +92,7 @@ function columnasVehiculos(
 
 export function VehiculosPage() {
   const baja = useDarDeBajaVehiculo()
+  const { nombreDe: nombreTipo } = useTiposDeVehiculo()
   const { avisar } = useToast()
   const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('OPERATIVOS')
@@ -110,7 +112,7 @@ export function VehiculosPage() {
   const vehiculos = data?.items ?? []
   const opciones = [
     { valor: 'OPERATIVOS' as Filtro, etiqueta: 'Operativos' },
-    ...ESTADOS.map((s) => ({ valor: s as Filtro, etiqueta: etiquetaEstadoVehiculo(s) })),
+    ...ESTADOS.map((s) => ({ valor: s as Filtro, etiqueta: entradaDe('vehiculo', s).etiqueta })),
   ]
 
   async function confirmarBaja() {
@@ -158,7 +160,7 @@ export function VehiculosPage() {
       ) : (
         <DataTable
           etiqueta="Vehículos"
-          columnas={columnasVehiculos(setEditando, setABaja)}
+          columnas={columnasVehiculos(nombreTipo, setEditando, setABaja)}
           filas={vehiculos}
           clave={(v) => v.id}
           cargando={isPending}

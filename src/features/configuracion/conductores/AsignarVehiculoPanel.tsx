@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
-import { Field, Select } from '../../../shared/ui/Field'
-import { etiquetaEstadoVehiculo } from '../../../shared/ui/etiquetas'
+import { Combobox } from '../../../shared/ui/Combobox'
+import { Field } from '../../../shared/ui/Field'
 import { FormModal } from '../../../shared/ui/FormModal'
+import { useTiposDeVehiculo } from '../alertas/useTiposDeVehiculo'
+import { detalleVehiculo } from '../vehiculos/detalleVehiculo'
 import { useVehiculos } from '../vehiculos/vehiculosQueries'
 import type { Conductor } from './conductoresApi'
 import { useAsignarVehiculo } from './conductoresQueries'
@@ -15,7 +17,9 @@ interface Props {
 
 /** Asigna un vehículo operativo (disponible o activo) a un conductor. */
 export function AsignarVehiculoPanel({ conductor, onCerrar, onGuardado }: Props) {
-  const { data: vehiculos = [] } = useVehiculos()
+  const consulta = useVehiculos()
+  const vehiculos = consulta.data ?? []
+  const { nombreDe: nombreTipo } = useTiposDeVehiculo()
   const asignar = useAsignarVehiculo()
   const [vehicleId, setVehicleId] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -49,14 +53,26 @@ export function AsignarVehiculoPanel({ conductor, onCerrar, onGuardado }: Props)
     >
       <Field etiqueta="Vehículo" requerido ayuda="Solo vehículos disponibles o activos.">
         {(p) => (
-          <Select {...p} value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
-            <option value="">Seleccione…</option>
-            {operativos.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.plate} · {v.type} ({etiquetaEstadoVehiculo(v.status)})
-              </option>
-            ))}
-          </Select>
+          <Combobox
+            {...p}
+            requerido
+            opciones={operativos.map((v) => ({
+              valor: v.id,
+              etiqueta: v.plate,
+              detalle: detalleVehiculo({
+                tipo: nombreTipo(v.type),
+                estado: v.status,
+                capacidadKg: v.capacityKg,
+              }),
+            }))}
+            valor={vehicleId || null}
+            alCambiar={(o) => setVehicleId(o?.valor ?? '')}
+            placeholder="Elige un vehículo"
+            textoVacio="Ningún vehículo coincide"
+            cargando={consulta.isPending}
+            error={consulta.isError ? 'No se pudieron cargar los vehículos.' : null}
+            alReintentar={() => void consulta.refetch()}
+          />
         )}
       </Field>
     </FormModal>

@@ -256,7 +256,6 @@ export function DispositivosPage() {
         <AsignarDispositivoPanel
           key={asignando.id}
           dispositivo={asignando}
-          vehiculos={vehiculos.filter((v) => v.status !== 'DECOMMISSIONED')}
           onCerrar={() => setAsignando(null)}
           onGuardado={(mensaje) => {
             setAsignando(null)

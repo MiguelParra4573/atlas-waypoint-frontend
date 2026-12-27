@@ -110,7 +110,7 @@ export function PuntosDeEntregaPage() {
   const [filtro, setFiltro] = useState<EstadoPuntos>('true')
   const consulta = useQuery({
     queryKey: [...CLAVE_PUNTOS, filtro],
-    queryFn: () => listarPuntos(filtro),
+    queryFn: ({ signal }) => listarPuntos(filtro, { signal }),
   })
   const puntos = consulta.data ?? []
   const pag = usePaginaEnPantalla(consulta.data, filtro)

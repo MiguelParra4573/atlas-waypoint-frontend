@@ -282,7 +282,7 @@ export function GeocercasPage() {
       <ConfirmDialog
         abierto={aDesactivar !== null}
         titulo="Desactivar geocerca"
-        mensaje={`${aDesactivar?.name ?? ''} dejará de vigilar a los vehículos. Esta acción no se puede deshacer desde la pantalla.`}
+        mensaje={`${aDesactivar?.name ?? ''} dejará de vigilar a los vehículos. Podrás reactivarla cuando quieras.`}
         textoConfirmar="Desactivar"
         iconoConfirmar="darDeBaja"
         peligro
