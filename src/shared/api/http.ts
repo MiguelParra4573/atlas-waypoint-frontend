@@ -151,7 +151,13 @@ async function pedir<T>(
   const cierres = cierresDeSesion()
   let respuesta = await enviar(path, init, hooks.getAccessToken())
   // Si la sesión se cerró mientras la petición iba en camino, no hay nada que renovar.
-  if (respuesta.status === 401 && init.auth !== false && cierres === cierresDeSesion()) {
+  if (
+    respuesta.status === 401 &&
+    init.auth !== false &&
+    cierres === cierresDeSesion() &&
+    // Con la contraseña temporal vencida renovar no sirve y ocultaría el motivo.
+    !(await tieneCodigo(respuesta, 'TEMPORARY_PASSWORD_EXPIRED'))
+  ) {
     const nuevo = await renovar().catch((error: unknown) => {
       if (esFalloTransitorio(error)) throw error
       if (!(error instanceof SesionCerrada)) hooks.onSessionExpired()
@@ -162,13 +168,13 @@ async function pedir<T>(
       respuesta = await enviar(path, init, nuevo.accessToken)
     }
   }
-  if (respuesta.status === 403 && (await esCambioDeClaveRequerido(respuesta))) {
+  if (respuesta.status === 403 && (await tieneCodigo(respuesta, 'PASSWORD_CHANGE_REQUIRED'))) {
     hooks.onPasswordChangeRequired?.()
   }
   return leerCuerpo<T>(respuesta)
 }
 
-async function esCambioDeClaveRequerido(respuesta: Response): Promise<boolean> {
+async function tieneCodigo(respuesta: Response, codigo: string): Promise<boolean> {
   const problema = await leerProblema(respuesta.clone())
-  return problema?.code === 'PASSWORD_CHANGE_REQUIRED'
+  return problema?.code === codigo
 }
