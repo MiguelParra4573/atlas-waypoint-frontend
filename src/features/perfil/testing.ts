@@ -8,4 +8,8 @@ export const PERFIL: Perfil = {
   role: 'JEFE_BODEGA',
   roleName: 'Jefatura de bodega',
   roleDescription: 'Coordina la bodega central',
+  phone: null,
+  jobTitle: null,
+  document: null,
+  lastLoginAt: null,
 }

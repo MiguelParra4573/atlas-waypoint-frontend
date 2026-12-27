@@ -98,3 +98,39 @@ describe('ConfirmDialog', () => {
     expect(origen).toHaveFocus()
   })
 })
+
+describe('ConfirmDialog · foco retenido', () => {
+  it('Tab y Shift+Tab no salen del diálogo', () => {
+    dialogo()
+    const cancelar = screen.getByRole('button', { name: 'Cancelar' })
+    const confirmar = screen.getByRole('button', { name: 'Dar de baja' })
+
+    fireEvent.keyDown(cancelar, { key: 'Tab', shiftKey: true })
+    expect(confirmar).toHaveFocus()
+    fireEvent.keyDown(confirmar, { key: 'Tab' })
+    expect(cancelar).toHaveFocus()
+  })
+})
+
+describe('ConfirmDialog · petición en curso', () => {
+  it('bloqueado, no se cancela con Escape ni con el botón y retiene el foco', () => {
+    const props = dialogo({ procesando: true, bloqueado: true })
+
+    const caja = screen.getByRole('alertdialog')
+    expect(caja).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+    fireEvent.keyDown(caja, { key: 'Escape' })
+    fireEvent.keyDown(caja, { key: 'Tab' })
+
+    expect(props.onCancelar).not.toHaveBeenCalled()
+    expect(caja).toHaveFocus()
+  })
+
+  it('sin pedirlo, procesar no impide cancelar', () => {
+    const props = dialogo({ procesando: true })
+
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' })
+
+    expect(props.onCancelar).toHaveBeenCalledOnce()
+  })
+})

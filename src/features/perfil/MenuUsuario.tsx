@@ -1,24 +1,15 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useState } from 'react'
 import { Link, useLocation, useMatch, useNavigate } from 'react-router'
 import { logout } from '../auth/authService'
 import { useTieneAlgunPermiso } from '../auth/sessionStore'
 import { PERMISOS_CONFIGURACION } from '../configuracion/secciones'
 import '../../shared/ui/iconosNavegacion.css'
 import { refSalida } from '../../shared/ui/movimiento'
+import { useMenu } from '../../shared/ui/useMenu'
 import { Avatar } from './Avatar'
 import './perfil.css'
 import { PerfilModal } from './PerfilModal'
 import { usePerfil } from './usePerfil'
-
-/** Dónde se abrió el menú y qué ítem recibe el foco al abrirlo. */
-interface Apertura {
-  ruta: string
-  foco: 'primero' | 'ultimo'
-}
-
-const itemsDe = (menu: HTMLElement | null) => [
-  ...(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
-]
 
 interface Props {
   /** El botón muestra solo el círculo de iniciales; nombre y cargo se leen al desplegar. */
@@ -36,40 +27,21 @@ export function MenuUsuario({ compacto = false }: Props) {
   const enConfiguracion = useMatch('/configuracion/*') !== null
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const [apertura, setApertura] = useState<Apertura | null>(null)
   const [enPerfil, setEnPerfil] = useState(false)
-  const raiz = useRef<HTMLDivElement>(null)
-  const boton = useRef<HTMLButtonElement>(null)
-  const menu = useRef<HTMLDivElement>(null)
-  const id = useId()
-  const idBoton = `${id}-boton`
-  const idMenu = `${id}-menu`
-  const idCabecera = `${id}-cabecera`
   // Abierto solo en la ruta donde se abrió: si se navega por otro lado, se cierra.
-  const abierto = apertura?.ruta === pathname
-  const foco = apertura?.foco
-
-  useEffect(() => {
-    if (!abierto) return
-    itemsDe(menu.current)
-      .at(foco === 'ultimo' ? -1 : 0)
-      ?.focus()
-
-    function alPulsarFuera(e: Event) {
-      if (!raiz.current?.contains(e.target as Node)) setApertura(null)
-    }
-    // En la captura: el mapa detiene la propagación de sus propios controles.
-    document.addEventListener('pointerdown', alPulsarFuera, true)
-    return () => document.removeEventListener('pointerdown', alPulsarFuera, true)
-  }, [abierto, foco])
-
-  const abrir = (enFoco: Apertura['foco']) => setApertura({ ruta: pathname, foco: enFoco })
-  const cerrar = () => setApertura(null)
-
-  function cerrarYVolverAlBoton() {
-    boton.current?.focus()
-    cerrar()
-  }
+  const {
+    abierto,
+    raiz,
+    boton,
+    menu,
+    idBoton,
+    idMenu,
+    alternar,
+    cerrarYVolverAlBoton,
+    alTeclearBoton,
+    alTeclearMenu,
+  } = useMenu(pathname)
+  const idCabecera = `${idMenu}-cabecera`
 
   function abrirPerfil() {
     // El foco vuelve antes al botón: la ventana lo devolverá ahí al cerrarse.
@@ -83,52 +55,8 @@ export function MenuUsuario({ compacto = false }: Props) {
     void navigate('/login', { replace: true })
   }
 
-  function alTeclearBoton(e: KeyboardEvent) {
-    // Con el menú abierto y el foco de vuelta en el botón, Escape y Tab también lo cierran.
-    if (abierto && (e.key === 'Escape' || e.key === 'Tab')) {
-      // Este Escape es del menú: no debe cerrar también el panel que lo contiene.
-      if (e.key === 'Escape') e.stopPropagation()
-      return cerrar()
-    }
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
-    e.preventDefault()
-    const destino = e.key === 'ArrowDown' ? 'primero' : 'ultimo'
-    if (abierto)
-      itemsDe(menu.current)
-        .at(destino === 'ultimo' ? -1 : 0)
-        ?.focus()
-    else abrir(destino)
-  }
-
-  function alTeclearMenu(e: KeyboardEvent) {
-    // Sin prevenir el Tab: con el foco ya en el botón, el navegador sigue desde ahí.
-    if (e.key === 'Tab') return cerrarYVolverAlBoton()
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      e.stopPropagation()
-      return cerrarYVolverAlBoton()
-    }
-    const enfocado = document.activeElement as HTMLElement
-    // Un enlace no se activa solo con la barra espaciadora; un botón sí.
-    if (e.key === ' ' && enfocado.tagName === 'A') {
-      e.preventDefault()
-      return enfocado.click()
-    }
-    const lista = itemsDe(menu.current)
-    const actual = lista.indexOf(enfocado)
-    const destinos: Record<string, number> = {
-      ArrowDown: (actual + 1) % lista.length,
-      ArrowUp: actual <= 0 ? lista.length - 1 : actual - 1,
-      Home: 0,
-      End: lista.length - 1,
-    }
-    const destino = destinos[e.key]
-    if (destino === undefined) return
-    e.preventDefault()
-    lista[destino]?.focus()
-  }
-
   const nombre = perfil?.fullName ?? 'Mi cuenta'
+  const cargo = perfil?.jobTitle || perfil?.roleName
 
   return (
     <>
@@ -141,8 +69,8 @@ export function MenuUsuario({ compacto = false }: Props) {
           aria-haspopup="menu"
           aria-expanded={abierto}
           aria-controls={abierto ? idMenu : undefined}
-          aria-label={`${perfil ? `${nombre}, ${perfil.roleName}` : nombre}, menú de usuario`}
-          onClick={() => (abierto ? cerrar() : abrir('primero'))}
+          aria-label={`${perfil ? `${nombre}, ${cargo}` : nombre}, menú de usuario`}
+          onClick={alternar}
           onKeyDown={alTeclearBoton}
         >
           <Avatar nombre={perfil?.fullName} />
@@ -153,8 +81,8 @@ export function MenuUsuario({ compacto = false }: Props) {
                   {nombre}
                 </span>
                 {perfil && (
-                  <span className="menuusr__cargo" title={perfil.roleName}>
-                    {perfil.roleName}
+                  <span className="menuusr__cargo" title={cargo}>
+                    {cargo}
                   </span>
                 )}
               </span>
@@ -174,7 +102,7 @@ export function MenuUsuario({ compacto = false }: Props) {
                     <p className="menuusr__correo" title={perfil.email}>
                       {perfil.email}
                     </p>
-                    <p className="menuusr__cargo">{perfil.roleName}</p>
+                    <p className="menuusr__cargo">{cargo}</p>
                   </>
                 ) : (
                   <p className="menuusr__cargo">

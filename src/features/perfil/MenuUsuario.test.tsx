@@ -311,11 +311,64 @@ describe('MenuUsuario', () => {
         'Ver mapa, flota y alertas',
         'Gestionar vehículos y conductores',
       ])
-      expect(
-        ventana.getByText('El nombre y el cargo los cambia un administrador.'),
-      ).toBeInTheDocument()
+      expect(ventana.getByText('Estos datos los cambia un administrador.')).toBeInTheDocument()
       expect(ventana.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
       expect(ventana.queryByRole('textbox')).not.toBeInTheDocument()
+    })
+
+    it('dice «Sin registrar» en los datos que no tiene', async () => {
+      montar()
+      await conPerfil()
+
+      const ventana = await abrirPerfil()
+
+      expect(ventana.getAllByText('Sin registrar')).toHaveLength(4)
+    })
+
+    it('muestra teléfono, cargo, cédula y último acceso, y el cargo en el menú', async () => {
+      perfil = () =>
+        Promise.resolve(
+          respuestaJson({
+            ...PERFIL,
+            phone: '0991234567',
+            jobTitle: 'Jefe de patio',
+            document: '1710034065',
+            lastLoginAt: '2026-12-27T15:00:00Z',
+          }),
+        )
+      montar()
+      await conPerfil()
+      expect(boton()).toHaveAccessibleName('Ana Núñez, Jefe de patio, menú de usuario')
+
+      const ventana = await abrirPerfil()
+
+      expect(ventana.getByText('0991234567')).toBeInTheDocument()
+      expect(ventana.getByText('1710034065')).toBeInTheDocument()
+      expect(ventana.getAllByText('Jefe de patio')).toHaveLength(2)
+      expect(ventana.getByText('Jefatura de bodega')).toBeInTheDocument()
+      expect(ventana.queryByText('Sin registrar')).not.toBeInTheDocument()
+      expect(ventana.queryByRole('textbox')).not.toBeInTheDocument()
+    })
+
+    it('vuelve a pedir los datos al abrirse', async () => {
+      montar()
+      await conPerfil()
+      perfil = () => Promise.resolve(respuestaJson({ ...PERFIL, phone: '0987654321' }))
+
+      const ventana = await abrirPerfil()
+
+      expect(await ventana.findByText('0987654321')).toBeInTheDocument()
+    })
+
+    it('si no puede actualizarlos avisa que quizá no sean los últimos', async () => {
+      montar()
+      await conPerfil()
+      perfil = () => Promise.resolve(respuestaJson({ detail: 'caído' }, 500))
+
+      const ventana = await abrirPerfil()
+
+      expect(await ventana.findByRole('alert')).toHaveTextContent('pueden no ser los últimos')
+      expect(ventana.getByText('ana@atlas.demo')).toBeInTheDocument()
     })
 
     it.each(['Cerrar', 'Entendido'])(

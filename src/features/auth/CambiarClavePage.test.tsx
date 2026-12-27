@@ -93,6 +93,25 @@ describe('cambio de contraseña', () => {
     expect(useSessionStore.getState().status).toBe('authenticated')
   })
 
+  it('con la temporal vencida explica el motivo sin intentar renovar la sesión', async () => {
+    fetchMock.mockResolvedValueOnce(
+      respuestaJson(
+        {
+          status: 401,
+          code: 'TEMPORARY_PASSWORD_EXPIRED',
+          detail: 'Tu contraseña temporal venció',
+        },
+        401,
+      ),
+    )
+    pantalla()
+    llenar('Actual-1234567', 'Nueva-Clave-123', 'Nueva-Clave-123')
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar contraseña' }))
+
+    expect(await screen.findByText('Tu contraseña temporal venció')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('un 403 PASSWORD_CHANGE_REQUIRED marca la sesión para cambiar la clave', async () => {
     useSessionStore.getState().setAccessToken(sesionDePrueba(['VER_OPERACION']).accessToken)
     fetchMock.mockResolvedValueOnce(

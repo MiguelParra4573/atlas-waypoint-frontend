@@ -1,0 +1,49 @@
+/* Siete columnas: el texto largo se parte antes de ensanchar la tabla. */
+.usr__quien {
+  display: inline-block;
+  min-width: 9rem;
+  overflow-wrap: anywhere;
+}
+.usr__estado {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.usr__aviso {
+  height: auto;
+  min-height: 24px;
+  padding-block: 4px;
+  line-height: 1.25;
+  white-space: normal;
+}
+/* La primera columna queda fija al desplazar la tabla: no puede ocupar todo el celular. */
+@media (max-width: 600px) {
+  .usr__quien {
+    min-width: 0;
+    max-width: 9rem;
+  }
+}
+
+/* Ventana de sesiones. */
+.usr__sesiones {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.usr__sesiones li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.usr__sesion-datos {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
