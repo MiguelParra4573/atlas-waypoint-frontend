@@ -155,6 +155,28 @@ describe('GeocercasPage', () => {
     useSessionStore.getState().clear()
   })
 
+  it('muestra propósito y vehículos dentro, con «Otra» y «—» si el servidor no los manda', async () => {
+    simular((url) =>
+      url.includes('/geofences?')
+        ? pagina([
+            { ...ORIENTE, purpose: 'RISK', vehiclesInside: 3 },
+            { ...CENTRO, vehiclesInside: null },
+          ])
+        : undefined,
+    )
+    abrir()
+
+    const riesgo = await screen.findByRole('row', { name: /Zona Oriente/ })
+    expect(within(riesgo).getByText('Riesgo')).toBeInTheDocument()
+    expect(within(riesgo).getByRole('cell', { name: '3' })).toBeInTheDocument()
+    const otra = screen.getByRole('row', { name: /Centro histórico/ })
+    expect(within(otra).getByText('Otra')).toBeInTheDocument()
+    expect(within(otra).getByRole('cell', { name: '—' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Leyenda del mapa' })).toHaveTextContent(
+      'Velocidad reducida',
+    )
+  })
+
   it('lista las geocercas con límite y estado y las pinta en el mapa', async () => {
     abrir()
 

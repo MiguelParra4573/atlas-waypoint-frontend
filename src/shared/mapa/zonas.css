@@ -1,0 +1,60 @@
+/*
+ * Geocercas sobre el mapa. Los colores salen de las escalas y no de los tonos del tema: las teselas
+ * son claras también en modo oscuro. Cada propósito lleva además su icono.
+ */
+.zona--DELIVERY {
+  --zona: var(--ok-600);
+}
+.zona--SLOW_ZONE {
+  --zona: var(--wa-600);
+}
+.zona--RISK {
+  --zona: var(--er-600);
+}
+.zona--DEPOT {
+  --zona: var(--in-600);
+}
+
+path.zona {
+  stroke: var(--zona, var(--n-600));
+  fill: var(--zona, var(--n-600));
+}
+
+/* La marca con el icono, en el mapa y en las leyendas. */
+.zona-marca {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--zona, var(--n-600));
+  color: #fff;
+  box-shadow: var(--sh-1);
+}
+.zona-marca .i {
+  width: 14px;
+  height: 14px;
+}
+/* Inactiva: en hueco y con el borde a trazos, como su polígono. */
+.zona-marca.zona--inactiva {
+  border: 2px dashed var(--zona, var(--n-600));
+  background: #fff;
+  color: var(--zona, var(--n-600));
+}
+
+.zona-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.zona-leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

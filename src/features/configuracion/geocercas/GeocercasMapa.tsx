@@ -12,6 +12,7 @@ import {
   ZoomControl,
 } from 'react-leaflet'
 import { CapaBase } from '../../../shared/mapa/CapaBase'
+import { ZonaEnMapa } from '../../../shared/mapa/ZonaEnMapa'
 import { QUITO } from '../../../shared/geo'
 import { SenalDeLugar } from '../lugares/SenalDeLugar'
 import type { LugarElegido } from '../lugares/useLugarElegido'
@@ -37,8 +38,6 @@ interface Props {
 
 const ICONO_VERTICE = divIcon({ className: 'geo-vertice', iconSize: [14, 14] })
 
-const ACTIVA = { color: '#3f6a95', fillColor: '#4c7baa', fillOpacity: 0.2, weight: 2 }
-const INACTIVA = { color: '#737c88', fillColor: '#9ca4af', fillOpacity: 0.12, weight: 2 }
 const BORRADOR = { color: '#b07612', fillColor: '#e3a935', fillOpacity: 0.2, weight: 3 }
 
 const aPuntos = (vs: Vertice[]): [number, number][] => vs.map((v) => [v.lat, v.lon])
@@ -99,18 +98,12 @@ export function GeocercasMapa({
       {geocercas
         .filter((g) => g.id !== editadaId)
         .map((g) => (
-          <Polygon
+          <ZonaEnMapa
             key={g.id}
-            positions={aPuntos(g.polygon)}
-            pathOptions={{
-              ...(g.active ? ACTIVA : INACTIVA),
-              ...(g.id === seleccionadaId && { weight: 4 }),
-              ...(!g.active && { dashArray: '6 6' }),
-            }}
-            eventHandlers={{ click: () => !dibujando && onSeleccionar(g.id) }}
-          >
-            <Tooltip sticky>{g.name}</Tooltip>
-          </Polygon>
+            zona={g}
+            resaltada={g.id === seleccionadaId}
+            onClic={() => !dibujando && onSeleccionar(g.id)}
+          />
         ))}
       {dibujando && vertices.length > 1 && !cerrado && (
         <Polyline positions={aPuntos(vertices)} pathOptions={BORRADOR} />

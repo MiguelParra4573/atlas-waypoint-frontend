@@ -1,7 +1,7 @@
 /* Pantalla Geocercas: mapa con editor a la izquierda, lista y detalle a la derecha. */
 .geo {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 32vw, 440px);
   gap: 24px;
   align-items: start;
 }
@@ -39,30 +39,26 @@
   color: var(--text-2);
 }
 .geo__leyenda {
-  display: flex;
-  gap: 16px;
   padding: 8px 12px;
   border-top: 1px solid var(--border);
   font-size: 13px;
   color: var(--text-2);
 }
-.geo__muestra {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 6px;
-  border: 2px solid var(--in-600);
-  background: var(--in-100);
-}
-.geo__muestra--inactiva {
-  border-color: var(--n-500);
-  background: var(--n-100);
+.geo__nombre {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
 }
 .geo__lateral {
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+}
+/* Con cuatro columnas, si no caben se desplaza la tabla y no la página. */
+.geo__lateral .tabla {
+  overflow-x: auto;
 }
 .geo__detalle {
   display: flex;

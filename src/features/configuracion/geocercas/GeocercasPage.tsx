@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useReducer, useState } from 'react'
+import { MarcaDeZona } from '../../../shared/mapa/MarcaDeZona'
+import { codigosDe, entradaDe } from '../../../shared/ui/catalogo'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
+import { EtiquetaDeEstado } from '../../../shared/ui/EtiquetaDeEstado'
 import { useToast } from '../../../shared/ui/useToast'
 import { useTienePermiso } from '../../auth/sessionStore'
 import { Paginador } from '../../../shared/ui/Paginador'
@@ -21,6 +24,7 @@ import {
   desactivarGeocerca,
   listarGeocercas,
   reactivarGeocerca,
+  REFRESCO_OCUPACION_MS,
   type Geocerca,
 } from './geocercasApi'
 import { GeocercasMapa } from './GeocercasMapa'
@@ -33,18 +37,27 @@ type Modo = { tipo: 'ver' } | { tipo: 'nueva' } | { tipo: 'editar'; id: string }
 const columnas: Columna<Geocerca>[] = [
   {
     id: 'nombre',
-    encabezado: 'Nombre',
+    encabezado: 'Geocerca',
     celda: (g) => (
-      <>
-        {g.name}
-        {g.fleetWide && <span className="muted"> · toda la flota</span>}
-      </>
+      <span className="geo__nombre">
+        <span>
+          {g.name}
+          {g.fleetWide && <span className="muted"> · toda la flota</span>}
+        </span>{' '}
+        <EtiquetaDeEstado catalogo="proposito" codigo={g.purpose} conIcono />
+      </span>
     ),
   },
   {
     id: 'limite',
     encabezado: 'Límite',
     celda: (g) => (g.speedLimitKmh === null ? 'Global' : `${g.speedLimitKmh} km/h`),
+  },
+  {
+    id: 'dentro',
+    encabezado: 'Vehículos dentro ahora',
+    alinear: 'derecha',
+    celda: (g) => g.vehiclesInside ?? '—',
   },
   {
     id: 'estado',
@@ -62,7 +75,11 @@ export function GeocercasPage() {
   const { avisar } = useToast()
   const queryClient = useQueryClient()
   const puedeAsignar = useTienePermiso('GESTIONAR_FLOTA')
-  const geocercas = useQuery({ queryKey: ['geocercas'], queryFn: listarGeocercas })
+  const geocercas = useQuery({
+    queryKey: ['geocercas'],
+    queryFn: ({ signal }) => listarGeocercas({ signal }),
+    refetchInterval: REFRESCO_OCUPACION_MS,
+  })
   const [modo, setModo] = useState<Modo>({ tipo: 'ver' })
   const [editor, dispatch] = useReducer(reducirEditor, ESTADO_INICIAL_EDITOR)
   const [seleccionadaId, setSeleccionadaId] = useState<string | null>(null)
@@ -207,14 +224,18 @@ export function GeocercasPage() {
             />
           </div>
           <div className="geo__leyenda">
-            <span>
-              <span className="geo__muestra" />
-              Activa
-            </span>
-            <span>
-              <span className="geo__muestra geo__muestra--inactiva" />
-              Inactiva
-            </span>
+            <ul className="zona-leyenda" aria-label="Leyenda del mapa">
+              {codigosDe('proposito').map((codigo) => (
+                <li key={codigo}>
+                  <MarcaDeZona proposito={codigo} />
+                  {entradaDe('proposito', codigo).etiqueta}
+                </li>
+              ))}
+              <li>
+                <MarcaDeZona proposito="OTHER" inactiva />
+                Inactiva (borde a trazos)
+              </li>
+            </ul>
           </div>
         </div>
 
@@ -238,6 +259,10 @@ export function GeocercasPage() {
             <section className="a-card geo__detalle" aria-label={`Detalle de ${seleccionada.name}`}>
               <h2 className="a-h2">{seleccionada.name}</h2>
               <dl className="geo__datos">
+                <dt>Propósito</dt>
+                <dd>
+                  <EtiquetaDeEstado catalogo="proposito" codigo={seleccionada.purpose} conIcono />
+                </dd>
                 <dt>Estado</dt>
                 <dd>{seleccionada.active ? 'Activa' : 'Inactiva'}</dd>
                 <dt>Límite</dt>
@@ -248,6 +273,8 @@ export function GeocercasPage() {
                 </dd>
                 <dt>Alcance</dt>
                 <dd>{seleccionada.fleetWide ? 'Toda la flota' : 'Vehículos asignados'}</dd>
+                <dt>Vehículos dentro ahora</dt>
+                <dd>{seleccionada.vehiclesInside ?? '—'}</dd>
                 <dt>Vértices</dt>
                 <dd>{seleccionada.polygon.length}</dd>
               </dl>

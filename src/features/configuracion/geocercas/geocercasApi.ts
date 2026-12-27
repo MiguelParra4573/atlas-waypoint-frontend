@@ -2,6 +2,9 @@ import { apiFetch } from '../../../shared/api/http'
 import { listarTodas, type OpcionesDeCarga } from '../listarTodas'
 import type { Vertice } from './editorPoligono'
 
+/** Para qué sirve la zona. Solo describe: no cambia qué se evalúa ni crea alertas. */
+export type Proposito = 'DELIVERY' | 'SLOW_ZONE' | 'RISK' | 'DEPOT' | 'OTHER'
+
 /** `GeofenceResponse` del backend. */
 export interface Geocerca {
   id: string
@@ -13,6 +16,18 @@ export interface Geocerca {
   /** Vigila a toda la flota sin asignaciones por vehículo. */
   fleetWide: boolean
   createdAt: string
+  purpose: Proposito
+  /** Solo lo trae el listado y en las activas; `null` en lo demás. */
+  vehiclesInside: number | null
+}
+
+/** Un backend anterior no manda ni el propósito ni la ocupación. */
+type GeocercaRecibida = Omit<Geocerca, 'purpose' | 'vehiclesInside'> &
+  Partial<Pick<Geocerca, 'purpose' | 'vehiclesInside'>>
+
+function completar(g: GeocercaRecibida): Geocerca {
+  const { purpose = 'OTHER', vehiclesInside = null } = g
+  return Object.assign(g, { purpose, vehiclesInside })
 }
 
 /** `VehicleResponse`, solo lo que usa la asignación. */
@@ -38,9 +53,13 @@ export interface CambiosGeocerca {
   fleetWide: boolean
 }
 
-export function listarGeocercas(opciones?: OpcionesDeCarga): Promise<Geocerca[]> {
-  return listarTodas<Geocerca>('/geofences', opciones)
+export async function listarGeocercas(opciones?: OpcionesDeCarga): Promise<Geocerca[]> {
+  const todas = await listarTodas<GeocercaRecibida>('/geofences', opciones)
+  return todas.map(completar)
 }
+
+/** La ocupación cambia con la flota: se vuelve a pedir sin insistir. */
+export const REFRESCO_OCUPACION_MS = 30_000
 
 export function crearGeocerca(cuerpo: NuevaGeocerca): Promise<Geocerca> {
   return apiFetch<Geocerca>('/geofences', { method: 'POST', json: cuerpo })
