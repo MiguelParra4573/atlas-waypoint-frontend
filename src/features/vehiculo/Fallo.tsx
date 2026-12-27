@@ -4,7 +4,7 @@ import { Boton } from '../../shared/ui/Boton'
 export function Fallo({ que, onReintentar }: { que: string; onReintentar: () => void }) {
   return (
     <div className="ficha__fallo">
-      <p role="alert">No se pudo cargar {que}.</p>
+      <p role="alert">No pudimos cargar {que}.</p>
       <Boton icono="reintentar" tamano="alto" onClick={onReintentar}>
         Reintentar
       </Boton>

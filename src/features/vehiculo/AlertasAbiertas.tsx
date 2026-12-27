@@ -1,0 +1,62 @@
+import { fechaHora } from '../../shared/tiempo'
+import { tonoSeveridad } from '../../shared/ui/etiquetas'
+import { Severidad } from '../../shared/ui/Severidad'
+import { explicarAlerta, tituloDeAlerta } from '../alertas/explicarAlerta'
+import { porGravedad } from '../alertas/porGravedad'
+import { ReconocerAlerta } from '../alertas/ReconocerAlerta'
+import { haceCuanto } from '../flota/listaFlota'
+import { useAhora } from '../flota/useAhora'
+import { Fallo } from './Fallo'
+import { Seccion } from './Seccion'
+import type { VehicleAlert } from './vehiculoApi'
+
+function Abierta({ alerta, ahora }: { alerta: VehicleAlert; ahora: number }) {
+  return (
+    <li className={`ficha__abierta is-${tonoSeveridad(alerta.severity)}`}>
+      <div className="ficha__linea">
+        <h3>{tituloDeAlerta(alerta)}</h3>
+        <Severidad valor={alerta.severity} />
+      </div>
+      <p>{explicarAlerta(alerta)}</p>
+      <p className="muted">
+        Desde <time dateTime={alerta.triggeredAt}>{fechaHora(alerta.triggeredAt)}</time> (
+        {haceCuanto(alerta.triggeredAt, ahora, 'sin fecha')})
+        {alerta.status === 'ACKNOWLEDGED' && ' · Reconocida'}
+      </p>
+      <ReconocerAlerta alerta={alerta} />
+    </li>
+  )
+}
+
+interface Props {
+  /** `undefined` mientras no hay respuesta. */
+  alertas: VehicleAlert[] | undefined
+  error: boolean
+  onReintentar: () => void
+}
+
+/** Lo que el vehículo tiene sin resolver, lo más grave primero. */
+export function AlertasAbiertas({ alertas, error, onReintentar }: Props) {
+  const ahora = useAhora()
+  const abiertas = alertas?.filter((a) => a.status !== 'RESOLVED').sort(porGravedad)
+  return (
+    <Seccion titulo="Alertas abiertas" className="ficha__abiertas">
+      {!abiertas && !error && <p role="status">Cargando alertas…</p>}
+      {!abiertas && error && <Fallo que="las alertas" onReintentar={onReintentar} />}
+      {abiertas?.length === 0 && <p className="muted">No hay nada pendiente en este vehículo.</p>}
+      {abiertas && abiertas.length > 0 && (
+        <>
+          <p className="muted ficha__cuenta">
+            {abiertas.length} {abiertas.length === 1 ? 'abierta' : 'abiertas'}
+          </p>
+          {/* Con foco propio para recorrerla con el teclado cuando no cabe entera. */}
+          <ul tabIndex={0} aria-label="Lista de alertas abiertas">
+            {abiertas.map((a) => (
+              <Abierta key={a.id} alerta={a} ahora={ahora} />
+            ))}
+          </ul>
+        </>
+      )}
+    </Seccion>
+  )
+}

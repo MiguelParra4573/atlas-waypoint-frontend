@@ -82,10 +82,14 @@ export function useVehicleTrack(id: string, { horas, hasta }: RangoRecorrido) {
   })
 }
 
-export function useVehicleAlerts(id: string, { enabled = true } = {}) {
+export function useVehicleAlerts(
+  id: string,
+  { enabled = true, refrescarCada }: { enabled?: boolean; refrescarCada?: number } = {},
+) {
   return useQuery<VehicleAlert[], Error>({
     queryKey: ['vehiculo', id, 'alertas'],
     queryFn: () => apiFetch<VehicleAlert[]>(`/vehicles/${id}/alerts`),
     enabled,
+    ...(refrescarCada !== undefined && { refetchInterval: refrescarCada }),
   })
 }

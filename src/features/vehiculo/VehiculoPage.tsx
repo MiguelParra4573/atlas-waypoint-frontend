@@ -1,58 +1,17 @@
 import { useParams } from 'react-router'
 import { esApiError } from '../../shared/api/problem'
-import { fechaHoraLarga as fecha } from '../../shared/tiempo'
 import { Boton } from '../../shared/ui/Boton'
 import { EnlaceInterno } from '../../shared/ui/EnlaceInterno'
-import {
-  etiquetaEstadoAlerta,
-  etiquetaSeveridad,
-  etiquetaTipoAlerta,
-  nivelSeveridad,
-  tonoSeveridad,
-} from '../../shared/ui/etiquetas'
+import { REFRESCO_MS } from '../alertas/alertasQueries'
+import { AlertasAbiertas } from './AlertasAbiertas'
 import { CabeceraFicha } from './CabeceraFicha'
+import { HistorialAlertas } from './HistorialAlertas'
 import { Recorrido } from './Recorrido'
-import { useVehicleAlerts, useVehicleDetail, type VehicleAlert } from './vehiculoApi'
+import { useVehicleAlerts, useVehicleDetail } from './vehiculoApi'
 import './vehiculo.css'
 
 /** La velocidad y la señal se quedan viejas: se vuelven a pedir mientras se mira la ficha. */
 export const REFRESCO_FICHA_MS = 10_000
-
-function Alertas({ id }: { id: string }) {
-  const alertas = useVehicleAlerts(id)
-  return (
-    <section className="ficha__tarjeta" aria-label="Alertas del vehículo">
-      <h2 className="a-h2">Alertas</h2>
-      {alertas.isPending && <p role="status">Cargando alertas…</p>}
-      {alertas.isError && <p role="alert">{alertas.error.message}</p>}
-      {alertas.data?.length === 0 && <p className="muted">Sin alertas.</p>}
-      {alertas.data && alertas.data.length > 0 && (
-        <ul className="ficha__alertas">
-          {alertas.data.map((a: VehicleAlert) => (
-            <li key={a.id} className={`is-${tonoSeveridad(a.severity)}`}>
-              <span className="tipo">
-                {etiquetaTipoAlerta(a.type)}
-                {a.ruleName && ` · ${a.ruleName}`}
-              </span>
-              <span className={`a-sev lv${nivelSeveridad(a.severity)}`}>
-                <span className="bars" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                {etiquetaSeveridad(a.severity)}
-              </span>
-              <span className="muted">{etiquetaEstadoAlerta(a.status)}</span>
-              <time className="muted num" dateTime={a.triggeredAt}>
-                {fecha(a.triggeredAt)}
-              </time>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  )
-}
 
 /** La ficha no se pudo abrir: qué pasó, y por dónde seguir. */
 function SinFicha({ error, onReintentar }: { error: Error; onReintentar: () => void }) {
@@ -83,6 +42,7 @@ function SinFicha({ error, onReintentar }: { error: Error; onReintentar: () => v
 export function VehiculoPage() {
   const { id = '' } = useParams()
   const detalle = useVehicleDetail(id, { refrescarCada: REFRESCO_FICHA_MS })
+  const alertas = useVehicleAlerts(id, { refrescarCada: REFRESCO_MS })
 
   // Con datos en pantalla, un refresco que falla no borra la ficha.
   const v = detalle.data
@@ -106,8 +66,13 @@ export function VehiculoPage() {
       )}
       <div className="ficha__rejilla">
         <Recorrido key={id} id={id} />
-        <Alertas id={id} />
+        <AlertasAbiertas
+          alertas={alertas.data}
+          error={alertas.isError}
+          onReintentar={() => void alertas.refetch()}
+        />
       </div>
+      {alertas.data && <HistorialAlertas key={id} alertas={alertas.data} />}
     </div>
   )
 }
