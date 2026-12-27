@@ -33,6 +33,8 @@ function despedir(nodo: HTMLElement) {
     const animaciones = copia.getAnimations()
     if (animaciones.length === 0) return quitar()
     void Promise.allSettled(animaciones.map((a) => a.finished)).then(quitar)
+    // Si el navegador frena las animaciones (ventana tapada), el velo no se queda puesto.
+    setTimeout(quitar, 2 * DUR_MEDIA_MS)
   })
 }
 
