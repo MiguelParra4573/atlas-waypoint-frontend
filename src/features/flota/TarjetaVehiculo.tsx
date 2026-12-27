@@ -1,5 +1,5 @@
 import type { Ref } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { fechaHora } from '../../shared/tiempo'
 import { Boton } from '../../shared/ui/Boton'
 import {
@@ -23,7 +23,7 @@ import {
 } from '../vehiculo/vehiculoApi'
 import { useFlotaStore } from './flotaStore'
 import { haceCuanto, tieneSenal } from './listaFlota'
-import { useSeleccionStore } from './seleccionStore'
+import { idDeAlerta, useSeleccionStore, type AlertaElegida } from './seleccionStore'
 import { useAhora } from './useAhora'
 import './tarjeta.css'
 
@@ -126,7 +126,9 @@ function AlertasAbiertas({
         </ul>
       )}
       {alertas && alertas.length > MAXIMO_ALERTAS && (
-        <p className="muted">y {alertas.length - MAXIMO_ALERTAS} más</p>
+        <Link className="tarjeta__mas" to={`/vehiculos/${id}`}>
+          y {alertas.length - MAXIMO_ALERTAS} más
+        </Link>
       )}
     </section>
   )
@@ -136,7 +138,7 @@ interface Props {
   id: string
   /** La fijada se queda, se puede cerrar y trae las alertas; la otra solo acompaña al puntero. */
   fijada: boolean
-  seleccionada: VehicleAlert | null
+  seleccionada: AlertaElegida
   /** Horario de la restricción si hoy tiene pico y placa. */
   picoHoy: string | null
   onCerrar: () => void
@@ -156,9 +158,12 @@ export function TarjetaVehiculo({ id, fijada, seleccionada, picoHoy, onCerrar, r
   if (!vehiculo) return null
   const conSenal = tieneSenal(vehiculo, ahora)
   const conductor = delDetalle(detalle, conductorDe)
-  // La copia guardada al pulsarla vale mientras llega la lista; después manda la lista.
+  // La copia guardada al pulsarla vale mientras llega la lista; después manda la lista. De un
+  // enlace llega solo el id: se muestra cuando la lista lo trae.
+  const idElegida = idDeAlerta(seleccionada)
   const desplegada =
-    seleccionada && (alertas.data?.find((a) => a.id === seleccionada.id) ?? seleccionada)
+    alertas.data?.find((a) => a.id === idElegida) ??
+    (typeof seleccionada === 'string' ? null : seleccionada)
   const abiertas = alertas.data
     ? alertas.data
         .filter((a) => a.status !== 'RESOLVED' && a.id !== desplegada?.id)

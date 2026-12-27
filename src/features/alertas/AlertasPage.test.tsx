@@ -187,12 +187,12 @@ describe('AlertasPage', () => {
     expect(resumen('PBA-0091')).toHaveTextContent('Desde hace 10 min')
   })
 
-  it('cada fila lleva al mapa, sin otro enlace', async () => {
+  it('cada fila lleva al mapa con la alerta que describe, sin otro enlace', async () => {
     conPermisos()
     pantalla()
 
     const enlace = await screen.findByRole('link', { name: 'Ver PBA-0091 en el mapa' })
-    expect(enlace).toHaveAttribute('href', '/flota?vehiculo=v1')
+    expect(enlace).toHaveAttribute('href', '/flota?vehiculo=v1&alerta=a2')
     expect(screen.getAllByRole('link')).toHaveLength(2)
   })
 

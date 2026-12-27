@@ -106,6 +106,13 @@
   margin: 0 0 6px;
 }
 
+.tarjeta__mas {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-weight: 600;
+}
+
 .tarjeta__alertas ul {
   list-style: none;
   display: flex;

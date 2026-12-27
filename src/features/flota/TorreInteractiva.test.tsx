@@ -317,7 +317,10 @@ describe('tarjeta fijada', () => {
     fireEvent.click(circulo(LAT_A))
 
     const lista = within(within(tarjeta()!).getByRole('region', { name: 'Alertas abiertas' }))
-    expect(await lista.findByText('y 2 más')).toBeInTheDocument()
+    expect(await lista.findByRole('link', { name: 'y 2 más' })).toHaveAttribute(
+      'href',
+      `/vehiculos/${A}`,
+    )
     const filas = lista.getAllByRole('button')
     expect(filas).toHaveLength(3)
     expect(filas[0]).toHaveTextContent('78 km/h en zona de 50 · Quito Norte')
@@ -556,7 +559,8 @@ describe('torre abierta para un vehículo', () => {
   })
 
   it.each([
-    ['inexistente', 'no-existe'],
+    ['con un id mal escrito', 'no-existe'],
+    ['con un id que es una propiedad de objeto', '__proto__'],
     ['de baja', B],
   ])('ignora un vehículo %s y quita el parámetro', async (_, id) => {
     instantanea = [
@@ -567,6 +571,64 @@ describe('torre abierta para un vehículo', () => {
     await waitFor(() => expect(url()).toBe('/flota'))
     expect(tarjeta()).not.toBeInTheDocument()
     expect(mapaFalso.flyTo).not.toHaveBeenCalled()
+  })
+})
+
+describe('ver en el mapa desde la bandeja', () => {
+  const SIN = '33333333-3333-3333-3333-333333333333'
+
+  it('despliega explicada la alerta que trae el enlace y limpia la dirección', async () => {
+    alertasDelVehiculo = [
+      alertaDeVehiculo('a1'),
+      alertaDeVehiculo('a2', { type: 'SPEEDING', severity: 'HIGH', measuredValue: 78 }),
+    ]
+    await pantalla(rutaEnMapa(A, 'a1'))
+
+    const foco = await screen.findByRole('region', { name: 'Alerta seleccionada' })
+    expect(within(foco).getByText('Parada prolongada')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent(/^\/flota$/))
+  })
+
+  it('una alerta que no existe deja la tarjeta sin desplegar', async () => {
+    alertasDelVehiculo = [alertaDeVehiculo('a1')]
+    await pantalla(rutaEnMapa(A, 'no-existe'))
+
+    expect(
+      await within(tarjeta()!).findByRole('button', { name: /Estuvo detenido/ }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Alerta seleccionada' })).not.toBeInTheDocument()
+  })
+
+  it('sin posición lo dice, con enlace a la ficha, y se puede cerrar', async () => {
+    const atender = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url, init) =>
+      String(url).includes(`${SIN}/detail`)
+        ? Promise.resolve(respuestaJson({ ...detalle(SIN), plate: 'PBA-0031' }))
+        : atender(url, init),
+    )
+    await pantalla(rutaEnMapa(SIN, 'a1'))
+
+    expect(await screen.findByText('PBA-0031 no tiene posición en el mapa.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver su ficha' })).toHaveAttribute(
+      'href',
+      `/vehiculos/${SIN}`,
+    )
+    expect(tarjeta()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.queryByText(/no tiene posición/)).not.toBeInTheDocument()
+  })
+
+  it('un vehículo que no existe no dice nada', async () => {
+    const atender = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url, init) =>
+      String(url).includes(`${SIN}/detail`)
+        ? Promise.resolve(respuestaJson({ detail: 'no existe' }, 404))
+        : atender(url, init),
+    )
+    await pantalla(rutaEnMapa(SIN))
+
+    await waitFor(() => expect(pedidas(DETALLE)).toHaveLength(1))
+    expect(screen.queryByText(/no tiene posición/)).not.toBeInTheDocument()
   })
 })
 

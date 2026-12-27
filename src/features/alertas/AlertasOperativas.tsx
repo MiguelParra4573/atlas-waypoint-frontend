@@ -4,7 +4,7 @@ import { tonoSeveridad } from '../../shared/ui/etiquetas'
 import { Severidad } from '../../shared/ui/Severidad'
 import { aVehicleAlert } from '../flota/eventosCache'
 import { haceCuanto } from '../flota/listaFlota'
-import { useSeleccionStore } from '../flota/seleccionStore'
+import { idDeAlerta, useSeleccionStore } from '../flota/seleccionStore'
 import { explicarAlerta } from './explicarAlerta'
 import type { AlertaOperativa, ResumenOperativo } from './operativas'
 import { useAlertasEnPanel, type FilaPanel } from './useAlertasEnPanel'
@@ -25,7 +25,7 @@ const CLASES_FASE: Record<NonNullable<FilaPanel['fase']>, string> = {
 }
 
 function Item({ alerta, placa, ahora, fase }: FilaPanel & { ahora: number }) {
-  const elegida = useSeleccionStore((s) => s.fijado?.alerta?.id === alerta.id)
+  const elegida = useSeleccionStore((s) => idDeAlerta(s.fijado?.alerta) === alerta.id)
   const senalar = useSeleccionStore((s) => s.senalar)
   const ubicar = useSeleccionStore((s) => s.ubicar)
   const regla = alerta.ruleName && alerta.ruleName !== alerta.zoneName ? alerta.ruleName : null

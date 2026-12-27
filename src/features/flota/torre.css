@@ -181,6 +181,30 @@
   min-height: 0;
 }
 
+.torre__sin-posicion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 4px 8px 4px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--x-bg);
+  color: var(--x-fg);
+}
+
+.torre__sin-posicion a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-weight: 600;
+}
+
+.torre__sin-posicion .a-icon-btn {
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+}
+
 .pico {
   padding: 8px 16px;
   border-bottom: 1px solid var(--border);

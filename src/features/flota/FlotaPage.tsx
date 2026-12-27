@@ -7,7 +7,8 @@ import { AlertasOperativas } from '../alertas/AlertasOperativas'
 import { useAlertas } from '../alertas/alertasQueries'
 import { resumirOperativas } from '../alertas/operativas'
 import { usePanelContraido } from '../alertas/usePanelContraido'
-import { PARAM_VEHICULO } from './enlaceMapa'
+import { AvisoSinPosicion } from './AvisoSinPosicion'
+import { PARAM_ALERTA, PARAM_VEHICULO } from './enlaceMapa'
 import { FlotaMapa } from './FlotaMapa'
 import { pedirSnapshot } from './flotaApi'
 import { useFlotaStore } from './flotaStore'
@@ -28,6 +29,9 @@ import { mantenerStream } from './streamFlota'
 import { TarjetaFlotante } from './TarjetaFlotante'
 import './torre.css'
 import { useAhora } from './useAhora'
+
+/** Lo que llega escrito en la dirección no se usa si no es un identificador. */
+const ES_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function FlotaPage() {
   const navigate = useNavigate()
@@ -71,20 +75,29 @@ export function FlotaPage() {
   // quedó en caché de una visita anterior.
   const [parametros, setParametros] = useSearchParams()
   const pedido = parametros.get(PARAM_VEHICULO)
+  const alertaPedida = parametros.get(PARAM_ALERTA)
+  const sinPosicion = useSeleccionStore((s) => s.sinPosicion)
+  const avisarSinPosicion = useSeleccionStore((s) => s.avisarSinPosicion)
   const flotaAlDia = carga.isFetchedAfterMount ? carga.data : undefined
   useEffect(() => {
     if (pedido === null || !flotaAlDia) return
-    // Sin posición o de baja no está en el mapa: se ignora.
-    const vehiculo = useFlotaStore.getState().vehiculos[pedido]
-    if (vehiculo && esOperativo(vehiculo)) useSeleccionStore.getState().ubicar(vehiculo.id)
+    if (ES_ID.test(pedido)) {
+      const vehiculo = useFlotaStore.getState().vehiculos[pedido]
+      // De baja no está en el mapa: se ignora. Sin posición, se avisa.
+      if (vehiculo && esOperativo(vehiculo)) {
+        useSeleccionStore.getState().ubicar(vehiculo.id, alertaPedida)
+      }
+      if (!vehiculo) useSeleccionStore.getState().avisarSinPosicion(pedido)
+    }
     setParametros(
       (actuales) => {
         actuales.delete(PARAM_VEHICULO)
+        actuales.delete(PARAM_ALERTA)
         return actuales
       },
       { replace: true },
     )
-  }, [pedido, flotaAlDia, setParametros])
+  }, [pedido, alertaPedida, flotaAlDia, setParametros])
 
   // Al volver con «atrás» desde una ficha, su vehículo reaparece en el mapa con la tarjeta.
   const navegacion = useNavigationType()
@@ -181,6 +194,9 @@ export function FlotaPage() {
           onVerDetalle={verVehiculo}
         />
         <div className="torre__centro">
+          {sinPosicion !== null && fijadoId === null && (
+            <AvisoSinPosicion id={sinPosicion} onCerrar={() => avisarSinPosicion(null)} />
+          )}
           <ResumenPicoYPlaca hoy={picoHoy} manana={picoManana} />
           <div className="torre__lienzo" ref={lienzo}>
             <div className="torre__mapa">

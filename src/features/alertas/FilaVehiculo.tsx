@@ -138,7 +138,7 @@ export function FilaVehiculo({
           </span>
         </button>
         <EnlaceInterno
-          a={rutaEnMapa(vehiculo.vehicleId)}
+          a={rutaEnMapa(vehiculo.vehicleId, principal?.id)}
           icono="verEnMapa"
           tamano="sm"
           className="bandeja__mapa"
