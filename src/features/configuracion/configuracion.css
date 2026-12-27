@@ -1,4 +1,31 @@
-/* Marco de Configuración: cabecera oscura, menú lateral y contenido. */
+/* Marco de Configuración: cabecera oscura, menú lateral con el perfil al pie y contenido. */
+
+/* Un tono por grupo, distinto de los de estado (ok, wa, er). Solo se usa en el icono, la línea
+   lateral y la etiqueta de grupo de las migas. */
+:root {
+  --tono-acceso: #5e4b9c;
+  --tono-flota: #1c6572;
+  --tono-zonas: #87406f;
+  --tono-operacion: #586322;
+}
+.a-dark {
+  --tono-acceso: #b6a8e8;
+  --tono-flota: #7fc3cd;
+  --tono-zonas: #dea3c7;
+  --tono-operacion: #b5c27a;
+}
+.cfg [data-tono='acceso'] {
+  --tono: var(--tono-acceso);
+}
+.cfg [data-tono='flota'] {
+  --tono: var(--tono-flota);
+}
+.cfg [data-tono='zonas'] {
+  --tono: var(--tono-zonas);
+}
+.cfg [data-tono='operacion'] {
+  --tono: var(--tono-operacion);
+}
 .cfg {
   height: 100vh;
   display: grid;
@@ -17,10 +44,6 @@
   padding: 0 20px;
   background: var(--in-900);
   color: #fff;
-  --menuusr-fg: #fff;
-  --menuusr-fg-2: var(--in-200);
-  --menuusr-activo: var(--in-800);
-  --menuusr-borde: var(--in-400);
 }
 .cfg__cab .a-brand {
   color: #fff;
@@ -52,13 +75,6 @@
 .cfg__volver:hover {
   background: var(--in-700);
 }
-.cfg__usuario {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-left: 16px;
-  border-left: 1px solid var(--in-700);
-}
 .cfg__cab :focus-visible {
   outline-color: #fff;
 }
@@ -73,58 +89,136 @@
     font-size: 0;
   }
   .cfg__etiqueta {
-    display: none;
+    font-size: 11px;
+    letter-spacing: 0.08em;
   }
   .cfg__volver {
     padding: 0 10px;
   }
-  .cfg__usuario {
-    padding-left: 8px;
+}
+
+/* El texto completo sigue en el nombre del enlace (`aria-label`). */
+@media (max-width: 420px) {
+  .cfg__volver-resto {
+    display: none;
   }
 }
 
+/* Columna fija: la lista se desplaza y el perfil queda al pie. El desplazamiento es solo de la
+   lista, para que el menú del perfil no salga recortado. */
 .cfg__menu {
   grid-area: menu;
-  overflow: auto;
-  padding: 24px 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   background: var(--surface);
   border-right: 1px solid var(--border);
 }
-.cfg__menu-titulo,
-.cfg__menu-sub {
-  padding: 0 24px;
+.cfg__lista {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 0 16px;
 }
-.cfg__menu-titulo {
-  font-size: 24px;
+.cfg__perfil {
+  flex: none;
+  padding: 8px 12px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
 }
-.cfg__menu-sub {
-  margin-bottom: 8px;
-  color: var(--text-2);
+.cfg__bloque {
+  margin: 8px 8px 0;
+  border-left: 3px solid var(--tono);
 }
 .cfg__grupo {
-  margin-top: 16px;
-  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 0 var(--r-2) var(--r-2) 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.cfg__grupo:hover {
+  background: var(--surface-2);
+}
+.cfg__grupo[data-actual] {
+  background: var(--in-bg);
+}
+.cfg__grupo:focus-visible {
+  outline-offset: -2px;
+}
+.cfg__grupo-icono {
+  color: var(--tono);
+}
+.cfg__grupo-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.cfg__grupo-nombre {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+.cfg__grupo-actual {
+  font-size: 12px;
   color: var(--text-2);
 }
+.cfg__grupo-flecha {
+  color: var(--text-2);
+}
+.cfg__grupo[aria-expanded='false'] .cfg__grupo-flecha {
+  transform: rotate(-90deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cfg__grupo-flecha {
+    transition: transform 0.12s ease-out;
+  }
+  .cfg__opciones {
+    animation: cfg-desplegar 0.12s ease-out;
+  }
+}
+@keyframes cfg-desplegar {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.cfg__item:focus-visible {
+  outline-offset: -2px;
+}
 .cfg__item {
-  display: block;
-  padding: 10px 24px;
-  border-left: 3px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin-left: 4px;
+  padding: 6px 12px;
+  border-radius: var(--r-2);
   color: var(--text);
   text-decoration: none;
+}
+.cfg__item .i {
+  color: var(--text-2);
 }
 .cfg__item:hover {
   background: var(--surface-2);
 }
 .cfg__item[aria-current='page'] {
   background: var(--in-bg);
-  border-left-color: var(--in-solid);
   color: var(--brand-text);
-  font-weight: 500;
+  font-weight: 600;
+}
+.cfg__item[aria-current='page'] .i {
+  color: currentColor;
 }
 
 .cfg__contenido {
@@ -132,6 +226,11 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
+}
+
+/* Los z-index internos de Leaflet (hasta 1000) no pasan por encima del menú del perfil. */
+.cfg__contenido .leaflet-container {
+  isolation: isolate;
 }
 
 /* Marco de cada pantalla: migas, título, subtítulo y acciones. */
@@ -148,6 +247,12 @@
 .cfgpag__migas {
   font-size: 14px;
   color: var(--text-2);
+}
+.cfgpag__grupo {
+  padding-left: 6px;
+  border-left: 3px solid var(--tono, var(--border-input));
+  color: var(--tono, inherit);
+  font-weight: 600;
 }
 .cfgpag__subtitulo {
   margin-top: 4px;
@@ -226,7 +331,6 @@
     left: 0;
     z-index: 17;
     width: min(300px, 85vw);
-    overscroll-behavior: contain;
     box-shadow: var(--sh-3);
     visibility: hidden;
     transform: translateX(-100%);
@@ -237,9 +341,13 @@
   }
   .cfg__cerrar {
     display: inline-grid;
-    width: 40px;
-    height: 40px;
-    margin: -16px 12px 4px auto;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin: 8px 12px 0 auto;
+  }
+  .cfg__lista {
+    overscroll-behavior: contain;
   }
   .cfg__velo {
     position: fixed;

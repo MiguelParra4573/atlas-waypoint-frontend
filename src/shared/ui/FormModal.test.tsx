@@ -1,8 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FormModal } from './FormModal'
+import type { NombreIcono } from './iconos'
 
-function montar(extra: Partial<Parameters<typeof FormModal>[0]> = {}) {
+type PropsModal = Parameters<typeof FormModal>[0]
+/** Un texto propio va siempre con su icono, como exige FormModal. */
+type Extra = Partial<Omit<PropsModal, 'textoGuardar' | 'iconoGuardar'>> &
+  ({ textoGuardar?: undefined } | { textoGuardar: string; iconoGuardar: NombreIcono })
+
+function montar(extra: Extra = {}) {
   const props = { onCerrar: vi.fn(), onGuardar: vi.fn() }
   render(
     <FormModal abierto titulo="Nuevo vehículo" seccion="Flota · Vehículos" {...props} {...extra}>
@@ -37,7 +43,7 @@ describe('FormModal', () => {
     expect(onGuardar).toHaveBeenCalledOnce()
   })
 
-  it.each<[string, Partial<Parameters<typeof FormModal>[0]>, string, string]>([
+  it.each<[string, Extra, string, string]>([
     ['por defecto, disquete', {}, 'Guardar', 'i-save'],
     [
       'con texto propio, el que se le pida',

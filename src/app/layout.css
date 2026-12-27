@@ -1,43 +1,65 @@
-/* Marco de la app: cabecera de 56 px y contenido que ocupa el resto de la ventana. */
+/* Marco de la app: cabecera de 56 px, riel lateral de 72 px y contenido que ocupa el resto. */
 .layout {
   height: 100vh;
+  height: 100dvh;
   display: grid;
-  /* La columna no crece con el contenido: la cabecera nunca queda más ancha que la ventana. */
-  grid-template-columns: minmax(0, 1fr);
+  /* La columna del contenido no crece con él: nada queda más ancho que la ventana. */
+  grid-template-columns: 72px minmax(0, 1fr);
   grid-template-rows: 56px minmax(0, 1fr);
+  grid-template-areas:
+    'cabecera cabecera'
+    'riel contenido';
 }
 
 .layout__header {
+  grid-area: cabecera;
   display: flex;
   align-items: center;
-  gap: 24px;
+  justify-content: space-between;
+  gap: 16px;
   padding: 0 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 
+/* Sin `overflow` ni `z-index`: el menú del perfil sale del riel sin recortarse, y las ventanas
+   del contenido siguen quedando por encima. */
+.layout__riel {
+  grid-area: riel;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
 .layout__nav {
   display: flex;
-  align-self: stretch;
+  flex-direction: column;
   gap: 4px;
-  margin-left: 8px;
-  min-width: 0;
-  overflow-x: auto;
+  padding-top: 8px;
 }
 
 .layout__nav a {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  padding: 0 16px;
-  white-space: nowrap;
+  justify-content: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 6px 2px;
+  border-left: 3px solid transparent;
+  border-right: 3px solid transparent;
   color: var(--text);
+  font-size: 12px;
   font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
   text-decoration: none;
-  border-bottom: 2px solid transparent;
 }
 
 .layout__nav a:focus-visible {
-  /* La navegación se desplaza en pantallas estrechas: un contorno por fuera quedaría recortado. */
+  /* Las entradas ocupan todo el riel: un contorno por fuera quedaría cortado por el borde. */
   outline-offset: -2px;
 }
 
@@ -46,21 +68,25 @@
 }
 
 .layout__nav a[aria-current='page'] {
+  background: var(--in-bg);
+  border-left-color: var(--in-solid);
   color: var(--brand-text);
-  border-bottom-color: var(--in-solid);
+  font-weight: 600;
 }
 
-.layout__usuario {
-  margin-left: auto;
+.layout__perfil {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  justify-content: center;
+  margin-top: auto;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
 }
 
 .layout__conexion {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  margin-left: auto;
   font: 600 14px/1 var(--f-head);
   letter-spacing: 0.08em;
 }
@@ -70,8 +96,15 @@
 }
 
 .layout__content {
+  grid-area: contenido;
+  min-width: 0;
   min-height: 0;
   overflow: auto;
+}
+
+/* Los z-index internos de Leaflet (hasta 1000) no pasan por encima del menú del perfil. */
+.layout__content .leaflet-container {
+  isolation: isolate;
 }
 
 /* Páginas de contenido corrido (alertas, ficha, no encontrada); la torre ocupa todo el alto. */
@@ -81,46 +114,63 @@
   padding: 24px 32px 48px;
 }
 
-/* Pantallas estrechas: la marca y el estado normal del stream quedan en su icono (el texto sigue
-   disponible para lectores de pantalla) y la navegación se desplaza si no cabe. */
+/* Pantallas estrechas (el mismo corte que la torre y Configuración): el riel pasa a barra inferior.
+   Es una fila más de la rejilla, así que no tapa contenido, zoom ni leyenda. */
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'cabecera'
+      'contenido'
+      'riel';
+  }
+  .layout__riel {
+    flex-direction: row;
+    align-items: stretch;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-right: 0;
+    border-top: 1px solid var(--border);
+  }
+  .layout__nav {
+    flex: 2;
+    flex-direction: row;
+    gap: 0;
+    padding-top: 0;
+  }
+  .layout__nav a {
+    flex: 1;
+    min-height: 56px;
+    border: 0;
+    border-top: 3px solid transparent;
+    border-bottom: 3px solid transparent;
+  }
+  .layout__nav a[aria-current='page'] {
+    border-top-color: var(--in-solid);
+  }
+  .layout__perfil {
+    flex: 1;
+    align-items: center;
+    margin-top: 0;
+    padding: 4px 0;
+    border-top: 0;
+  }
+  /* El perfil queda a la derecha de la barra: su menú se abre hacia dentro de la ventana. */
+  .layout__perfil .menuusr__panel {
+    right: -8px;
+    left: auto;
+  }
+}
+
 @media (max-width: 600px) {
   .layout__header {
     gap: 8px;
     padding: 0 12px;
   }
-  .layout__header .a-brand,
-  .layout__conexion {
-    gap: 0;
-    font-size: 0;
-  }
-  /* Un problema con el stream no se dice solo con color: conserva su texto. */
+  /* Los estados largos del stream se parten en dos líneas en vez de empujar la marca. */
   .layout__conexion.is-wa {
-    gap: 4px;
-    max-width: 96px;
+    max-width: 130px;
     font-size: 11px;
     line-height: 1.2;
-  }
-  .layout__nav {
-    flex: 1;
-    margin-left: 0;
-    gap: 0;
-  }
-  .layout__nav a {
-    padding: 0 6px;
-    font-size: 13px;
-  }
-}
-
-/* Teléfonos: se aprieta la cabecera para que las tres entradas quepan sin desplazar. */
-@media (max-width: 400px) {
-  .layout__header {
-    gap: 6px;
-    padding: 0 8px;
-  }
-  .layout__usuario {
-    gap: 8px;
-  }
-  .layout__nav a {
-    padding: 0 4px;
   }
 }

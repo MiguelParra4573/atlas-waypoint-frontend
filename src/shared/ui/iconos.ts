@@ -19,6 +19,7 @@ export const CLASE_ICONO = {
   guardar: 'i-save',
   ingresar: 'i-log-in',
   liberar: 'i-link-off',
+  menu: 'i-menu',
   poligono: 'i-pentagon',
   reintentar: 'i-rotate-ccw',
   revisar: 'i-eye',

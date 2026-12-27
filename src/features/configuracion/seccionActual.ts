@@ -1,10 +1,13 @@
 import { createContext, useContext } from 'react'
 import type { Permission } from '../auth/permissions'
+import type { TonoGrupo } from './secciones'
 
 /** Datos de una sección de Configuración que necesita su página (título y migas de pan). */
 export interface DatosSeccion {
   etiqueta: string
   grupo: string
+  /** Color del grupo en las migas; sin él se ven en el color del texto. */
+  tono?: TonoGrupo
   permiso: Permission
 }
 

@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router'
 import type { Permission } from '../auth/permissions'
 import { RequirePermission } from '../auth/RequirePermission'
 import { diferida } from '../../shared/ui/diferida'
+import './iconosSecciones.css'
 
 // Cada pantalla baja en su propio bloque, y solo cuando su permiso deja mostrarla.
 const AuditoriaPage = diferida(() =>
@@ -44,18 +45,26 @@ export interface SeccionConfiguracion {
   /** Segmento de ruta bajo `/configuracion`; también es la clave del ítem del menú. */
   ruta: string
   etiqueta: string
+  /** Clase del icono (`.i-*`) que acompaña a la opción en el menú. */
+  icono: string
   /** Permiso que exige el backend para los endpoints de la pantalla. */
   permiso: Permission
   pagina: ReactElement
 }
 
+/** Color sobrio de cada grupo (`--tono-*` en `configuracion.css`), aparte de los de estado. */
+export type TonoGrupo = 'acceso' | 'flota' | 'zonas' | 'operacion'
+
 export interface GrupoConfiguracion {
   etiqueta: string
+  icono: string
+  tono: TonoGrupo
   secciones: SeccionConfiguracion[]
 }
 
 /**
- * Fuente única de Configuración: el menú lateral, las rutas y los permisos salen de esta lista.
+ * Fuente única de Configuración: el menú lateral (con sus iconos y colores), las rutas y los
+ * permisos salen de esta lista.
  * Agregar o tocar una pantalla es editar una sola entrada.
  *
  * Los permisos siguen `SecurityConfig` del backend: `/users`, `/roles` -> GESTIONAR_USUARIOS;
@@ -66,22 +75,27 @@ export interface GrupoConfiguracion {
 export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
   {
     etiqueta: 'Acceso',
+    icono: 'i-lock-keyhole',
+    tono: 'acceso',
     secciones: [
       {
         ruta: 'usuarios',
         etiqueta: 'Usuarios',
+        icono: 'i-users',
         permiso: 'GESTIONAR_USUARIOS',
         pagina: <UsuariosPage />,
       },
       {
         ruta: 'roles',
         etiqueta: 'Roles y permisos',
+        icono: 'i-shield-check',
         permiso: 'GESTIONAR_USUARIOS',
         pagina: <RolesPermisosPage />,
       },
       {
         ruta: 'auditoria',
         etiqueta: 'Auditoría',
+        icono: 'i-scroll-text',
         permiso: 'GESTIONAR_USUARIOS',
         pagina: <AuditoriaPage />,
       },
@@ -89,28 +103,34 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
   },
   {
     etiqueta: 'Flota',
+    icono: 'i-truck',
+    tono: 'flota',
     secciones: [
       {
         ruta: 'vehiculos',
         etiqueta: 'Vehículos',
+        icono: 'i-van',
         permiso: 'GESTIONAR_FLOTA',
         pagina: <VehiculosPage />,
       },
       {
         ruta: 'conductores',
         etiqueta: 'Conductores',
+        icono: 'i-id-card',
         permiso: 'GESTIONAR_FLOTA',
         pagina: <ConductoresPage />,
       },
       {
         ruta: 'tipos-de-vehiculo',
         etiqueta: 'Tipos de vehículo',
+        icono: 'i-shapes',
         permiso: 'GESTIONAR_FLOTA',
         pagina: <TiposVehiculoPage />,
       },
       {
         ruta: 'dispositivos-gps',
         etiqueta: 'Dispositivos GPS',
+        icono: 'i-satellite-dish',
         permiso: 'GESTIONAR_FLOTA',
         pagina: <DispositivosPage />,
       },
@@ -118,22 +138,27 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
   },
   {
     etiqueta: 'Zonas',
+    icono: 'i-map-pinned',
+    tono: 'zonas',
     secciones: [
       {
         ruta: 'geocercas',
         etiqueta: 'Geocercas',
+        icono: 'i-fence',
         permiso: 'GESTIONAR_GEOCERCAS',
         pagina: <GeocercasPage />,
       },
       {
         ruta: 'puntos-de-entrega',
         etiqueta: 'Puntos de entrega',
+        icono: 'i-pin',
         permiso: 'GESTIONAR_GEOCERCAS',
         pagina: <PuntosDeEntregaPage />,
       },
       {
         ruta: 'centros-de-distribucion',
         etiqueta: 'Centros de distribución',
+        icono: 'i-warehouse',
         permiso: 'GESTIONAR_ENTREGAS',
         pagina: <CentrosPage />,
       },
@@ -141,28 +166,34 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
   },
   {
     etiqueta: 'Operación',
+    icono: 'i-clipboard-list',
+    tono: 'operacion',
     secciones: [
       {
         ruta: 'entregas',
         etiqueta: 'Entregas',
+        icono: 'i-package',
         permiso: 'GESTIONAR_ENTREGAS',
         pagina: <EntregasPage />,
       },
       {
         ruta: 'plantillas-de-ventana',
         etiqueta: 'Plantillas de ventana',
+        icono: 'i-calendar-clock',
         permiso: 'GESTIONAR_ENTREGAS',
         pagina: <PlantillasPage />,
       },
       {
         ruta: 'reglas-de-alerta',
         etiqueta: 'Reglas de alerta',
+        icono: 'i-bell-ring',
         permiso: 'GESTIONAR_ALERTAS',
         pagina: <ReglasAlertaPage />,
       },
       {
         ruta: 'feriados',
         etiqueta: 'Feriados',
+        icono: 'i-calendar-off',
         permiso: 'GESTIONAR_ALERTAS',
         pagina: <FeriadosPage />,
       },
@@ -183,6 +214,8 @@ export const PERMISOS_CONFIGURACION: Permission[] = [
 export function gruposPermitidos(permisos: readonly Permission[]): GrupoConfiguracion[] {
   return GRUPOS_CONFIGURACION.map((g) => ({
     etiqueta: g.etiqueta,
+    icono: g.icono,
+    tono: g.tono,
     secciones: g.secciones.filter((s) => permisos.includes(s.permiso)),
   })).filter((g) => g.secciones.length > 0)
 }

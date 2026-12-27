@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  GRUPOS_CONFIGURACION,
   gruposPermitidos,
   PERMISOS_CONFIGURACION,
   SECCIONES_CONFIGURACION,
@@ -21,6 +22,22 @@ describe('secciones de configuración', () => {
       'GESTIONAR_FLOTA',
       'GESTIONAR_GEOCERCAS',
       'GESTIONAR_USUARIOS',
+    ])
+  })
+
+  it('cada grupo tiene su color y ningún icono se repite', () => {
+    const iconos = [
+      ...GRUPOS_CONFIGURACION.map((g) => g.icono),
+      ...SECCIONES_CONFIGURACION.map((s) => s.icono),
+    ]
+
+    expect(new Set(GRUPOS_CONFIGURACION.map((g) => g.tono)).size).toBe(GRUPOS_CONFIGURACION.length)
+    expect(new Set(iconos).size).toBe(iconos.length)
+  })
+
+  it('gruposPermitidos conserva el icono y el color del grupo', () => {
+    expect(gruposPermitidos(['GESTIONAR_FLOTA'])).toMatchObject([
+      { etiqueta: 'Flota', icono: 'i-truck', tono: 'flota' },
     ])
   })
 
