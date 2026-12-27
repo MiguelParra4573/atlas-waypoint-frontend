@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jwtDePrueba } from '../auth/testing'
 import { useSessionStore } from '../auth/sessionStore'
 import { useFlotaStore } from './flotaStore'
-import { mantenerStream } from './streamFlota'
+import { AGRUPAR_MS, mantenerStream } from './streamFlota'
 
 vi.mock('@microsoft/fetch-event-source', () => ({ fetchEventSource: vi.fn() }))
 const refrescar = vi.hoisted(() => vi.fn())
@@ -44,6 +44,36 @@ describe('mantenerStream', () => {
     expect(refrescar).toHaveBeenCalledTimes(1)
     expect(cabeceras[1]).toMatchObject({ 'Last-Event-ID': '8', Authorization: `Bearer ${nuevo}` })
     expect(useFlotaStore.getState().conexion).toBe('reconectando')
+  })
+
+  it('junta los avisos de alertas en una sola petición de totales', async () => {
+    vi.useFakeTimers()
+    try {
+      const control = new AbortController()
+      const cliente = new QueryClient()
+      const invalidar = vi.spyOn(cliente, 'invalidateQueries')
+      let emitir = (_n: number) => {}
+      mock.mockImplementation(async (_url, o: Opciones) => {
+        emitir = (n) => {
+          for (let i = 0; i < n; i += 1) o.onmessage?.({ id: '', event: 'alert', data: '{}' })
+        }
+        await new Promise(() => undefined)
+      })
+      void mantenerStream(control.signal, cliente, 0)
+      const totales = { queryKey: ['bandeja', 'totales'] }
+
+      emitir(20)
+      expect(invalidar).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(AGRUPAR_MS)
+      expect(invalidar.mock.calls).toEqual([[totales]])
+
+      emitir(1)
+      control.abort()
+      await vi.advanceTimersByTimeAsync(AGRUPAR_MS)
+      expect(invalidar).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('un 401 refresca; si el refresh falla cierra la sesión y termina', async () => {

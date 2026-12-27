@@ -43,7 +43,7 @@ describe('FlotaPage', () => {
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockImplementation((url) =>
       Promise.resolve(
-        String(url).includes('/alerts')
+        String(url).includes('/alerts?')
           ? respuestaJson({
               items: [
                 {

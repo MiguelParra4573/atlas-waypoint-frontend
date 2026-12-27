@@ -4,7 +4,7 @@ import { useNavigate, useNavigationType, useSearchParams } from 'react-router'
 import { hoyEnQuito, sumarDias } from '../../shared/tiempo'
 import { coincide, CONSULTA_ESTRECHA, CONSULTA_MENOS_MOVIMIENTO } from '../../shared/ui/medios'
 import { AlertasOperativas } from '../alertas/AlertasOperativas'
-import { useAlertas } from '../alertas/alertasQueries'
+import { useAlertas, useTotalesAlertas } from '../alertas/alertasQueries'
 import { resumirOperativas } from '../alertas/operativas'
 import { usePanelContraido } from '../alertas/usePanelContraido'
 import { AvisoSinPosicion } from './AvisoSinPosicion'
@@ -47,6 +47,7 @@ export function FlotaPage() {
   const vehiculos = useFlotaStore((s) => s.vehiculos)
   const ahora = useAhora()
   const alertas = useAlertas(0)
+  const totales = useTotalesAlertas()
   const panel = usePanelContraido()
   // `useAhora` repinta cada pocos segundos: al pasar la medianoche cambian las fechas solas.
   const hoy = hoyEnQuito()
@@ -167,6 +168,10 @@ export function FlotaPage() {
     alertas.data && alertas.data.total > alertas.data.items.length
       ? alertas.data.items.length
       : null
+  // Las cifras reales; si no se pueden pedir, las que salen de lo que hay en la torre.
+  const reales = totales.isError ? undefined : totales.data
+  const abiertasEnTorre =
+    soloRecientes === null ? (resumen?.abiertas ?? null) : (alertas.data?.total ?? null)
   return (
     <div className="torre">
       <h1 className="sr">Torre de control</h1>
@@ -175,11 +180,9 @@ export function FlotaPage() {
         total={operativos}
         activos={conteos.ACTIVE}
         disponibles={conteos.IDLE}
-        alertasSinReconocer={resumen ? resumen.pendientes.length : null}
-        alertasAbiertas={
-          soloRecientes === null ? (resumen?.abiertas ?? null) : (alertas.data?.total ?? null)
-        }
-        alertasParciales={soloRecientes !== null}
+        alertasSinReconocer={reales?.unacknowledgedAlerts ?? resumen?.pendientes.length ?? null}
+        alertasAbiertas={reales?.openAlerts ?? abiertasEnTorre}
+        alertasParciales={!reales && soloRecientes !== null}
       />
       <div className={`torre__cuerpo${panel.contraido ? ' torre__cuerpo--ancho' : ''}`}>
         <PanelVehiculos

@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { fetchEventSource } from '@microsoft/fetch-event-source'
+import { CLAVE_TOTALES } from '../alertas/alertasQueries'
 import { useSessionStore } from '../auth/sessionStore'
 import { API_URL } from '../../shared/api/config'
 import { SesionCerrada } from '../../shared/api/entrePestanas'
@@ -10,6 +11,20 @@ import { useFlotaStore } from './flotaStore'
 import type { EventoDeFlota } from './types'
 
 const ESPERA_MS = 2000
+/** Cuánto se juntan los avisos del stream antes de volver a pedir algo al backend. */
+export const AGRUPAR_MS = 2000
+
+/** Muchos avisos seguidos acaban en una sola acción, como mucho una cada `AGRUPAR_MS`. */
+function agrupar(accion: () => void, senal: AbortSignal): () => void {
+  let reloj: ReturnType<typeof setTimeout> | undefined
+  senal.addEventListener('abort', () => clearTimeout(reloj))
+  return () => {
+    reloj ??= setTimeout(() => {
+      reloj = undefined
+      accion()
+    }, AGRUPAR_MS)
+  }
+}
 
 class StreamNoAutorizado extends Error {}
 class StreamCerrado extends Error {}
@@ -43,6 +58,10 @@ export async function mantenerStream(
   espera = ESPERA_MS,
 ): Promise<void> {
   const { setConexion, aplicarEvento } = useFlotaStore.getState()
+  const pedirTotales = agrupar(
+    () => void cliente.invalidateQueries({ queryKey: CLAVE_TOTALES }),
+    senal,
+  )
   let ultimoId: string | null = null
   while (!senal.aborted) {
     try {
@@ -71,6 +90,7 @@ export async function mantenerStream(
           if (!mensaje.data) return
           try {
             const datos: unknown = JSON.parse(mensaje.data)
+            if (mensaje.event === 'alert') pedirTotales()
             if (aplicarEventoNombrado(cliente, mensaje.event, datos)) return
             aplicarEvento(datos as EventoDeFlota)
           } catch {

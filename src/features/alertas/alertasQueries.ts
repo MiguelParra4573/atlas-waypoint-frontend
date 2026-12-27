@@ -20,6 +20,7 @@ export const REFRESCO_MS = 60_000
 const CLAVE = ['alertas'] as const
 /** Aparte de `alertas`: el stream reescribe esas claves con la forma de `AlertPage`. */
 const CLAVE_BANDEJA = ['bandeja'] as const
+export const CLAVE_TOTALES = [...CLAVE_BANDEJA, 'totales'] as const
 
 export function useAlertas(page: number, size: number = TAMANO_TORRE) {
   return useQuery({
@@ -57,6 +58,16 @@ export function useBandeja(consulta: ConsultaBandeja) {
     // Solo mientras la pestaña está a la vista; al volver a ella se pone al día.
     refetchInterval: REFRESCO_MS,
     refetchOnWindowFocus: true,
+  })
+}
+
+/** Cuántas hay abiertas y sin reconocer en total: la torre solo carga las más recientes. */
+export function useTotalesAlertas() {
+  const todas = { type: null, severity: null, status: null, q: '', page: 0, size: 1 }
+  return useQuery({
+    queryKey: CLAVE_TOTALES,
+    queryFn: () => listarBandeja(todas),
+    refetchInterval: REFRESCO_MS,
   })
 }
 

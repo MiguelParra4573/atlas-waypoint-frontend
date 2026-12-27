@@ -164,8 +164,10 @@ export function AlertasOperativas({
           )}
           {resumen && resumen.sinPosicion > 0 && (
             <p className="op__nota muted">
-              Además hay {resumen.sinPosicion} de vehículos sin posición en el mapa: revísalas en la
-              pantalla Alertas.
+              {resumen.sinPosicion === 1
+                ? 'Además hay 1 alerta de un vehículo sin posición en el mapa: revísala'
+                : `Además hay ${resumen.sinPosicion} alertas de vehículos sin posición en el mapa: revísalas`}{' '}
+              en la pantalla Alertas.
             </p>
           )}
         </>

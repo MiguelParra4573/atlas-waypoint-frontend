@@ -59,6 +59,8 @@ let alertasDelVehiculo: unknown[] = []
 let alertasDeLaTorre: unknown[] = []
 let totalDeAlertas: number | null = null
 let instantanea: unknown[] = []
+/** `null`: la petición de los totales falla. */
+let totales: { openAlerts: number; unacknowledgedAlerts: number } | null = null
 
 function servidor() {
   fetchMock.mockImplementation((url) => {
@@ -73,6 +75,10 @@ function servidor() {
         respuestaJson(
           avisoDe(ruta.split('date=')[1] ?? '', { vehicles: [{ id: A, plate: 'PBA-0091' }] }),
         ),
+      )
+    if (ruta.includes('/alerts/inbox'))
+      return Promise.resolve(
+        totales ? respuestaJson(totales) : respuestaJson({ detail: 'sin totales' }, 500),
       )
     const total = totalDeAlertas ?? alertasDeLaTorre.length
     return Promise.resolve(respuestaJson({ items: alertasDeLaTorre, page: 0, size: 200, total }))
@@ -146,6 +152,7 @@ beforeEach(() => {
   alertasDelVehiculo = []
   alertasDeLaTorre = []
   totalDeAlertas = null
+  totales = null
   localStorage.clear()
   instantanea = [vehiculo(A, 'PBA-0091', LAT_A), vehiculo(B, 'PBB-0002', LAT_B)]
   servidor()
@@ -470,6 +477,38 @@ describe('alertas operativas', () => {
     await pantalla()
     fireEvent.click(panel().getByRole('button', { name: 'Mostrar alertas' }))
     expect(await panel().findByRole('button', { name: /^PBA-0091/ })).toBeInTheDocument()
+  })
+
+  const indicador = () =>
+    within(screen.getByRole('region', { name: 'Indicadores' })).getByText('Alertas sin reconocer')
+      .nextElementSibling
+
+  it('el indicador muestra los totales reales, no los de lo cargado', async () => {
+    totales = { openAlerts: 636, unacknowledgedAlerts: 410 }
+    totalDeAlertas = 636
+    await pantalla()
+
+    await waitFor(() => expect(indicador()).toHaveTextContent('410 de 636 abiertas'))
+    expect(indicador()).not.toHaveTextContent('entre las más recientes')
+    expect(pedidas(/\/alerts\/inbox\?page=0&size=1$/)).toHaveLength(1)
+  })
+
+  it('si los totales fallan usa lo cargado', async () => {
+    await pantalla()
+    await waitFor(() => expect(indicador()).toHaveTextContent('1 de 1 abiertas'))
+  })
+
+  it.each([
+    [1, 'Además hay 1 alerta de un vehículo sin posición en el mapa: revísala en'],
+    [2, 'Además hay 2 alertas de vehículos sin posición en el mapa: revísalas en'],
+  ])('avisa de %i sin posición', async (cuantas, texto) => {
+    alertasDeLaTorre = Array.from({ length: cuantas }, (_, i) => ({
+      ...exceso,
+      id: `s${i}`,
+      vehicleId: `sin-${i}`,
+    }))
+    await pantalla()
+    expect(await panel().findByText((t) => t.startsWith(texto))).toBeInTheDocument()
   })
 
   it('avisa cuando no alcanza a revisar todas', async () => {
