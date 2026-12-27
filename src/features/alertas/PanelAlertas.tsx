@@ -44,6 +44,7 @@ export function PanelAlertas({ paginado = false, placas }: Props) {
         {datos && (
           <span className="alertas__cuenta num">
             {contarSinReconocer(datos.items)} sin reconocer
+            {paginado && ' en esta página'}
           </span>
         )}
       </header>

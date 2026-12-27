@@ -76,7 +76,7 @@ describe('AlertasPage', () => {
     expect(screen.getAllByText('Media')).toHaveLength(2)
     expect(screen.getByText(/Sin reconocer$/, { selector: 'p' })).toBeInTheDocument()
     expect(screen.getByText(/Reconocida$/, { selector: 'p' })).toBeInTheDocument()
-    expect(screen.getByText('1 sin reconocer')).toBeInTheDocument()
+    expect(screen.getByText('1 sin reconocer en esta página')).toBeInTheDocument()
   })
 
   it('una alerta de pico y placa se ve con su nombre, no con el código', async () => {
@@ -100,7 +100,7 @@ describe('AlertasPage', () => {
     pantalla()
     expect(await screen.findByText('Entrada a una zona · Puerto')).toBeInTheDocument()
     expect(screen.getByText('Entrada a una zona · Bodega')).toBeInTheDocument()
-    expect(screen.getByText('2 sin reconocer')).toBeInTheDocument()
+    expect(screen.getByText('2 sin reconocer en esta página')).toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('button', { name: 'Reconocer' })[1]!)
     await waitFor(() =>
       expect(fetchMock.mock.calls.map(([u]) => String(u))).toContainEqual(
