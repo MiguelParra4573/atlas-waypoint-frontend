@@ -92,7 +92,7 @@
   left: 0;
   z-index: 15;
   width: min(280px, calc(100vw - 24px));
-  max-height: calc(100dvh - 80px);
+  max-height: calc(100dvh - 80px - env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   background: var(--surface);
   color: var(--text);

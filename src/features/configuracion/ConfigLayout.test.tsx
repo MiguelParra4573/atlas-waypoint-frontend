@@ -378,6 +378,19 @@ describe('Configuración', () => {
       esperarCerrado()
     })
 
+    it('Escape en «Mi perfil» cierra la ventana y deja abierto el panel', async () => {
+      await abrirMenu()
+      const perfil = screen.getByRole('button', { name: /menú de usuario/ })
+      fireEvent.click(perfil)
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Mi perfil' }))
+
+      fireEvent.keyDown(screen.getByRole('dialog', { name: 'Mi perfil' }), { key: 'Escape' })
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(boton()).toHaveAttribute('aria-expanded', 'true')
+      expect(perfil).toHaveFocus()
+    })
+
     it('elegir una sección navega, cierra el menú y actualiza el botón', async () => {
       await abrirMenu()
 
