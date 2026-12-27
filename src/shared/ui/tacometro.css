@@ -1,0 +1,67 @@
+.tacometro {
+  width: 100%;
+  max-width: 220px;
+  margin: 0 auto;
+}
+
+.tacometro svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tacometro text {
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: var(--text-2);
+}
+
+.tacometro__arco {
+  fill: none;
+  stroke: var(--surface-3);
+  stroke-width: 8;
+}
+
+.tacometro__marca {
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+}
+
+.tacometro__rotulo {
+  font: 500 10px var(--f-body);
+}
+
+.tacometro__aguja line {
+  stroke: var(--er-solid);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.tacometro text.tacometro__valor {
+  font: 600 40px var(--f-head);
+  font-variant-numeric: tabular-nums;
+  fill: var(--text);
+}
+
+.tacometro__unidad {
+  font: 500 12px var(--f-body);
+}
+
+.tacometro__aviso {
+  font: 600 12px var(--f-body);
+}
+
+/* Sin señal: todo en gris, para que no parezca un dato de ahora. */
+.tacometro--apagado .tacometro__aguja line {
+  stroke: var(--text-3);
+}
+
+.tacometro--apagado text.tacometro__valor {
+  fill: var(--text-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tacometro__aguja {
+    transition: transform 500ms ease-out;
+  }
+}
