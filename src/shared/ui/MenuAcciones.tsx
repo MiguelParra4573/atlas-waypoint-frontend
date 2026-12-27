@@ -35,6 +35,23 @@ function ubicar(boton: HTMLElement, panel: HTMLElement) {
   panel.style.left = `${Math.max(MARGEN, Math.min(r.right - panel.offsetWidth, maximo))}px`
 }
 
+/** Si el botón sigue a la vista: dentro de la ventana y de los contenedores que se desplazan. */
+function aLaVista(boton: HTMLElement) {
+  const r = boton.getBoundingClientRect()
+  const fuera = (top: number, right: number, bottom: number, left: number) =>
+    r.bottom < top || r.left > right || r.top > bottom || r.right < left
+  if (fuera(0, window.innerWidth, window.innerHeight, 0)) return false
+  for (let padre = boton.parentElement; padre; padre = padre.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(padre)
+    if (![overflowX, overflowY].some((o) => o === 'auto' || o === 'scroll' || o === 'hidden')) {
+      continue
+    }
+    const c = padre.getBoundingClientRect()
+    if (fuera(c.top, c.right, c.bottom, c.left)) return false
+  }
+  return true
+}
+
 /**
  * Botón «Más» con las acciones secundarias de una fila. El menú se pinta en el `body` para que el
  * desplazamiento de la tabla o el final de la página no lo recorten.
@@ -48,6 +65,7 @@ export function MenuAcciones({ etiqueta, acciones }: Props) {
     idBoton,
     idMenu,
     alternar,
+    cerrar,
     cerrarYVolverAlBoton,
     alTeclearBoton,
     alTeclearMenu,
@@ -59,15 +77,23 @@ export function MenuAcciones({ etiqueta, acciones }: Props) {
     function colocar() {
       if (boton.current && menu.current) ubicar(boton.current, menu.current)
     }
+    function alDesplazar() {
+      if (!boton.current || aLaVista(boton.current)) return colocar()
+      // Sin desplazar de vuelta: el foco regresa al botón donde haya quedado.
+      if (menu.current?.contains(document.activeElement)) {
+        boton.current.focus({ preventScroll: true })
+      }
+      cerrar()
+    }
     colocar()
     window.addEventListener('resize', colocar)
     // En la captura: se desplazan contenedores internos, no la ventana.
-    window.addEventListener('scroll', colocar, true)
+    window.addEventListener('scroll', alDesplazar, true)
     return () => {
       window.removeEventListener('resize', colocar)
-      window.removeEventListener('scroll', colocar, true)
+      window.removeEventListener('scroll', alDesplazar, true)
     }
-  }, [abierto, boton, menu])
+  }, [abierto, boton, menu, cerrar])
 
   return (
     <div className="menuacc" ref={raiz}>

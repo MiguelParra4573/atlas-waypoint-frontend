@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 
 type Foco = 'primero' | 'ultimo'
 
@@ -39,7 +39,7 @@ export function useMenu(contexto = '') {
   }, [abierto, foco])
 
   const abrir = (enFoco: Foco) => setApertura({ contexto, foco: enFoco })
-  const cerrar = () => setApertura(null)
+  const cerrar = useCallback(() => setApertura(null), [])
   const alternar = () => (abierto ? cerrar() : abrir('primero'))
 
   function cerrarYVolverAlBoton() {

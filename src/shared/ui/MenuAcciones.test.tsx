@@ -75,3 +75,32 @@ describe('MenuAcciones', () => {
     expect(boton()).toHaveFocus()
   })
 })
+
+describe('MenuAcciones · desplazamiento', () => {
+  it.each([
+    ['sigue abierto si el botón sigue a la vista', 100, true],
+    ['se cierra si el botón deja de verse', -200, false],
+  ])('%s', (_, top, abierto) => {
+    montar()
+    fireEvent.click(boton())
+    vi.spyOn(boton(), 'getBoundingClientRect').mockReturnValue(new DOMRect(10, top, 80, 30))
+
+    fireEvent.scroll(window)
+
+    expect(screen.queryByRole('menu') !== null).toBe(abierto)
+    if (!abierto) expect(boton()).toHaveFocus()
+  })
+
+  it('se cierra si el botón queda fuera del contenedor que se desplaza', () => {
+    montar()
+    const tabla = boton().closest('.tabla') as HTMLElement
+    tabla.style.overflowX = 'auto'
+    vi.spyOn(tabla, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 400))
+    fireEvent.click(boton())
+    vi.spyOn(boton(), 'getBoundingClientRect').mockReturnValue(new DOMRect(500, 100, 80, 30))
+
+    fireEvent.scroll(tabla)
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+})
