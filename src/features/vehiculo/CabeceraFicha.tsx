@@ -53,7 +53,7 @@ export function CabeceraFicha({ v }: { v: VehicleDetail }) {
             titulo="Última señal"
             valor={
               ts === null
-                ? 'Sin telemetría'
+                ? 'Sin posiciones'
                 : `${haceCuanto(ts, ahora)}${conSenal ? '' : ' · sin señal'}`
             }
           />

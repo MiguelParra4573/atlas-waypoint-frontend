@@ -33,11 +33,12 @@ export function Recorrido({ id }: { id: string }) {
       {track.isError && <Fallo que="el recorrido" onReintentar={() => void track.refetch()} />}
       {track.data && (
         <>
-          {track.data.points.length === 0 && <p className="muted">Sin telemetría en el rango.</p>}
+          {track.data.points.length === 0 && (
+            <p className="muted">No hay posiciones en este periodo.</p>
+          )}
           {track.data.truncated && (
             <p role="status" className="muted">
-              Recorrido simplificado: {track.data.points.length} de {track.data.originalPoints}{' '}
-              puntos
+              Se muestra un recorrido resumido para que el mapa cargue rápido.
             </p>
           )}
           <div className="ficha__mapa">

@@ -142,7 +142,7 @@ it('cambiar el rango pide /track con otros parámetros', async () => {
     return Promise.resolve(respuestaJson([]))
   })
   montar()
-  await screen.findByText('Sin telemetría en el rango.')
+  await screen.findByText('No hay posiciones en este periodo.')
   const antes = urls().filter((u) => u.includes('/track'))
   expect(antes).toHaveLength(1)
   fireEvent.change(screen.getByLabelText(/Rango/), { target: { value: '24' } })
@@ -167,7 +167,8 @@ it('si el recorrido viene truncado avisa y el selector no pasa de 24 h', async (
     return Promise.resolve(respuestaJson(alertas))
   })
   montar()
-  expect(await screen.findByText(/Recorrido simplificado/)).toHaveTextContent(`de 5000 puntos`)
+  expect(await screen.findByText(/recorrido resumido/)).toBeInTheDocument()
+  expect(screen.queryByText(/5000/)).not.toBeInTheDocument()
   const horas = screen
     .getAllByRole('option')
     .map((o) => Number((o as HTMLOptionElement).value))
@@ -206,7 +207,7 @@ it('avisa cuando la última señal es vieja', async () => {
   expect(screen.getByRole('img', { name: /^Sin señal/ })).toBeInTheDocument()
 })
 
-it('sin telemetría lo dice y no ofrece el mapa', async () => {
+it('sin posiciones lo dice y no ofrece el mapa', async () => {
   servidor({
     lat: null,
     lon: null,
@@ -218,7 +219,7 @@ it('sin telemetría lo dice y no ofrece el mapa', async () => {
   })
   montar()
   await placa()
-  expect(screen.getByText('Sin telemetría')).toBeInTheDocument()
+  expect(screen.getByText('Sin posiciones')).toBeInTheDocument()
   expect(screen.getByText('Sin conductor asignado')).toBeInTheDocument()
   expect(screen.getByText('Sin entrega en curso')).toBeInTheDocument()
   expect(screen.getByRole('img', { name: /sin datos/ })).toBeInTheDocument()
