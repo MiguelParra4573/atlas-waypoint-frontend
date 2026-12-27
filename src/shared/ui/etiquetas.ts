@@ -88,6 +88,12 @@ export const etiquetaAccionAuditoria = mapa({
   CAMBIAR_ESTADO: 'Cambiar estado',
   CAMBIAR_ROL: 'Cambiar rol',
   CAMBIAR_PERMISOS: 'Cambiar permisos',
+  RESET_PASSWORD: 'Restablecer contraseña',
+  RESTABLECER_CLAVE: 'Restablecer contraseña',
+  RESTABLECER_CONTRASENA: 'Restablecer contraseña',
+  SESSIONS: 'Cerrar sesión',
+  CERRAR_SESION: 'Cerrar sesión',
+  CERRAR_SESIONES: 'Cerrar sesiones',
 })
 
 /** Entidades auditables, en el orden del selector; la clave es el primer segmento de la ruta. */
