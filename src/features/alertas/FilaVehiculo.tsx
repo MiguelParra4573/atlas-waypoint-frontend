@@ -74,6 +74,8 @@ interface Props extends Acciones {
   ahora: number
   /** Acaba de aparecer en la lista. */
   nueva: boolean
+  /** Con filtro de tipo, gravedad o estado solo se ven parte de sus alertas. */
+  filtrada: boolean
   abierta: boolean
   onAlternar: () => void
   seleccionada: boolean
@@ -85,6 +87,7 @@ export function FilaVehiculo({
   vehiculo,
   ahora,
   nueva,
+  filtrada,
   abierta,
   onAlternar,
   seleccionada,
@@ -136,7 +139,14 @@ export function FilaVehiculo({
             {unacknowledgedCount > 0 ? (
               <strong>{unacknowledgedCount} sin reconocer</strong>
             ) : (
-              <span className="muted">Todo reconocido</span>
+              <span className="muted">
+                {/* Filtrando no se puede afirmar nada de las que no se ven. */}
+                {!filtrada
+                  ? 'Todo reconocido'
+                  : openCount === 1
+                    ? '1 reconocida'
+                    : `${openCount} reconocidas`}
+              </span>
             )}
           </span>
           <span className="bandeja__desde muted">

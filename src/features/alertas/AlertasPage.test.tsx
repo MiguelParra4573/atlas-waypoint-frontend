@@ -196,6 +196,25 @@ describe('AlertasPage', () => {
     expect(screen.getAllByRole('link')).toHaveLength(2)
   })
 
+  it.each([
+    ['/alertas', 'Todo reconocido'],
+    ['/alertas?placa=PBA', 'Todo reconocido'],
+    ['/alertas?estado=ACKNOWLEDGED', '2 reconocidas'],
+    ['/alertas?tipo=SPEEDING', '2 reconocidas'],
+  ])('en %s, sin nada pendiente a la vista dice «%s»', async (ruta, texto) => {
+    conPermisos()
+    filas = [
+      vehiculo('v1', 'PBA-0091', [
+        alerta('a1', { status: 'ACKNOWLEDGED' }),
+        alerta('a2', { status: 'ACKNOWLEDGED' }),
+      ]),
+    ]
+    pantalla(ruta)
+
+    await screen.findByText('PBA-0091')
+    expect(resumen('PBA-0091')).toHaveTextContent(texto)
+  })
+
   it('al expandir lista cada alerta, la más grave primero', async () => {
     conPermisos()
     pantalla()

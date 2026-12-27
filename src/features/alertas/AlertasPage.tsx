@@ -308,6 +308,7 @@ function Bandeja() {
                 <FilaVehiculo
                   key={v.vehicleId}
                   nueva={recientes.has(v.vehicleId)}
+                  filtrada={Boolean(tipo || gravedad || estado)}
                   vehiculo={v}
                   ahora={ahora}
                   abierta={abiertas.has(v.vehicleId)}
