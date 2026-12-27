@@ -1,0 +1,156 @@
+/* Lista con búsqueda (`Combobox`): el campo se ve como `Input` y la lista como el menú «Más». */
+.combobox {
+  position: relative;
+  min-width: 0;
+}
+.a-field .combobox .a-input {
+  max-width: 100%;
+}
+.combobox .a-input {
+  padding-right: 36px;
+  text-overflow: ellipsis;
+}
+.combobox--limpiable .a-input {
+  padding-right: 68px;
+}
+.combobox .a-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.a-field--corto .combobox,
+.a-field--medio .combobox {
+  width: min(100%, calc(26ch + 94px));
+}
+.combobox__botones {
+  position: absolute;
+  top: 0;
+  right: 1px;
+  bottom: 0;
+  display: flex;
+}
+.combobox__boton {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--text-2);
+}
+.combobox__boton:hover {
+  color: var(--text);
+}
+.combobox__boton:focus-visible {
+  outline-offset: -2px;
+}
+.combobox__boton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.combobox__boton .i-down {
+  transition: transform var(--dur-realce) var(--curva);
+}
+.combobox__boton[aria-expanded='true'] .i-down {
+  transform: rotate(180deg);
+}
+
+/* La posición, el ancho y el alto máximo los calcula `Combobox`. Por encima del mapa. */
+.combobox__panel {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  box-shadow: var(--sh-3);
+  animation: aparecer var(--dur-media) var(--curva);
+}
+.combobox__lista {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.combobox__opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.combobox__opcion:hover {
+  background: var(--surface-2);
+}
+.combobox__opcion[aria-selected='true'] {
+  font-weight: 600;
+}
+.combobox__opcion[data-activa] {
+  background: var(--in-bg);
+  color: var(--in-fg);
+  box-shadow: inset 3px 0 0 var(--in-solid);
+}
+.combobox__opcion[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.combobox__opcion .i {
+  color: var(--in-solid);
+}
+.combobox__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.combobox__detalle {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.combobox__opcion[data-activa] .combobox__detalle {
+  color: inherit;
+}
+.combobox__opcion mark {
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.combobox__estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.combobox__lista:not(:empty) + .combobox__estado {
+  border-top: 1px solid var(--border);
+}
+
+/* Con el dedo: 16 px o más para que el celular no amplíe la pantalla al enfocar. */
+@media (max-width: 900px), (pointer: coarse) {
+  .combobox .a-input,
+  .combobox__opcion {
+    font-size: 16px;
+  }
+  .combobox__boton {
+    width: 40px;
+  }
+  .combobox .a-input {
+    padding-right: 44px;
+  }
+  .combobox--limpiable .a-input {
+    padding-right: 84px;
+  }
+}
