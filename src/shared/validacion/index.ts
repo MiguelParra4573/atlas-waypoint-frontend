@@ -1,6 +1,7 @@
 export * from './reglasAlerta'
 export * from './clave'
 export * from './cedula'
+export * from './celular'
 export * from './coordenadas'
 export * from './correo'
 export * from './entrada'

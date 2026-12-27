@@ -15,6 +15,9 @@ export const LARGO_MAXIMO = {
   direccion: 200,
   codigo: 20,
   cedula: 10,
+  /** Con `+593`, espacios o guiones; guardado son 10 dígitos. */
+  celular: 17,
+  cargo: 80,
   imei: 15,
   clave: 72,
 } as const
@@ -25,6 +28,13 @@ const DECIMALES_COORDENADA = 6
 const soloDigitos = (texto: string, maximo: number) => texto.replace(/\D/g, '').slice(0, maximo)
 
 export const filtrarCedula: Filtro = (texto) => soloDigitos(texto, LARGO_MAXIMO.cedula)
+
+/** Dígitos, espacios y guiones, con un `+` solo al inicio (para `+593`). */
+export const filtrarCelular: Filtro = (texto) =>
+  texto
+    .replace(/[^\d\s+-]/g, '')
+    .replace(/(?!^)\+/g, '')
+    .slice(0, LARGO_MAXIMO.celular)
 
 export const filtrarImei: Filtro = (texto) => soloDigitos(texto, LARGO_MAXIMO.imei)
 
