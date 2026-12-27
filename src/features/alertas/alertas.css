@@ -23,7 +23,8 @@
   margin: 0;
   padding: 0;
   min-height: 0;
-  overflow-y: auto;
+  /* Las filas entran desde la derecha: que no asome una barra horizontal. */
+  overflow: hidden auto;
   border-top: 1px solid var(--border);
 }
 
