@@ -84,6 +84,18 @@
   background: var(--er-700);
 }
 
+.a-btn--alto {
+  height: 40px;
+}
+
+/* ── Casillas: toda la fila es zona de clic ───────────────────── */
+.a-casilla {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
 /* ── Chips de filtro (segmentados, como el diseño) ────────────── */
 .chips {
   display: inline-flex;

@@ -48,7 +48,7 @@ export function ReglaAlertaCard({ regla }: Props) {
   return (
     <section className="a-card regla" aria-label={titulo}>
       <header className="regla__cab">
-        <h2 className="a-h2">{titulo}</h2>
+        <h3 className="a-h2">{titulo}</h3>
         <span className="muted regla__fecha">
           {regla.updatedAt ? `Actualizada ${fechaHora(regla.updatedAt)}` : 'Sin cambios aún'}
         </span>

@@ -1,6 +1,6 @@
 .reglas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 16px;
 }
 .regla {
@@ -17,4 +17,25 @@
 }
 .regla__fecha {
   font-size: 13px;
+}
+.reglas-bloque {
+  margin-bottom: 32px;
+}
+.reglas-bloque__nota {
+  margin: 4px 0 16px;
+}
+.regla__nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.regla__tipos {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.regla__casillas {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
 }
