@@ -13,6 +13,7 @@ import {
   listarPlantillas,
   type Plantilla,
 } from './plantillasApi'
+import { Boton } from '../../../shared/ui/Boton'
 
 type Filtro = 'activos' | 'inactivos' | 'todos'
 
@@ -42,22 +43,22 @@ function columnasPlantillas(
       alinear: 'derecha',
       celda: (p) => (
         <span className="cfgacciones">
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
+          <Boton
+            icono="editar"
+            tamano="sm"
             aria-label={`Editar ${p.name}`}
             onClick={() => onEditar(p)}
           >
             Editar
-          </button>
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
+          </Boton>
+          <Boton
+            icono={p.active ? 'darDeBaja' : 'reintentar'}
+            tamano="sm"
             aria-label={`${p.active ? 'Dar de baja' : 'Reactivar'} ${p.name}`}
             onClick={() => onCambiar(p)}
           >
             {p.active ? 'Dar de baja' : 'Reactivar'}
-          </button>
+          </Boton>
         </span>
       ),
     },
@@ -95,9 +96,9 @@ export function PlantillasPage() {
     <PaginaConfiguracion
       subtitulo={`${activas} plantillas activas. Fijan el horario de una entrega con solo elegir el día.`}
       acciones={
-        <button type="button" className="a-btn a-btn--primary" onClick={() => setEditando(null)}>
+        <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
           Nueva plantilla
-        </button>
+        </Boton>
       }
     >
       <div className="cfgbarra">
@@ -144,6 +145,7 @@ export function PlantillasPage() {
             : `"${aCambiar?.name ?? ''}" volverá a poder elegirse en entregas nuevas.`
         }
         textoConfirmar={aCambiar?.active ? 'Dar de baja' : 'Reactivar'}
+        iconoConfirmar={aCambiar?.active ? 'darDeBaja' : 'reintentar'}
         peligro={aCambiar?.active ?? false}
         procesando={cambiar.isPending}
         onConfirmar={() => aCambiar && cambiar.mutate(aCambiar)}

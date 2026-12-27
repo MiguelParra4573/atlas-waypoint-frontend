@@ -8,6 +8,7 @@ import { Marca } from '../../shared/ui/Marca'
 import { cambiarContrasena } from './authService'
 import './login.css'
 import { useSessionStore } from './sessionStore'
+import { Boton } from '../../shared/ui/Boton'
 
 /** Cambio de contraseña (obligatorio tras un alta o reactivación, o voluntario desde el menú). */
 export function CambiarClavePage() {
@@ -129,9 +130,15 @@ export function CambiarClavePage() {
               {general}
             </p>
           )}
-          <button type="submit" className="a-btn a-btn--primary a-btn--block" disabled={enviando}>
+          <Boton
+            type="submit"
+            icono="contrasena"
+            variante="primaria"
+            tamano="bloque"
+            disabled={enviando}
+          >
             {enviando ? 'Guardando…' : 'Cambiar contraseña'}
-          </button>
+          </Boton>
         </form>
       </div>
     </main>

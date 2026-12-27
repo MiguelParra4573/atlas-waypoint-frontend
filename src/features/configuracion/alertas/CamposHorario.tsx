@@ -4,6 +4,7 @@ import type { ErroresEnLinea } from '../../../shared/validacion'
 import { LABORABLES, terminaAlDiaSiguiente } from './horario'
 import { DIAS, NOMBRE_DIA, type DiaPico } from './picoYPlacaApi'
 import type { Horario } from './reglasApi'
+import { Boton } from '../../../shared/ui/Boton'
 
 interface Props {
   valor: Horario
@@ -49,20 +50,12 @@ export function CamposHorario({ valor, onCambio, errores, errorServidor, ayuda }
           ))}
         </div>
         <div className="regla__atajos">
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--alto"
-            onClick={() => elegirDias(LABORABLES)}
-          >
+          <Boton icono="calendario" tamano="alto" onClick={() => elegirDias(LABORABLES)}>
             Lunes a viernes
-          </button>
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--alto"
-            onClick={() => elegirDias(DIAS)}
-          >
+          </Boton>
+          <Boton icono="calendario" tamano="alto" onClick={() => elegirDias(DIAS)}>
             Todos
-          </button>
+          </Boton>
         </div>
         {errorDias && (
           <p id={`${id}-dias`} role="alert" className="a-field__error">

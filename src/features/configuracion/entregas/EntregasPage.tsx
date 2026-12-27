@@ -36,6 +36,7 @@ import {
   type PaginaEntregas,
   type VehiculoElegible,
 } from './entregasApi'
+import { Boton } from '../../../shared/ui/Boton'
 
 type TipoOrigen = 'punto' | 'centro'
 type TipoVentana = 'fechas' | 'plantilla'
@@ -117,14 +118,16 @@ function columnasEntregas(
       encabezado: 'Acciones',
       celda: (e) =>
         e.status === 'PENDING' && (
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
-            aria-label={`${e.vehicleId ? 'Cambiar' : 'Asignar'} vehículo de la entrega a ${nombrePunto(e.destinationLocationId)}`}
-            onClick={() => asignar(e)}
-          >
-            {e.vehicleId ? 'Cambiar vehículo' : 'Asignar vehículo'}
-          </button>
+          <span className="cfgacciones">
+            <Boton
+              icono="asignar"
+              tamano="sm"
+              aria-label={`${e.vehicleId ? 'Cambiar' : 'Asignar'} vehículo de la entrega a ${nombrePunto(e.destinationLocationId)}`}
+              onClick={() => asignar(e)}
+            >
+              {e.vehicleId ? 'Cambiar vehículo' : 'Asignar vehículo'}
+            </Boton>
+          </span>
         ),
     },
   ]
@@ -262,9 +265,9 @@ export function EntregasPage() {
     <PaginaConfiguracion
       subtitulo={`${entregas.data?.total ?? 0} entregas.`}
       acciones={
-        <button type="button" className="a-btn a-btn--primary" onClick={abrirNueva}>
+        <Boton icono="crear" variante="primaria" onClick={abrirNueva}>
           Nueva entrega
-        </button>
+        </Boton>
       }
     >
       <div className="cfgbarra">
@@ -299,6 +302,7 @@ export function EntregasPage() {
         seccion="Operación · Entregas"
         titulo="Nueva entrega"
         textoGuardar="Crear entrega"
+        iconoGuardar="crear"
         guardando={crear.isPending}
         guardarDeshabilitado={val.invalido}
         error={errores.general}
@@ -460,6 +464,7 @@ export function EntregasPage() {
         seccion="Operación · Entregas"
         titulo="Asignar vehículo"
         textoGuardar="Asignar"
+        iconoGuardar="asignar"
         guardando={asignar.isPending}
         guardarDeshabilitado={vehiculoElegido === ''}
         error={erroresAsignar.general}

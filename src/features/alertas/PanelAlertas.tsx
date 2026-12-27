@@ -5,6 +5,7 @@ import { TAMANO_PAGINA } from './alertasApi'
 import { contarSinReconocer, useAlertas, useReconocerAlerta } from './alertasQueries'
 import './alertas.css'
 import { TarjetaAlerta } from './TarjetaAlerta'
+import { Boton } from '../../shared/ui/Boton'
 
 function mensaje(error: unknown): string {
   return error instanceof Error
@@ -70,25 +71,20 @@ export function PanelAlertas({ paginado = false, placas }: Props) {
       )}
       {paginado && datos && paginas > 1 && (
         <nav className="alertas__paginas" aria-label="Paginación">
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
-            disabled={page === 0}
-            onClick={() => setPage(page - 1)}
-          >
+          <Boton icono="volver" tamano="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
             Anterior
-          </button>
+          </Boton>
           <span className="muted">
             Página {page + 1} de {paginas}
           </span>
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--sm"
+          <Boton
+            icono="siguiente"
+            tamano="sm"
             disabled={page + 1 >= paginas}
             onClick={() => setPage(page + 1)}
           >
             Siguiente
-          </button>
+          </Boton>
         </nav>
       )}
     </section>

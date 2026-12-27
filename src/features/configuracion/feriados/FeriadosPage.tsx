@@ -13,6 +13,7 @@ import { FeriadoPanel } from './FeriadoPanel'
 import { CargaMasivaModal } from './CargaMasivaModal'
 import { borrarFeriado, CLAVE_FERIADOS, consultaFeriados, type Feriado } from './feriadosApi'
 import './feriados.css'
+import { Boton } from '../../../shared/ui/Boton'
 
 function columnasFeriados(
   onEditar: (f: Feriado) => void,
@@ -37,22 +38,22 @@ function columnasFeriados(
       alinear: 'derecha',
       celda: (f) => (
         <span className="cfgacciones">
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--alto"
+          <Boton
+            icono="editar"
+            tamano="alto"
             aria-label={`Editar ${f.name}`}
             onClick={() => onEditar(f)}
           >
             Editar
-          </button>
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--alto"
+          </Boton>
+          <Boton
+            icono="eliminar"
+            tamano="alto"
             aria-label={`Borrar ${f.name}`}
             onClick={() => onBorrar(f)}
           >
             Borrar
-          </button>
+          </Boton>
         </span>
       ),
     },
@@ -97,20 +98,12 @@ export function FeriadosPage() {
       subtitulo="Días sin pico y placa. Feriado: día festivo. Suspensión: el Municipio levanta la restricción ese día."
       acciones={
         <>
-          <button
-            type="button"
-            className="a-btn a-btn--secondary a-btn--alto"
-            onClick={() => setCargando(true)}
-          >
+          <Boton icono="subir" tamano="alto" onClick={() => setCargando(true)}>
             Carga masiva
-          </button>
-          <button
-            type="button"
-            className="a-btn a-btn--primary a-btn--alto"
-            onClick={() => setEditando(null)}
-          >
+          </Boton>
+          <Boton icono="crear" variante="primaria" tamano="alto" onClick={() => setEditando(null)}>
             Nuevo feriado
-          </button>
+          </Boton>
         </>
       }
     >
@@ -179,6 +172,7 @@ export function FeriadosPage() {
             : ''
         }
         textoConfirmar="Borrar"
+        iconoConfirmar="eliminar"
         peligro
         procesando={borrar.isPending}
         onConfirmar={() => aBorrar && borrar.mutate(aBorrar)}

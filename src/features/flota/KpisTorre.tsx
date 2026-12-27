@@ -1,5 +1,6 @@
 import { useTienePermiso } from '../auth/sessionStore'
 import { useKpis, type Kpis } from './kpisApi'
+import { Boton } from '../../shared/ui/Boton'
 
 interface Props {
   conSenal: number
@@ -73,13 +74,9 @@ function FranjaKpis() {
     return (
       <div className="kpis__fila kpis__fila--error">
         <p role="alert">No se pudieron cargar los indicadores del día.</p>
-        <button
-          type="button"
-          className="a-btn a-btn--secondary a-btn--sm"
-          onClick={() => void consulta.refetch()}
-        >
+        <Boton icono="reintentar" tamano="sm" onClick={() => void consulta.refetch()}>
           Reintentar
-        </button>
+        </Boton>
       </div>
     )
   }

@@ -1,6 +1,7 @@
 import { API_URL } from '../../../shared/api/config'
 import { Dato } from './Dato'
 import { esDireccionLocal, urlTraccar } from './gpsApi'
+import { Boton } from '../../../shared/ui/Boton'
 
 interface Props {
   imei: string
@@ -34,9 +35,9 @@ export function GuiaCelular(p: Props) {
               nueva, el celular que usaba la anterior queda desconectado.
             </p>
           )}
-          <button type="button" className="a-btn a-btn--secondary" onClick={p.onGenerar}>
+          <Boton icono="crear" onClick={p.onGenerar}>
             {p.yaTenia ? 'Crear una dirección nueva' : 'Crear la dirección'}
-          </button>
+          </Boton>
         </div>
       )}
       {p.token && (

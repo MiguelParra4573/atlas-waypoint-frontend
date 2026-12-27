@@ -56,6 +56,7 @@ export function PlantillaPanel({ plantilla, onCerrar, onGuardado }: Props) {
       seccion="Operación · Plantillas de ventana"
       titulo={plantilla ? 'Editar plantilla' : 'Nueva plantilla de ventana'}
       textoGuardar={plantilla ? 'Guardar cambios' : 'Crear plantilla'}
+      iconoGuardar={plantilla ? 'guardar' : 'crear'}
       guardando={guardar.isPending}
       guardarDeshabilitado={v.invalido}
       error={errores.general}

@@ -1,13 +1,18 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import './primitivas.css'
 import { useDevolverFoco } from './useDevolverFoco'
+import { Boton } from './Boton'
+import type { NombreIcono } from './iconos'
 
-interface Props {
+type Accion =
+  | { textoConfirmar?: undefined; iconoConfirmar?: NombreIcono }
+  | { textoConfirmar?: string | undefined; iconoConfirmar: NombreIcono }
+
+interface Base {
   abierto: boolean
   titulo: string
   /** Qué va a pasar y a quién; conviene nombrar el registro afectado. */
   mensaje: ReactNode
-  textoConfirmar?: string
   /** Acción destructiva: el botón de confirmar sale en rojo. */
   peligro?: boolean
   procesando?: boolean
@@ -15,12 +20,15 @@ interface Props {
   onCancelar: () => void
 }
 
+type Props = Base & Accion
+
 /** Confirmación modal para dar de baja, desactivar o borrar. El foco arranca en Cancelar. */
 export function ConfirmDialog({
   abierto,
   titulo,
   mensaje,
   textoConfirmar = 'Confirmar',
+  iconoConfirmar = 'confirmar',
   peligro = false,
   procesando = false,
   onConfirmar,
@@ -60,22 +68,17 @@ export function ConfirmDialog({
           {mensaje}
         </p>
         <div className="dialogo__acciones">
-          <button
-            ref={cancelar}
-            type="button"
-            className="a-btn a-btn--secondary"
-            onClick={onCancelar}
-          >
+          <Boton ref={cancelar} icono="cancelar" onClick={onCancelar}>
             Cancelar
-          </button>
-          <button
-            type="button"
-            className={peligro ? 'a-btn a-btn--danger' : 'a-btn a-btn--primary'}
+          </Boton>
+          <Boton
+            icono={iconoConfirmar}
+            variante={peligro ? 'peligro' : 'primaria'}
             disabled={procesando}
             onClick={onConfirmar}
           >
             {procesando ? 'Procesando…' : textoConfirmar}
-          </button>
+          </Boton>
         </div>
       </div>
     </div>

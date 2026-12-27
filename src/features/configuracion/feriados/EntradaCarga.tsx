@@ -8,6 +8,7 @@ import {
   MAXIMO_FILAS,
   plantillaCsv,
 } from './analizarCarga'
+import { EnlaceBoton } from '../../../shared/ui/Boton'
 
 interface Props {
   anio: number
@@ -108,13 +109,15 @@ export function EntradaCarga({ anio, texto, error, cuadro, onTexto }: Props) {
           />
         )}
       </Field>
-      <a
-        className="a-btn a-btn--secondary a-btn--alto carga__plantilla"
+      <EnlaceBoton
+        icono="descargar"
+        tamano="alto"
+        className="carga__plantilla"
         download="plantilla-feriados.csv"
         href={`data:text/csv;charset=utf-8,${encodeURIComponent(plantillaCsv(anio))}`}
       >
         Descargar plantilla
-      </a>
+      </EnlaceBoton>
     </div>
   )
 }
