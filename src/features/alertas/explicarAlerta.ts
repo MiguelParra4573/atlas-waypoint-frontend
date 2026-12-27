@@ -1,15 +1,13 @@
+import { duracionEnMinutos as duracion } from '../../shared/tiempo'
 import { etiquetaTipoAlerta } from '../../shared/ui/etiquetas'
 import type { MotivoDeAlerta } from './alertasApi'
 
 export type AlertaExplicable = MotivoDeAlerta & { type: string }
 
-/** `45 min`, `2 h`, `1 h 20 min`. */
-function duracion(minutos: number): string {
-  const total = Math.round(minutos)
-  const h = Math.floor(total / 60)
-  const m = total % 60
-  if (h === 0) return `${m} min`
-  return m === 0 ? `${h} h` : `${h} h ${m} min`
+/** El tipo y, si la alerta salió de una regla propia, su nombre. */
+export function tituloDeAlerta(alerta: { type: string; ruleName?: string | null }): string {
+  const tipo = etiquetaTipoAlerta(alerta.type)
+  return alerta.ruleName ? `${tipo} · ${alerta.ruleName}` : tipo
 }
 
 /** Lo que se sabe de cada tipo sin ningún dato del motivo. */
