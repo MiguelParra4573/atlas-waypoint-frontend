@@ -1,0 +1,105 @@
+/* Cabecera común de pantalla. La página que la use define, si hace falta, `--cab-hueco` (su `gap`
+   entre bloques) y `--cab-sangria` (su margen lateral), para que la barra fija no descoloque nada. */
+.cabpag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.cabpag__textos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.cabpag__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.cabpag__fila h1 {
+  overflow-wrap: anywhere;
+}
+.cabpag__detalle {
+  color: var(--text-2);
+}
+.cabpag__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.cabpag__volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  color: var(--brand-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cabpag__volver:hover {
+  text-decoration: underline;
+}
+
+/* Fija y sin alto: aparecer no mueve el contenido. Queda bajo menús y ventanas (z 15 en adelante). */
+.cabpag__fija {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: 0;
+  margin-bottom: calc(-1 * var(--cab-hueco, 0px));
+}
+.cabpag__barra {
+  --alto-compacta: 52px;
+  position: absolute;
+  top: 0;
+  right: calc(-1 * var(--cab-sangria, 0px));
+  left: calc(-1 * var(--cab-sangria, 0px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--alto-compacta);
+  padding: 0 var(--cab-sangria, 12px);
+  overflow: hidden;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--sh-1);
+  white-space: nowrap;
+  animation: entrar-desde-arriba var(--dur-media) var(--curva);
+}
+.cabpag__barra .cabpag__volver {
+  min-height: 44px;
+}
+.cabpag__compacto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cabpag__compacto.a-h1 {
+  font-size: 20px;
+}
+.cabpag__compacto.a-placa {
+  flex: none;
+  font-size: 18px;
+}
+/* Lo que recibe el foco no queda debajo de la barra. */
+:is(.layout__content, .cfg__contenido):has(.cabpag__barra) {
+  scroll-padding-top: 60px;
+}
+
+@media (max-width: 600px) {
+  .cabpag__volver {
+    min-height: 44px;
+  }
+  .cabpag__acciones .a-btn {
+    min-height: 44px;
+  }
+  .cabpag__barra {
+    gap: 8px;
+  }
+}
