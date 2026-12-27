@@ -16,6 +16,7 @@ const v = (plate: string, status: VehiculoEnVivo['status']): VehiculoEnVivo => (
   lat: 0,
   lon: 0,
   speedKmh: null,
+  headingDeg: null,
   ts: '',
 })
 const todos = [v('ZZZ999', 'IDLE'), v('ABC123', 'ACTIVE'), v('ABD777', 'ACTIVE')]

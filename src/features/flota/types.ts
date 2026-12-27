@@ -32,6 +32,8 @@ export interface VehiculoEnVivo {
   lat: number
   lon: number
   speedKmh: number | null
+  /** Rumbo en grados (0 = norte, sentido horario). */
+  headingDeg: number | null
   ts: string
 }
 

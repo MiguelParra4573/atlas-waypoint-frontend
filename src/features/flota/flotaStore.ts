@@ -42,6 +42,7 @@ export const useFlotaStore = create<FlotaState>((set) => ({
         lat: p.lat,
         lon: p.lon,
         speedKmh: p.speedKmh,
+        headingDeg: p.headingDeg,
         ts: p.ts,
       }
     }
@@ -56,8 +57,11 @@ export const useFlotaStore = create<FlotaState>((set) => ({
       const actual = s.vehiculos[evento.vehicleId]
       if (!actual) return s
       const ts = typeof evento.datos['ts'] === 'string' ? evento.datos['ts'] : actual.ts
+      // Lo que el evento no trae no se arrastra de la lectura anterior.
       const speedKmh = numero(evento.datos['speedKmh'])
-      return { vehiculos: { ...s.vehiculos, [actual.id]: { ...actual, lat, lon, ts, speedKmh } } }
+      const headingDeg = numero(evento.datos['headingDeg'])
+      const movido = { ...actual, lat, lon, ts, speedKmh, headingDeg }
+      return { vehiculos: { ...s.vehiculos, [actual.id]: movido } }
     })
   },
   setConexion: (conexion) => set({ conexion }),
