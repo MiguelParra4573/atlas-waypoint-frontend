@@ -3,79 +3,15 @@ import { useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { fechaHora } from '../../../shared/tiempo'
 import { Field, Select } from '../../../shared/ui/Field'
-import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
 import { etiquetaSeveridad, etiquetaTipoAlerta } from '../../../shared/ui/etiquetas'
 import { useToast } from '../../../shared/ui/useToast'
 import '../geocercas/geocercas.css'
-import {
-  filtrarEntero,
-  filtrarKmh,
-  useErroresEnLinea,
-  validarLecturasDeExceso,
-  validarLimiteGlobal,
-  validarParadaMinima,
-  validarSinSenal,
-  type Filtro,
-} from '../../../shared/validacion'
-import {
-  CLAVE_REGLAS,
-  guardarRegla,
-  type CambiosRegla,
-  type ReglaAlerta,
-  type SeveridadRegla,
-} from './reglasApi'
+import { useErroresEnLinea } from '../../../shared/validacion'
+import { CamposParametros } from './CamposParametros'
+import { numerosDe, PARAMETROS, validarValores, valoresDe } from './parametros'
+import { CLAVE_REGLAS, guardarRegla, type ReglaAlerta, type SeveridadRegla } from './reglasApi'
 
 const SEVERIDADES: SeveridadRegla[] = ['LOW', 'MEDIUM', 'HIGH']
-
-type ClaveParametro = 'lecturasDeExceso' | 'limiteGlobalKmh' | 'paradaMinimaS' | 'sinSenalS'
-
-interface Parametro {
-  clave: ClaveParametro
-  etiqueta: string
-  ayuda: string
-  filtrar: Filtro
-  validar: (valor: string) => string | null
-}
-
-/** Parámetros editables por tipo de regla; GEOFENCE_EXIT y DELIVERY_DELAYED no tienen. */
-const PARAMETROS: Record<ReglaAlerta['type'], Parametro[]> = {
-  SPEEDING: [
-    {
-      clave: 'lecturasDeExceso',
-      etiqueta: 'Lecturas de exceso',
-      ayuda: 'Lecturas seguidas sobre el límite antes de alertar (1 a 20).',
-      filtrar: filtrarEntero(2),
-      validar: validarLecturasDeExceso,
-    },
-    {
-      clave: 'limiteGlobalKmh',
-      etiqueta: 'Límite global (km/h)',
-      ayuda: 'Rige donde la geocerca no fija su propio límite (5 a 200).',
-      filtrar: filtrarKmh,
-      validar: validarLimiteGlobal,
-    },
-  ],
-  GEOFENCE_EXIT: [],
-  LONG_STOP: [
-    {
-      clave: 'paradaMinimaS',
-      etiqueta: 'Parada mínima (s)',
-      ayuda: 'Segundos detenido para considerar la parada prolongada (30 a 7200).',
-      filtrar: filtrarEntero(4),
-      validar: validarParadaMinima,
-    },
-  ],
-  NO_SIGNAL: [
-    {
-      clave: 'sinSenalS',
-      etiqueta: 'Tiempo sin señal (s)',
-      ayuda: 'Segundos sin posición antes de alertar (15 a 3600).',
-      filtrar: filtrarEntero(4),
-      validar: validarSinSenal,
-    },
-  ],
-  DELIVERY_DELAYED: [],
-}
 
 interface Props {
   regla: ReglaAlerta
@@ -88,23 +24,15 @@ export function ReglaAlertaCard({ regla }: Props) {
   const parametros = PARAMETROS[regla.type]
   const [enabled, setEnabled] = useState(regla.enabled)
   const [severity, setSeverity] = useState<SeveridadRegla>(regla.severity)
-  const [valores, setValores] = useState<Record<string, string>>(
-    Object.fromEntries(parametros.map((p) => [p.clave, regla[p.clave]?.toString() ?? ''])),
-  )
+  const [valores, setValores] = useState(() => valoresDe(regla.type, regla))
   const [servidor, setServidor] = useState<Record<string, string>>({})
   const [general, setGeneral] = useState<string | null>(null)
 
-  const v = useErroresEnLinea(
-    Object.fromEntries(parametros.map((p) => [p.clave, p.validar(valores[p.clave] ?? '')])),
-    servidor,
-  )
+  const v = useErroresEnLinea(validarValores(regla.type, valores), servidor)
 
   const guardar = useMutation({
-    mutationFn: () => {
-      const cambios: CambiosRegla = { enabled, severity }
-      for (const p of parametros) cambios[p.clave] = Number(valores[p.clave])
-      return guardarRegla(regla.type, cambios)
-    },
+    mutationFn: () =>
+      guardarRegla(regla.type, { enabled, severity, ...numerosDe(regla.type, valores) }),
     onSuccess: async () => {
       await cliente.invalidateQueries({ queryKey: CLAVE_REGLAS })
       avisar(`Regla «${etiquetaTipoAlerta(regla.type)}» guardada`)
@@ -149,27 +77,12 @@ export function ReglaAlertaCard({ regla }: Props) {
           </Select>
         )}
       </Field>
-      {parametros.map((p) => (
-        <Field
-          key={p.clave}
-          etiqueta={p.etiqueta}
-          error={v.error(p.clave)}
-          ayuda={p.ayuda}
-          requerido
-          ancho="corto"
-        >
-          {(c) => (
-            <InputFiltrado
-              {...c}
-              inputMode="numeric"
-              value={valores[p.clave] ?? ''}
-              filtrar={p.filtrar}
-              onValor={(valor) => setValores((x) => ({ ...x, [p.clave]: valor }))}
-              onBlur={() => v.tocar(p.clave)}
-            />
-          )}
-        </Field>
-      ))}
+      <CamposParametros
+        tipo={regla.type}
+        valores={valores}
+        errores={v}
+        onValor={(clave, valor) => setValores((x) => ({ ...x, [clave]: valor }))}
+      />
       {parametros.length === 0 && <p className="muted">Esta regla no tiene parámetros.</p>}
       {general && (
         <p role="alert" className="a-field__error">
