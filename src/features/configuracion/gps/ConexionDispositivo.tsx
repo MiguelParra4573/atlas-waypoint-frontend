@@ -4,6 +4,7 @@ import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Modal } from '../../../shared/ui/Modal'
 import { GuiaCelular } from './GuiaCelular'
 import { GuiaGps } from './GuiaGps'
+import { PruebaConexion } from './PruebaConexion'
 import {
   CLAVE_GPS,
   CLAVE_GUIA,
@@ -113,6 +114,9 @@ export function ConexionDispositivo({ dispositivo, onCopiar, onCerrar }: Props) 
           ) : (
             <p role="status">Cargando los datos de conexión…</p>
           ))}
+        {tipo && guia.data && (tipo === 'celular' || guia.data.gateway.enabled) && (
+          <PruebaConexion key={tipo} dispositivoId={dispositivo.id} tipo={tipo} />
+        )}
       </div>
       <footer className="modal__pie">
         <button type="button" className="a-btn a-btn--secondary" onClick={onCerrar}>

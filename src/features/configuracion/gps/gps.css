@@ -59,3 +59,14 @@
 .gps__lista li {
   list-style: revert;
 }
+.gps__prueba {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.gps__prueba > [role='group'] {
+  align-self: stretch;
+}

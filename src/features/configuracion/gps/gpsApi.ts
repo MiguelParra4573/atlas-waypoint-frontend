@@ -96,3 +96,20 @@ export function esDireccionLocal(direccion: string): boolean {
     .toLowerCase()
   return host === 'localhost' || host === '[::1]' || /^127(\.\d+){3}$/.test(host)
 }
+
+export interface UltimaLectura {
+  /** Hora que marca el equipo. */
+  deviceTime: string
+  lat: number
+  lon: number
+  speedKmh: number
+  accuracyM: number | null
+}
+
+/** `GET /gps-devices/{id}/connection`. */
+export interface EstadoConexion extends EstadoSenal {
+  lastReading: UltimaLectura | null
+}
+
+export const obtenerConexion = (id: string, signal: AbortSignal) =>
+  apiFetch<EstadoConexion>(`/gps-devices/${id}/connection`, { signal, cache: 'no-store' })
