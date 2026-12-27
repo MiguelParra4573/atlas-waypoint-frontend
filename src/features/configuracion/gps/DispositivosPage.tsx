@@ -10,12 +10,11 @@ import { useAhora } from '../../flota/useAhora'
 import { useVehiculos } from '../vehiculos/vehiculosQueries'
 import { AsignarDispositivoPanel } from './AsignarDispositivoPanel'
 import { CeldaSenal } from './CeldaSenal'
-import { ConexionDispositivo, type Conexion } from './ConexionDispositivo'
+import { ConexionDispositivo } from './ConexionDispositivo'
 import { DispositivoPanel } from './DispositivoPanel'
 import {
   CLAVE_GPS,
   cambiarActivoDispositivo,
-  generarTokenDispositivo,
   liberarDispositivo,
   listarDispositivos,
   type Dispositivo,
@@ -151,8 +150,7 @@ export function DispositivosPage() {
   const [editando, setEditando] = useState<Dispositivo | null | undefined>(undefined)
   const [asignando, setAsignando] = useState<Dispositivo | null>(null)
   const [accion, setAccion] = useState<Accion | null>(null)
-  // El token vive solo en este estado: se pierde al cerrar el aviso o la pantalla.
-  const [conexion, setConexion] = useState<Conexion | null>(null)
+  const [conectandoId, setConectandoId] = useState<string | null>(null)
 
   const dispositivos = useMemo(() => consulta.data ?? [], [consulta.data])
   const vehiculos = useMemo(() => vehiculosConsulta.data ?? [], [vehiculosConsulta.data])
@@ -160,6 +158,7 @@ export function DispositivosPage() {
   const visibles = dispositivos.filter(
     (d) => filtro === 'todos' || (filtro === 'activos') === d.active,
   )
+  const conectando = dispositivos.find((d) => d.id === conectandoId)
   const placa = (id: string) => vehiculos.find((v) => v.id === id)?.plate ?? id.slice(0, 8)
 
   const ejecutar = useMutation({
@@ -176,17 +175,6 @@ export function DispositivosPage() {
       avisar(erroresDeFormulario(e).general ?? 'No se pudo completar la acción', 'error')
       setAccion(null)
     },
-  })
-
-  const conectar = useMutation({
-    mutationFn: (d: Dispositivo) =>
-      generarTokenDispositivo(d.id).then(({ token }) => ({ imei: d.imei, token })),
-    onSuccess: async (c) => {
-      setConexion(c)
-      await cliente.invalidateQueries({ queryKey: CLAVE_GPS })
-    },
-    onError: (e) =>
-      avisar(erroresDeFormulario(e).general ?? 'No se pudo generar el token', 'error'),
   })
 
   async function copiar(etiqueta: string, texto: string) {
@@ -221,13 +209,6 @@ export function DispositivosPage() {
           ]}
         />
       </div>
-      {conexion && (
-        <ConexionDispositivo
-          conexion={conexion}
-          onCopiar={(e, t) => void copiar(e, t)}
-          onCerrar={() => setConexion(null)}
-        />
-      )}
       {consulta.isError && !consulta.data ? (
         <p role="alert">No se pudieron cargar los dispositivos GPS.</p>
       ) : (
@@ -238,13 +219,21 @@ export function DispositivosPage() {
             placa,
             onEditar: setEditando,
             onAsignar: setAsignando,
-            onConectar: (d) => conectar.mutate(d),
+            onConectar: (d) => setConectandoId(d.id),
             onConfirmar: setAccion,
           })}
           filas={visibles}
           clave={(d) => d.id}
           cargando={consulta.isPending}
           vacio="Ningún dispositivo coincide."
+        />
+      )}
+      {conectando && (
+        <ConexionDispositivo
+          key={conectando.id}
+          dispositivo={conectando}
+          onCopiar={(e, t) => void copiar(e, t)}
+          onCerrar={() => setConectandoId(null)}
         />
       )}
       {editando !== undefined && (

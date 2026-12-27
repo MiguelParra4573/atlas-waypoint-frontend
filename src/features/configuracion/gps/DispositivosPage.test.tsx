@@ -239,30 +239,6 @@ describe('DispositivosPage', () => {
     expect(sin.getByText('Sin dirección de celular')).toBeInTheDocument()
   })
 
-  it('Conectar dispositivo muestra una vez la URL con el token y permite copiarla', async () => {
-    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
-    servidor((metodo, url) =>
-      metodo === 'POST' && url.endsWith('/gps-devices/g2/token')
-        ? respuestaJson({ token: 'tok-123' })
-        : undefined,
-    )
-    pantalla()
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Conectar dispositivo 356938035643809' }),
-    )
-
-    const aviso = await screen.findByRole('status', { name: 'Conectar dispositivo' })
-    const url = 'http://localhost:8080/ingesta/osmand?token=tok-123'
-    expect(within(aviso).getByText(url)).toBeInTheDocument()
-    expect(within(aviso).getByText('356938035643809')).toBeInTheDocument()
-    expect(within(aviso).getByText(/no se vuelve a mostrar/)).toBeInTheDocument()
-    fireEvent.click(within(aviso).getByRole('button', { name: 'Copiar url del servidor' }))
-    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(url))
-
-    fireEvent.click(within(aviso).getByRole('button', { name: 'Cerrar aviso' }))
-    expect(screen.queryByText(url)).not.toBeInTheDocument()
-  })
-
   it('el IMEI pegado con separadores no pierde dígitos y el modelo tiene tope', async () => {
     servidor()
     pantalla()
