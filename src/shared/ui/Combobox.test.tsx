@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { useState, type ComponentProps } from 'react'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useErroresEnLinea } from '../validacion/useErroresEnLinea'
-import { Combobox, type Opcion } from './Combobox'
+import { Combobox, type ComboboxProps, type Opcion } from './Combobox'
 import { Field } from './Field'
 import { Modal } from './Modal'
+import { ESPERA_BUSQUEDA_MS } from './useBusqueda'
 
 const PLACAS: Opcion[] = [
   { valor: '1', etiqueta: 'PBA-0001', detalle: 'Camión' },
@@ -13,7 +14,9 @@ const PLACAS: Opcion[] = [
   { valor: '4', etiqueta: 'GYE-1234', detalle: 'Moto' },
 ]
 
-type Extra = Partial<ComponentProps<typeof Combobox<Opcion>>> & { inicial?: string }
+type Extra = Partial<Extract<ComboboxProps<Opcion>, { opciones: readonly Opcion[] }>> & {
+  inicial?: string
+}
 
 function Campo({ inicial = '', alCambiar, opciones = PLACAS, requerido, onBlur, ...resto }: Extra) {
   const [valor, setValor] = useState<string | null>(inicial)
@@ -597,4 +600,174 @@ describe('Combobox · dentro de una ventana', () => {
 
     expect(screen.getByRole('button', { name: 'Cerrar' })).toHaveFocus()
   })
+})
+
+interface Lugar extends Opcion {
+  lat: number
+}
+
+const lugar = (valor: string, etiqueta: string): Lugar => ({ valor, etiqueta, lat: -0.2 })
+const AMAZONAS = lugar('1', 'Avenida Amazonas')
+const AMERICA = lugar('2', 'Avenida América')
+
+describe('Combobox · búsqueda en el servidor', () => {
+  interface Pedido {
+    texto: string
+    signal: AbortSignal
+    responder: (lugares: Lugar[]) => Promise<void>
+    fallar: () => Promise<void>
+  }
+
+  function montarBusqueda(inicial: Lugar | null = null, minimoLetras?: number) {
+    vi.useFakeTimers()
+    const pedidos: Pedido[] = []
+    const alCambiar = vi.fn()
+    function Buscador() {
+      const [valor, setValor] = useState(inicial)
+      return (
+        <Field etiqueta="Lugar">
+          {(p) => (
+            <Combobox
+              {...p}
+              valor={valor}
+              minimoLetras={minimoLetras}
+              // Escrita en el sitio, como la escribirá quien lo use.
+              buscar={(texto, signal) =>
+                new Promise<Lugar[]>((resolve, reject) => {
+                  pedidos.push({
+                    texto,
+                    signal,
+                    responder: (l) => act(async () => resolve(l)),
+                    fallar: () => act(async () => reject(new Error('sin red'))),
+                  })
+                })
+              }
+              alCambiar={(l) => {
+                setValor(l)
+                alCambiar(l?.lat)
+              }}
+            />
+          )}
+        </Field>
+      )
+    }
+    render(<Buscador />)
+    const pedido = (i = -1) => pedidos.at(i) as Pedido
+    return { pedidos, pedido, alCambiar }
+  }
+
+  const campoLugar = () => screen.getByRole('combobox', { name: 'Lugar' })
+  const teclear = (value: string) => fireEvent.change(campoLugar(), { target: { value } })
+  const esperar = () => act(() => vi.advanceTimersByTime(ESPERA_BUSQUEDA_MS))
+
+  it('muestra lo ya elegido sin haber buscado', () => {
+    const { pedidos } = montarBusqueda(AMAZONAS)
+
+    expect(campoLugar()).toHaveValue('Avenida Amazonas')
+    fireEvent.click(campoLugar())
+    esperar()
+
+    expect(nombres()).toEqual(['Avenida Amazonas'])
+    expect(screen.getByRole('option', { selected: true })).toBeInTheDocument()
+    expect(screen.getByText('Escribe al menos 2 letras para buscar.')).toBeVisible()
+    expect(pedidos).toHaveLength(0)
+  })
+
+  it('espera a que se deje de escribir y pide una sola vez, sin espacios de sobra', () => {
+    const { pedidos, pedido } = montarBusqueda()
+
+    teclear('am')
+    act(() => vi.advanceTimersByTime(ESPERA_BUSQUEDA_MS - 1))
+    teclear('ama ')
+    expect(pedidos).toHaveLength(0)
+    esperar()
+
+    expect(pedidos).toHaveLength(1)
+    expect(pedido().texto).toBe('ama')
+    expect(screen.getByText('Buscando…', { selector: '.combobox__estado span' })).toBeVisible()
+  })
+
+  it('descarta la respuesta tardía y cancela su petición', async () => {
+    const { pedido } = montarBusqueda()
+    teclear('ama')
+    esperar()
+    const vieja = pedido()
+    teclear('amer')
+    expect(vieja.signal.aborted).toBe(true)
+    esperar()
+
+    await pedido().responder([AMERICA])
+    await vieja.responder([AMAZONAS])
+
+    expect(nombres()).toEqual(['Avenida América'])
+    expect(document.querySelector('.combobox__estado')).toBeNull()
+  })
+
+  it('no filtra lo que devuelve el servidor y entrega la opción entera', async () => {
+    const { pedido, alCambiar } = montarBusqueda()
+    teclear('naciones')
+    esperar()
+    await pedido().responder([AMAZONAS])
+
+    pulsar('ArrowDown')
+    pulsar('Enter')
+
+    expect(alCambiar).toHaveBeenCalledExactlyOnceWith(-0.2)
+    expect(campoLugar()).toHaveValue('Avenida Amazonas')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('sin resultados lo dice', async () => {
+    const { pedido } = montarBusqueda()
+    teclear('xyz')
+    esperar()
+
+    await pedido().responder([])
+
+    expect(screen.getByText('Sin resultados')).toBeVisible()
+  })
+
+  it('si falla lo dice y reintenta lo mismo', async () => {
+    const { pedidos, pedido } = montarBusqueda()
+    teclear('ama')
+    esperar()
+    await pedido().fallar()
+    expect(screen.getByText('No se pudo buscar.')).toBeVisible()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    esperar()
+    await pedido().responder([AMAZONAS])
+
+    expect(pedidos.map((p) => p.texto)).toEqual(['ama', 'ama'])
+    expect(nombres()).toEqual(['Avenida Amazonas'])
+  })
+
+  it('cerrar cancela y lo anterior no reaparece', async () => {
+    const { pedidos, pedido } = montarBusqueda()
+    teclear('ama')
+    esperar()
+    await pedido().responder([AMAZONAS])
+    teclear('amaz')
+    esperar()
+
+    pulsar('Escape')
+    expect(pedido().signal.aborted).toBe(true)
+    teclear('qu')
+
+    expect(opciones()).toHaveLength(0)
+    expect(pedidos).toHaveLength(2)
+  })
+
+  it('con mínimo cero pide al abrir y conserva lo elegido aunque no venga', async () => {
+    const { pedido } = montarBusqueda(AMAZONAS, 0)
+
+    fireEvent.click(campoLugar())
+    esperar()
+    await pedido().responder([AMERICA])
+
+    expect(pedido().texto).toBe('')
+    expect(nombres()).toEqual(['Avenida Amazonas', 'Avenida América'])
+  })
+
+  const pulsar = (key: string) => fireEvent.keyDown(campoLugar(), { key })
 })

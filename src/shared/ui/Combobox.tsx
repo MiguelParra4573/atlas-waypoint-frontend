@@ -17,6 +17,7 @@ import { aLaVista, MARGEN, SEPARACION, seguirMovimiento } from './flotante'
 import { CLASE_ICONO } from './iconos'
 import { refSalida } from './movimiento'
 import './primitivas.css'
+import { type Buscar, useBusqueda } from './useBusqueda'
 import { useValorDiferido } from './useValorDiferido'
 
 export interface Opcion<V extends string | number = string> {
@@ -27,10 +28,7 @@ export interface Opcion<V extends string | number = string> {
   deshabilitada?: boolean | undefined
 }
 
-interface Props<O extends Opcion<string | number>> {
-  opciones: readonly O[]
-  /** El `valor` de la opción elegida. */
-  valor: O['valor'] | null
+interface PropsComunes<O> {
   /** Recibe la opción elegida, o `null` al limpiar. */
   alCambiar: (opcion: O | null) => void
   /** Los cuatro siguientes son los que entrega `Field`. */
@@ -43,14 +41,34 @@ interface Props<O extends Opcion<string | number>> {
   requerido?: boolean | undefined
   deshabilitado?: boolean | undefined
   placeholder?: string | undefined
-  cargando?: boolean | undefined
-  /** No se pudo cargar la lista: se muestra dentro de ella, con Reintentar. */
-  error?: string | null | undefined
-  alReintentar?: (() => void) | undefined
   textoVacio?: string | undefined
   /** El foco salió de todo el control; sirve para `useErroresEnLinea`. */
   onBlur?: (() => void) | undefined
 }
+
+/** Con la lista ya cargada: se filtra aquí. */
+interface PropsDeLista<O extends Opcion<string | number>> extends PropsComunes<O> {
+  opciones: readonly O[]
+  /** El `valor` de la opción elegida. */
+  valor: O['valor'] | null
+  cargando?: boolean | undefined
+  /** No se pudo cargar la lista: se muestra dentro de ella, con Reintentar. */
+  error?: string | null | undefined
+  alReintentar?: (() => void) | undefined
+  buscar?: undefined
+}
+
+/** Buscando en el servidor: filtra y ordena él. */
+interface PropsDeBusqueda<O extends Opcion<string | number>> extends PropsComunes<O> {
+  buscar: Buscar<O>
+  /** La opción elegida entera: así se muestra su etiqueta sin haber buscado. */
+  valor: O | null
+  /** Con menos letras no se pide nada. Por omisión, 2. */
+  minimoLetras?: number | undefined
+  opciones?: undefined
+}
+
+export type ComboboxProps<O extends Opcion<string | number>> = PropsDeLista<O> | PropsDeBusqueda<O>
 
 /** Cuántas opciones se pintan como mucho; el resto se alcanza escribiendo. */
 const MAXIMO = 100
@@ -103,17 +121,12 @@ interface Apertura {
  * Lista con búsqueda, según el patrón «combobox» de WAI-ARIA con selección manual: el foco no sale
  * del campo y `aria-activedescendant` señala la opción que se está recorriendo.
  */
-export function Combobox<O extends Opcion<string | number>>(props: Props<O>) {
+export function Combobox<O extends Opcion<string | number>>(props: ComboboxProps<O>) {
   const {
-    opciones,
-    valor,
     alCambiar,
     requerido = false,
     deshabilitado = false,
     placeholder,
-    cargando = false,
-    error,
-    alReintentar,
     textoVacio = 'Sin resultados',
     onBlur,
   } = props
@@ -132,10 +145,28 @@ export function Combobox<O extends Opcion<string | number>>(props: Props<O>) {
 
   const abierto = apertura !== null && !deshabilitado
   const escrito = deshabilitado ? null : texto
-  const elegida = opciones.find((o) => o.valor === valor) ?? null
+  const elegida = props.buscar
+    ? props.valor
+    : (props.opciones.find((o) => o.valor === props.valor) ?? null)
+  const valor = props.buscar ? (props.valor?.valor ?? null) : props.valor
 
-  const indice = useMemo(() => (abierto ? indexar(opciones) : null), [abierto, opciones])
-  const filtradas = indice ? filtrar(indice, escrito ?? '') : []
+  // En el servidor solo se busca con la lista abierta y con letras suficientes.
+  const consulta = props.buscar && abierto ? (escrito ?? '').trim() : null
+  const minimo = props.buscar ? (props.minimoLetras ?? 2) : 0
+  const faltanLetras = consulta !== null && consulta.length < minimo
+  const busqueda = useBusqueda(props.buscar, faltanLetras ? null : consulta)
+
+  const opciones = props.buscar ? null : props.opciones
+  const indice = useMemo(
+    () => (abierto && opciones ? indexar(opciones) : null),
+    [abierto, opciones],
+  )
+  let filtradas: O[] = indice ? filtrar(indice, escrito ?? '') : [...busqueda.opciones]
+  // Sin haber escrito, lo ya elegido está en la lista aunque la búsqueda no lo traiga.
+  const sinBuscar = props.buscar && abierto && escrito === null
+  if (sinBuscar && elegida && !filtradas.some((o) => o.valor === valor)) {
+    filtradas = [elegida, ...filtradas]
+  }
   const visibles = filtradas.slice(0, MAXIMO)
   // La elegida siempre está, aunque quede más allá del tope.
   const fuera = filtradas.findIndex((o) => o.valor === valor)
@@ -146,11 +177,16 @@ export function Combobox<O extends Opcion<string | number>>(props: Props<O>) {
     posActiva >= 0 || escrito !== null ? posActiva : visibles.findIndex((o) => o.valor === valor)
   const palabras = palabrasDe(escrito ?? '')
   const limpiable = !requerido && !deshabilitado && valor !== null && valor !== ''
+  const cargando = props.buscar ? busqueda.cargando : (props.cargando ?? false)
+  let error = props.buscar ? null : props.error
+  if (busqueda.fallo) error = 'No se pudo buscar.'
   const conError = Boolean(error)
+  const alReintentar = props.buscar ? busqueda.reintentar : props.alReintentar
 
   let estado = ''
-  if (conError) estado = error ?? ''
-  else if (cargando) estado = 'Cargando…'
+  if (faltanLetras) estado = `Escribe al menos ${minimo} letras para buscar.`
+  else if (conError) estado = error ?? ''
+  else if (cargando) estado = props.buscar ? 'Buscando…' : 'Cargando…'
   else if (filtradas.length === 0) estado = textoVacio
   else if (filtradas.length > visibles.length) {
     estado = `Mostrando ${visibles.length} de ${filtradas.length}. Escribe para ver más.`
@@ -159,7 +195,7 @@ export function Combobox<O extends Opcion<string | number>>(props: Props<O>) {
   // Lo que oye un lector de pantalla: con espera, para no interrumpir en cada tecla.
   let aviso = estado
   if (conError) aviso = `${estado} Pulsa Enter para reintentar.`
-  else if (!cargando && filtradas.length > 0) {
+  else if (!cargando && !faltanLetras && filtradas.length > 0) {
     aviso = filtradas.length === 1 ? '1 resultado' : `${filtradas.length} resultados`
   }
   const anunciado = useValorDiferido(abierto ? aviso : '', 500)
@@ -173,7 +209,7 @@ export function Combobox<O extends Opcion<string | number>>(props: Props<O>) {
       nombre: props['aria-label'] ?? control.labels?.[0]?.textContent.replace(/\s*\*$/, ''),
     })
     if (!enfocar) return setActivo(elegida?.valor ?? null)
-    const posibles = opciones.filter((o) => !o.deshabilitada)
+    const posibles = (opciones ?? []).filter((o) => !o.deshabilitada)
     const extremo = posibles.slice(0, MAXIMO).at(enfocar === 'primera' ? 0 : -1)
     setActivo((elegida ?? extremo)?.valor ?? null)
   }
@@ -329,7 +365,7 @@ export function Combobox<O extends Opcion<string | number>>(props: Props<O>) {
         aria-controls={abierto ? idLista : undefined}
         aria-activedescendant={abierto && posActiva >= 0 ? `${idLista}-${posActiva}` : undefined}
         disabled={deshabilitado}
-        placeholder={cargando ? 'Cargando…' : placeholder}
+        placeholder={cargando && !props.buscar ? 'Cargando…' : placeholder}
         value={escrito ?? elegida?.etiqueta ?? ''}
         onChange={(e) => {
           if (!abierto) abrir()
