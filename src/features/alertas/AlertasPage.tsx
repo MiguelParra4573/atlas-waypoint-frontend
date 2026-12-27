@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { BarraFiltros } from '../../shared/ui/BarraFiltros'
 import { Boton } from '../../shared/ui/Boton'
-import {
-  etiquetaEstadoAlerta,
-  etiquetaSeveridad,
-  etiquetaTipoAlerta,
-} from '../../shared/ui/etiquetas'
-import { FilterChips } from '../../shared/ui/FilterChips'
 import { Cifra } from '../../shared/ui/Cifra'
 import { Paginador } from '../../shared/ui/Paginador'
+import { SinResultados } from '../../shared/ui/SinResultados'
 import { ToastProvider } from '../../shared/ui/Toast'
 import { useFilasNuevas } from '../../shared/ui/useFilasNuevas'
 import { useEnUso } from '../../shared/ui/useEnUso'
 import { useToast } from '../../shared/ui/useToast'
-import { useValorDiferido } from '../../shared/ui/useValorDiferido'
 import { useTienePermiso } from '../auth/sessionStore'
 import { useAhora } from '../flota/useAhora'
 import type { VehiculoEnBandeja } from './alertasApi'
@@ -22,21 +17,11 @@ import { FilaVehiculo } from './FilaVehiculo'
 import { focoTrasReconocer } from './focoTrasReconocer'
 import { mensajeReconocimiento } from './mensajeReconocimiento'
 import { useBandejaQuieta } from './useBandejaQuieta'
-import { ESTADOS, GRAVEDADES, TIPOS, useVistaBandeja } from './vistaBandeja'
+import { useVistaBandeja } from './vistaBandeja'
 
 const NINGUNO: ReadonlySet<string> = new Set()
 /** Por vehículo, las alertas pendientes que había al marcarlo: las que llegan después no van. */
 const SIN_SELECCION: ReadonlyMap<string, ReadonlySet<string>> = new Map()
-/** La opción «sin filtro» de los chips. */
-const TODAS = 'TODAS'
-
-function opciones(valores: readonly string[], etiqueta: (v: string) => string) {
-  return [
-    { valor: TODAS, etiqueta: 'Todas' },
-    ...valores.map((v) => ({ valor: v, etiqueta: etiqueta(v) })),
-  ]
-}
-
 /** Casilla de la página: marcada, vacía o a medias. */
 function CasillaPagina({
   marcadas,
@@ -65,25 +50,11 @@ function CasillaPagina({
   )
 }
 
-/** El campo de búsqueda escribe en la dirección cuando se deja de teclear. */
-function useBusquedaPorPlaca(placa: string, buscar: (placa: string) => void) {
-  const [texto, setTexto] = useState(placa)
-  const [vista, setVista] = useState(placa)
-  // La dirección cambió por fuera (volver atrás, un enlace): el campo la sigue.
-  if (placa !== vista) {
-    setVista(placa)
-    if (placa !== texto.trim()) setTexto(placa)
-  }
-  const diferido = useValorDiferido(texto.trim())
-  useEffect(() => {
-    if (diferido === texto.trim() && diferido !== placa) buscar(diferido)
-  }, [diferido, texto, placa, buscar])
-  return [texto, setTexto] as const
-}
-
 function Bandeja() {
   const vista = useVistaBandeja()
-  const { tipo, gravedad, estado, placa, pagina, tamano, irA, filtrar } = vista
+  const { pagina, tamano, irA, hayFiltros } = vista
+  const { tipo, gravedad, estado } = vista.valores
+  const placa = vista.valores.placa ?? ''
   const consulta = useBandeja({
     type: tipo,
     severity: gravedad,
@@ -105,11 +76,8 @@ function Bandeja() {
   const quieta = useBandejaQuieta(data?.items, { clave: anterior ? null : clave, retener })
   const vehiculos = quieta.filas
   const lista = useRef<HTMLUListElement>(null)
-  const filtrada = Boolean(tipo || gravedad || estado || placa)
   const bloqueado = reconocer.isPending || anterior
   const recientes = useFilasNuevas(data && !anterior ? vehiculos.map((v) => v.vehicleId) : null)
-
-  const [texto, setTexto] = useBusquedaPorPlaca(placa, (nueva) => filtrar({ placa: nueva }, true))
 
   // Los refrescos no cierran lo desplegado: se recuerda por vehículo.
   const [abiertas, setAbiertas] = useState(NINGUNO)
@@ -165,11 +133,6 @@ function Bandeja() {
     })
   }
 
-  const quitarFiltros = () => {
-    setTexto('')
-    filtrar({ tipo: null, gravedad: null, estado: null, placa: null })
-  }
-
   const totales = [
     { nombre: 'Vehículos con alertas', valor: data?.total },
     { nombre: 'Alertas abiertas', valor: data?.openAlerts },
@@ -191,52 +154,12 @@ function Bandeja() {
         ))}
       </dl>
 
-      <div className="bandeja__filtros" role="search" aria-label="Filtrar alertas">
-        <div className="a-search">
-          <span className="i i-20 i-search" aria-hidden="true" />
-          <input
-            className="a-input"
-            type="search"
-            aria-label="Buscar por placa"
-            placeholder="Buscar por placa"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-          />
-        </div>
-        <label className="bandeja__filtro">
-          Tipo
-          <select
-            className="a-input a-select"
-            value={tipo ?? TODAS}
-            onChange={(e) => filtrar({ tipo: e.target.value === TODAS ? null : e.target.value })}
-          >
-            <option value={TODAS}>Todos los tipos</option>
-            {TIPOS.map((t) => (
-              <option key={t} value={t}>
-                {etiquetaTipoAlerta(t)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="bandeja__filtro">
-          <span aria-hidden="true">Gravedad</span>
-          <FilterChips
-            etiqueta="Filtrar por gravedad"
-            opciones={opciones(GRAVEDADES, etiquetaSeveridad)}
-            valor={gravedad ?? TODAS}
-            onCambio={(v) => filtrar({ gravedad: v === TODAS ? null : v })}
-          />
-        </div>
-        <div className="bandeja__filtro">
-          <span aria-hidden="true">Estado</span>
-          <FilterChips
-            etiqueta="Filtrar por estado"
-            opciones={opciones(ESTADOS, etiquetaEstadoAlerta)}
-            valor={estado ?? TODAS}
-            onCambio={(v) => filtrar({ estado: v === TODAS ? null : v })}
-          />
-        </div>
-      </div>
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar alertas"
+        resultados={anterior ? undefined : data?.total}
+        unidad={['vehículo', 'vehículos']}
+      />
 
       {consulta.isPending && (
         <p role="status" className="muted">
@@ -255,21 +178,14 @@ function Bandeja() {
         </div>
       )}
       {data && data.total === 0 && !anterior && vehiculos.length === 0 && (
-        <div className="bandeja__vacio a-card" role="status">
-          {filtrada ? (
-            <>
-              <p className="a-h2">Ninguna alerta coincide con los filtros</p>
-              <Boton icono="cancelar" tamano="alto" onClick={quitarFiltros}>
-                Quitar filtros
-              </Boton>
-            </>
-          ) : (
-            <>
-              <p className="a-h2">Todo en orden</p>
-              <p className="muted">No hay alertas abiertas.</p>
-            </>
-          )}
-        </div>
+        <SinResultados
+          filtrado={hayFiltros}
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ninguna alerta coincide con los filtros"
+        >
+          <p className="a-h2">Todo en orden</p>
+          <p className="muted">No hay alertas abiertas.</p>
+        </SinResultados>
       )}
 
       {vehiculos.length > 0 && (
