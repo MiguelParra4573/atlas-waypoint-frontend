@@ -87,6 +87,28 @@ describe('AlertasPage', () => {
     expect(screen.queryByText('PICO_Y_PLACA')).not.toBeInTheDocument()
   })
 
+  it('dos alertas del mismo tipo en un vehículo se ven y se reconocen por separado', async () => {
+    conPermisos(['VER_OPERACION', 'RECONOCER_ALERTAS'])
+    const zona = (id: string, ruleName: string) => ({
+      ...alerta(id),
+      vehicleId: 'veh-z',
+      type: 'ZONE_ENTRY',
+      ruleId: `r-${id}`,
+      ruleName,
+    })
+    fetchMock.mockResolvedValue(respuestaJson(pagina([zona('z1', 'Puerto'), zona('z2', 'Bodega')])))
+    pantalla()
+    expect(await screen.findByText('Entrada a una zona · Puerto')).toBeInTheDocument()
+    expect(screen.getByText('Entrada a una zona · Bodega')).toBeInTheDocument()
+    expect(screen.getByText('2 sin reconocer')).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reconocer' })[1]!)
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.map(([u]) => String(u))).toContainEqual(
+        expect.stringContaining('/alerts/z2/acknowledge'),
+      ),
+    )
+  })
+
   it('sin permiso no hay botón Reconocer', async () => {
     conPermisos(['VER_OPERACION'])
     fetchMock.mockResolvedValue(respuestaJson(pagina([alerta('a1')])))

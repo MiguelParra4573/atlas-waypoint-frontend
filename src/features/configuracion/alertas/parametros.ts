@@ -64,6 +64,8 @@ export const PARAMETROS: Record<TipoRegla, Parametro[]> = {
   ],
   DELIVERY_DELAYED: [],
   PICO_Y_PLACA: [],
+  ZONE_ENTRY: [],
+  OFF_HOURS: [],
 }
 
 /** Lo escrito en cada campo, por clave de parámetro. */

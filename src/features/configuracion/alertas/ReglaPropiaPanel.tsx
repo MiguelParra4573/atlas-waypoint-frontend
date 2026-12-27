@@ -5,7 +5,10 @@ import { etiquetaSeveridad, etiquetaTipoAlerta } from '../../../shared/ui/etique
 import { Field, Input, Select } from '../../../shared/ui/Field'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { LARGO_MAXIMO, useErroresEnLinea, validarNombre } from '../../../shared/validacion'
+import { CamposHorario } from './CamposHorario'
 import { CamposParametros } from './CamposParametros'
+import { CamposZona } from './CamposZona'
+import { erroresDeHorario, HORARIO_VACIO } from './horario'
 import { numerosDe, validarValores, valoresDe } from './parametros'
 import {
   CLAVE_REGLAS,
@@ -13,10 +16,12 @@ import {
   crearReglaPropia,
   editarReglaPropia,
   type CondicionPropia,
+  type CuerpoReglaPropia,
   type ReglaAlerta,
   type SeveridadRegla,
 } from './reglasApi'
 import { opcionesDeTipos, useTiposDeVehiculo } from './useTiposDeVehiculo'
+import { useZonas, zonaElegida } from './useZonas'
 
 const SEVERIDADES: SeveridadRegla[] = ['LOW', 'MEDIUM', 'HIGH']
 
@@ -42,26 +47,44 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
     campos: Record<string, string>
     general: string | null
   }>({ campos: {}, general: null })
+  const [zonaId, setZonaId] = useState(regla?.geofenceId ?? '')
+  const [conHorario, setConHorario] = useState(Boolean(regla?.horario))
+  const [horario, setHorario] = useState(regla?.horario ?? HORARIO_VACIO)
   const idErrorTipos = useId()
+  const { zonas } = useZonas()
+
+  const esZona = condicion === 'ZONE_ENTRY'
+  const esFueraDeHorario = condicion === 'OFF_HOURS'
+  const usaHorario = esFueraDeHorario || (esZona && conHorario)
+  // La zona desactivada o borrada se ve desde el principio. Con ella solo se puede guardar sin
+  // cambiar de zona y dejando la regla apagada.
+  const problemaZona = esZona ? zonaElegida(zonaId || null, zonas).problema : null
+  const zonaSinCambio = zonaId !== '' && zonaId === regla?.geofenceId
+  const zonaBloquea = problemaZona !== null && (enabled || !zonaSinCambio)
 
   const v = useErroresEnLinea(
     {
       name: validarNombre(nombre),
       ...validarValores(condicion, valores),
       vehicleTypes: elegidos.length === 0 ? 'Elige al menos un tipo de vehículo' : null,
+      ...(esZona && { geofenceId: zonaId ? null : 'Elige la zona' }),
+      ...(usaHorario && erroresDeHorario(horario)),
     },
     errores.campos,
   )
 
   const guardar = useMutation({
     mutationFn: () => {
-      const cuerpo = {
+      // Cada condición envía solo lo suyo: el backend rechaza (422) lo que no aplica.
+      const cuerpo: CuerpoReglaPropia = {
         type: condicion,
         name: nombre.trim(),
         enabled,
         severity,
         ...numerosDe(condicion, valores),
         vehicleTypes: elegidos,
+        ...(esZona && { geofenceId: zonaId }),
+        ...(usaHorario && { horario }),
       }
       return regla?.id ? editarReglaPropia(regla.id, cuerpo) : crearReglaPropia(cuerpo)
     },
@@ -76,6 +99,20 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
   const opciones = opcionesDeTipos(catalogo.tipos, elegidos, regla?.vehicleTypes ?? [])
   const errorTipos = v.error('vehicleTypes')
 
+  const limpiarErrores = () => setErrores({ campos: {}, general: null })
+  const camposHorario = (ayuda?: string) => (
+    <CamposHorario
+      valor={horario}
+      onCambio={(nuevo) => {
+        setHorario(nuevo)
+        limpiarErrores()
+      }}
+      errores={v}
+      errorServidor={errores.campos.horario}
+      {...(ayuda && { ayuda })}
+    />
+  )
+
   function marcar(codigo: string, marcado: boolean) {
     setElegidos((x) => (marcado ? [...x, codigo] : x.filter((c) => c !== codigo)))
     v.tocar('vehicleTypes')
@@ -88,7 +125,7 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
       titulo={regla ? `Editar ${regla.name}` : 'Nueva regla'}
       textoGuardar={regla ? 'Guardar cambios' : 'Crear regla'}
       guardando={guardar.isPending}
-      guardarDeshabilitado={v.invalido}
+      guardarDeshabilitado={v.invalido || zonaBloquea}
       error={errores.general}
       onCerrar={onCerrar}
       onGuardar={() => {
@@ -118,7 +155,13 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
         requerido
         ancho="medio"
         error={v.error('type')}
-        ayuda={regla ? 'La condición de una regla no se puede cambiar.' : undefined}
+        ayuda={
+          regla
+            ? 'La condición de una regla no se puede cambiar.'
+            : esZona || esFueraDeHorario
+              ? 'Se suma a las demás reglas: no reemplaza a ninguna y puedes crear varias.'
+              : undefined
+        }
       >
         {(p) => (
           <Select
@@ -148,6 +191,35 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
         propia
         onValor={(clave, valor) => setValores((x) => ({ ...x, [clave]: valor }))}
       />
+      {esZona && (
+        <>
+          <CamposZona
+            zonaId={zonaId}
+            onCambio={(nueva) => {
+              setZonaId(nueva)
+              limpiarErrores()
+            }}
+            errores={v}
+            admiteApagada={zonaSinCambio && enabled}
+          />
+          <label className="a-casilla">
+            <input
+              type="checkbox"
+              checked={conHorario}
+              onChange={(e) => {
+                setConHorario(e.target.checked)
+                limpiarErrores()
+              }}
+            />
+            Solo en un horario
+          </label>
+          {conHorario && camposHorario()}
+        </>
+      )}
+      {esFueraDeHorario &&
+        camposHorario(
+          'Se avisa cuando el vehículo se mueve dentro de los días y horas que elijas, por ejemplo de 22:00 a 05:00.',
+        )}
       <Field etiqueta="Severidad" ancho="medio" error={v.error('severity')}>
         {(p) => (
           <Select
@@ -192,7 +264,14 @@ export function ReglaPropiaPanel({ regla, onCerrar, onGuardado }: Props) {
         )}
       </fieldset>
       <label className="a-casilla">
-        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => {
+            setEnabled(e.target.checked)
+            setErrores({ campos: {}, general: null })
+          }}
+        />
         Regla activa
       </label>
     </FormModal>

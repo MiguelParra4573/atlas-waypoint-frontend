@@ -12,6 +12,10 @@ export interface Alert {
   acknowledgedBy: string | null
   acknowledgedAt: string | null
   resolvedAt: string | null
+  /** Regla propia que la generó (solo en zona y fuera de horario). Falta en datos antiguos. */
+  ruleId?: string | null
+  /** Nombre de la regla propia al crear la alerta; `null` o ausente si fue de fábrica. */
+  ruleName?: string | null
 }
 
 export interface AlertPage {

@@ -41,6 +41,8 @@ export interface VehicleAlert {
   status: string
   triggeredAt: string
   resolvedAt: string | null
+  ruleId?: string | null
+  ruleName?: string | null
 }
 
 /** Rango del recorrido en horas hacia atrás desde `hasta`. */
