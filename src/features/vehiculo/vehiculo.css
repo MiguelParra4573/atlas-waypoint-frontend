@@ -216,6 +216,11 @@
   .ficha__rejilla {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Más bajo: que las alertas asomen sin recorrer todo el mapa. */
+  .ficha__mapa {
+    height: 40dvh;
+    min-height: 240px;
+  }
   .ficha__franja {
     grid-template-columns: minmax(0, 1fr) 150px;
   }

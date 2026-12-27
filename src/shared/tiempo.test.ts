@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { fechaHora, hora, sumarDias } from './tiempo'
+import { duracionEnMinutos, fechaHora, hora, sumarDias } from './tiempo'
 
 describe('tiempo', () => {
+  it.each([
+    [45, '45 min'],
+    [80, '1 h 20 min'],
+    [1439, '23 h 59 min'],
+    [1440, '1 día'],
+    [6164, '4 días 6 h'],
+  ])('%i minutos se leen como «%s»', (minutos, texto) => {
+    expect(duracionEnMinutos(minutos)).toBe(texto)
+  })
+
   it('muestra la hora de Quito sin importar la zona del navegador', () => {
     expect(hora('2026-12-22T21:19:37Z')).toBe('16:19:37')
   })
