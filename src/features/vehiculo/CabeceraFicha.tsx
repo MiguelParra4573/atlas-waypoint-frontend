@@ -1,6 +1,6 @@
 import { CabeceraPagina } from '../../shared/ui/CabeceraPagina'
 import { EnlaceInterno } from '../../shared/ui/EnlaceInterno'
-import { etiquetaEstadoVehiculo, tonoEstadoVehiculo } from '../../shared/ui/etiquetas'
+import { EtiquetaDeEstado } from '../../shared/ui/EtiquetaDeEstado'
 import { useVolver } from '../../shared/ui/origen'
 import { Tacometro } from '../../shared/ui/Tacometro'
 import { rutaEnMapa } from '../flota/enlaceMapa'
@@ -38,11 +38,7 @@ export function CabeceraFicha({ v }: { v: VehicleDetail }) {
         titulo={v.plate}
         claseTitulo="a-placa a-placa--grande"
         detalle={v.typeName ?? v.type}
-        estado={
-          <span className={`a-badge is-${tonoEstadoVehiculo(v.status)}`}>
-            {etiquetaEstadoVehiculo(v.status)}
-          </span>
-        }
+        estado={<EtiquetaDeEstado catalogo="vehiculo" codigo={v.status} />}
         acciones={
           enElMapa && (
             <EnlaceInterno a={rutaEnMapa(v.id)} icono="verEnMapa" variante="primaria" tamano="alto">
