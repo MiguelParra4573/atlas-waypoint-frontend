@@ -11,7 +11,6 @@ import {
   reconocerAlerta,
   reconocerAlertas,
   TAMANO_TORRE,
-  type Alert,
   type ConsultaBandeja,
   type VehiculoEnBandeja,
 } from './alertasApi'
@@ -72,8 +71,4 @@ export function useReconocerVarias() {
 /** Los ids de un vehículo que todavía se pueden reconocer. */
 export function sinReconocer(vehiculo: VehiculoEnBandeja): string[] {
   return vehiculo.alerts.filter((a) => a.status === 'ACTIVE').map((a) => a.id)
-}
-
-export function contarSinReconocer(alertas: readonly Alert[]): number {
-  return alertas.filter((a) => a.status === 'ACTIVE').length
 }
