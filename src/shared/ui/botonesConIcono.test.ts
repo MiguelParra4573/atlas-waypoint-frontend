@@ -6,12 +6,7 @@ const FUENTES = import.meta.glob<string>(['/src/**/*.tsx', '!/src/**/*.test.tsx'
   eager: true,
 })
 
-const EXCEPCIONES = [
-  '/src/shared/ui/Boton.tsx',
-  // Temporal: el botón «Secciones» del marco de Configuración se rehace en otra rama (navegación y
-  // perfil). Al fusionarla, pasarlo a `Boton` y quitar esta línea.
-  '/src/features/configuracion/ConfigLayout.tsx',
-]
+const EXCEPCIONES = ['/src/shared/ui/Boton.tsx']
 
 describe('botones de acción', () => {
   it('todo `a-btn` pasa por Boton, que exige su icono', () => {

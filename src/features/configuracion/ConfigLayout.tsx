@@ -4,6 +4,7 @@ import { Forbidden } from '../auth/RequirePermission'
 import { useSessionStore } from '../auth/sessionStore'
 import { MenuUsuario } from '../perfil/MenuUsuario'
 import '../../shared/ui/iconosNavegacion.css'
+import { Boton } from '../../shared/ui/Boton'
 import { Marca } from '../../shared/ui/Marca'
 import { ToastProvider } from '../../shared/ui/Toast'
 import { SeccionContext } from './seccionActual'
@@ -74,18 +75,17 @@ export function ConfigLayout() {
           </NavLink>
         </header>
         <div className="cfg__barra" inert={menuAbierto}>
-          <button
+          <Boton
             ref={botonSecciones}
-            type="button"
-            className="a-btn a-btn--secondary cfg__secciones"
+            icono="menu"
+            className="cfg__secciones"
             aria-expanded={menuAbierto}
             aria-controls="cfg-menu"
             onClick={() => setMenuAbierto(true)}
           >
-            <span className="i i-menu" aria-hidden="true" />
             Secciones
             {actual && <span className="cfg__secciones-actual">{actual.etiqueta}</span>}
-          </button>
+          </Boton>
         </div>
         <div id="cfg-menu" className={menuAbierto ? 'cfg__menu cfg__menu--abierto' : 'cfg__menu'}>
           <button
