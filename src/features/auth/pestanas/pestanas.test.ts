@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { abrirPestana, crearServidor, crearTurnos, type Pestana } from './testing'
+import { abrirPestana, crearCanales, crearServidor, crearTurnos, type Pestana } from './testing'
 
 let servidor: ReturnType<typeof crearServidor>
+let canales: ReturnType<typeof crearCanales>
 
 const abrir = async (cuantas: number) => {
   const pestanas: Pestana[] = []
@@ -28,12 +29,14 @@ const enVuelo = (ruta: string, veces = 1) =>
   vi.waitFor(() =>
     expect(servidor.peticiones.filter((r) => r === ruta).length).toBeGreaterThanOrEqual(veces),
   )
-/** Deja llegar las respuestas pendientes. */
+/** Deja llegar los avisos entre pestañas y las respuestas pendientes. */
 const reposar = () => new Promise((listo) => setTimeout(listo, 30))
 
 beforeEach(() => {
   servidor = crearServidor()
+  canales = crearCanales()
   vi.stubGlobal('fetch', servidor.fetch)
+  vi.stubGlobal('BroadcastChannel', canales.Canal)
   vi.stubGlobal('navigator', { locks: crearTurnos() })
   servidor.abrirSesion()
 })
@@ -81,6 +84,15 @@ describe('varias pestañas renovando', () => {
     servidor.caducar(p!.sesion().accessToken)
 
     await expect(p!.apiFetch('/datos')).resolves.toEqual({ ok: true })
+    await p!.logout()
+
+    expect(p!.sesion().status).toBe('anonymous')
+  })
+
+  it('sin BroadcastChannel tampoco falla', async () => {
+    vi.stubGlobal('BroadcastChannel', undefined)
+    const [p] = await abrirConSesion(1)
+
     await p!.logout()
 
     expect(p!.sesion().status).toBe('anonymous')
@@ -143,5 +155,118 @@ describe('varias pestañas renovando', () => {
 
     expect(servidor.peticiones.slice(1)).toEqual(['/auth/logout', '/auth/refresh', '/auth/logout'])
     expect(servidor.hayCookie()).toBe(false)
+  })
+})
+
+describe('cerrar sesión con varias pestañas', () => {
+  it('lleva a las demás al login sin mandar datos en el aviso', async () => {
+    const [a, b, c] = await abrirConSesion(3)
+
+    await a!.logout()
+    await reposar()
+
+    expect(estados([a!, b!, c!])).toEqual(Array(3).fill('anonymous'))
+    expect(new Set(canales.mensajes)).toEqual(new Set(['cerrada']))
+  })
+
+  it('una renovación en curso en otra pestaña no revive la sesión', async () => {
+    const [a, b] = await abrirConSesion(2)
+    const soltar = servidor.retener('/auth/refresh')
+    const enCurso = b!.refreshAccessToken()
+    const fin = enCurso.then(
+      (r) => b!.sesion().setAccessToken(r.accessToken),
+      () => undefined,
+    )
+    await enVuelo('/auth/refresh', 3)
+
+    const salida = a!.logout()
+    await reposar()
+    soltar()
+    await Promise.all([salida, fin])
+    await reposar()
+
+    expect(estados([a!, b!])).toEqual(['anonymous', 'anonymous'])
+    expect(servidor.hayCookie()).toBe(false)
+    expect(servidor.sesionViva()).toBe(false)
+  })
+
+  it('una renovación en espera de turno se abandona sin salir ni esperar', async () => {
+    const [a, b, c] = await abrirConSesion(3)
+    // La de C no contesta nunca y ocupa el turno; la de B queda en cola detrás.
+    servidor.retener('/auth/refresh')
+    void c!.refreshAccessToken().catch(() => undefined)
+    await enVuelo('/auth/refresh', 4)
+    const abandonada = expect(b!.refreshAccessToken()).rejects.toMatchObject({
+      name: 'SesionCerrada',
+    })
+    const antes = servidor.peticiones.length
+
+    void a!.logout()
+    await abandonada
+    await reposar()
+
+    expect(servidor.peticiones).toHaveLength(antes)
+    expect(estados([b!, c!])).toEqual(['anonymous', 'anonymous'])
+  })
+
+  it('si el cierre no llega al servidor, la cookie viva no devuelve la sesión a nadie', async () => {
+    const [a, b] = await abrirConSesion(2)
+    servidor.caducar(b!.sesion().accessToken)
+    const soltar = servidor.retener('/datos')
+    const enCurso = b!.apiFetch('/datos').catch(() => undefined)
+    await enVuelo('/datos')
+    servidor.caida.add('/auth/logout')
+
+    await a!.logout()
+    await reposar()
+    soltar()
+    await enCurso
+    await reposar()
+
+    expect(estados([a!, b!])).toEqual(['anonymous', 'anonymous'])
+  })
+
+  it('cambiar la contraseña también las lleva al login', async () => {
+    const [a, b] = await abrirConSesion(2)
+
+    await a!.cambiarContrasena('vieja', 'Nueva-clave-123')
+    await reposar()
+
+    expect(estados([a!, b!])).toEqual(['anonymous', 'anonymous'])
+  })
+
+  it('si el cambio de contraseña falla nadie sale', async () => {
+    const [a, b] = await abrirConSesion(2)
+    servidor.caida.add('/auth/password')
+
+    await expect(a!.cambiarContrasena('vieja', 'Nueva-clave-123')).rejects.toThrow()
+    await reposar()
+
+    expect(estados([a!, b!])).toEqual(['authenticated', 'authenticated'])
+  })
+})
+
+describe('entrar con otra cuenta en otra pestaña', () => {
+  it('las pestañas abiertas pasan a la cuenta nueva', async () => {
+    const [a] = await abrirConSesion(1)
+    const otra = await abrirPestana()
+
+    await otra.login('8', 'clave')
+    await reposar()
+
+    expect(a!.sesion().user?.id).toBe('8')
+    expect(servidor.revocaciones()).toBe(0)
+  })
+
+  it('una pestaña sin sesión no renueva por el aviso', async () => {
+    const a = await abrirPestana()
+    a.sesion().clear()
+    const otra = await abrirPestana()
+
+    await otra.login('8', 'clave')
+    await reposar()
+
+    expect(a.sesion().status).toBe('anonymous')
+    expect(servidor.peticiones).toEqual(['/auth/login'])
   })
 })

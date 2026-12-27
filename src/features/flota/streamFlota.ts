@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { fetchEventSource } from '@microsoft/fetch-event-source'
 import { useSessionStore } from '../auth/sessionStore'
 import { API_URL } from '../../shared/api/config'
+import { SesionCerrada } from '../../shared/api/entrePestanas'
 import { esFalloTransitorio, leerRetryAfter } from '../../shared/api/problem'
 import { refreshAccessToken } from '../../shared/api/http'
 import { aplicarEventoNombrado } from './eventosCache'
@@ -92,6 +93,8 @@ export async function mantenerStream(
           const r = await refreshAccessToken()
           useSessionStore.getState().setAccessToken(r.accessToken, r.mustChangePassword)
         } catch (fallo) {
+          // Quien cerró la sesión ya limpió el estado.
+          if (fallo instanceof SesionCerrada) return
           if (!esFalloTransitorio(fallo)) {
             useSessionStore.getState().clear()
             return

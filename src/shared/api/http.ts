@@ -1,5 +1,5 @@
 import { API_URL } from './config'
-import { enTurno } from './entrePestanas'
+import { cierresDeSesion, enTurno, enTurnoSiSigueAbierta, SesionCerrada } from './entrePestanas'
 import { ApiError, esFalloTransitorio, leerProblema, leerRetryAfter } from './problem'
 
 /** Respuesta de `POST /auth/login` y `POST /auth/refresh`. */
@@ -38,7 +38,7 @@ const sinSesion: SessionHooks = {
 const LIMITE_MS = 15_000
 
 let hooks: SessionHooks = sinSesion
-let refrescoEnCurso: Promise<AccessTokenResponse> | null = null
+let refrescoEnCurso: { cierres: number; promesa: Promise<AccessTokenResponse> } | null = null
 
 export function configureHttp(nuevos: SessionHooks): void {
   hooks = nuevos
@@ -72,13 +72,17 @@ function pedirRefresco(): Promise<AccessTokenResponse> {
  * Pide un access token nuevo con la cookie de refresh, que el backend rota en cada uso: presentar
  * dos veces la misma revoca la sesión. Las llamadas de una pestaña comparten una sola petición, y
  * las de distintas pestañas salen de una en una, cada una ya con la cookie que dejó la anterior.
- * Toda renovación pasa por aquí.
+ * Si la sesión se cierra entretanto falla con {@link SesionCerrada}. Toda renovación pasa por aquí.
  */
 export function refreshAccessToken(): Promise<AccessTokenResponse> {
-  refrescoEnCurso ??= enTurno(pedirRefresco).finally(() => {
-    refrescoEnCurso = null
+  const cierres = cierresDeSesion()
+  // Una petición anterior a un cierre no se comparte con quien pregunta después.
+  if (refrescoEnCurso?.cierres === cierres) return refrescoEnCurso.promesa
+  const promesa = enTurnoSiSigueAbierta(pedirRefresco).finally(() => {
+    if (refrescoEnCurso?.promesa === promesa) refrescoEnCurso = null
   })
-  return refrescoEnCurso
+  refrescoEnCurso = { cierres, promesa }
+  return promesa
 }
 
 /**
@@ -136,17 +140,18 @@ async function pedir<T>(
   init: ApiRequestInit,
   renovar: () => Promise<AccessTokenResponse>,
 ): Promise<T> {
+  const cierres = cierresDeSesion()
   let respuesta = await enviar(path, init, hooks.getAccessToken())
-  if (respuesta.status === 401 && init.auth !== false) {
+  // Si la sesión se cerró mientras la petición iba en camino, no hay nada que renovar.
+  if (respuesta.status === 401 && init.auth !== false && cierres === cierresDeSesion()) {
     const nuevo = await renovar().catch((error: unknown) => {
       if (esFalloTransitorio(error)) throw error
+      if (!(error instanceof SesionCerrada)) hooks.onSessionExpired()
       return null
     })
     if (nuevo) {
       hooks.onTokenRefreshed(nuevo)
       respuesta = await enviar(path, init, nuevo.accessToken)
-    } else {
-      hooks.onSessionExpired()
     }
   }
   if (respuesta.status === 403 && (await esCambioDeClaveRequerido(respuesta))) {

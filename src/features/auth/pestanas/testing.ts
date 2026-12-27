@@ -3,7 +3,7 @@ import { jwtDePrueba, respuestaJson } from '../testing'
 
 /**
  * Un navegador de mentira para probar varias pestañas: un solo tarro de cookies, un solo gestor de
- * turnos (`navigator.locks`) y un backend que rota el refresh y revoca
+ * turnos (`navigator.locks`), un solo `BroadcastChannel` y un backend que rota el refresh y revoca
  * la sesión si le llega uno ya usado, como `AuthService.refrescarSesion`.
  */
 
@@ -146,6 +146,31 @@ export function crearTurnos() {
       return resultado
     },
   }
+}
+
+export function crearCanales() {
+  const abiertos = new Set<Canal>()
+  const mensajes: unknown[] = []
+  class Canal {
+    onmessage: ((evento: { data: unknown }) => void) | null = null
+    readonly nombre: string
+    constructor(nombre: string) {
+      this.nombre = nombre
+      abiertos.add(this)
+    }
+    postMessage(data: unknown) {
+      mensajes.push(data)
+      for (const otro of abiertos) {
+        if (otro !== this && otro.nombre === this.nombre) {
+          setTimeout(() => otro.onmessage?.({ data }), 0)
+        }
+      }
+    }
+    close() {
+      abiertos.delete(this)
+    }
+  }
+  return { Canal, mensajes }
 }
 
 /** Carga la app como en una pestaña nueva: módulos propios, o sea su propio estado en memoria. */
