@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiFetch } from '../../shared/api/http'
+import type { MotivoDeAlerta } from '../alertas/alertasApi'
 
 export interface VehicleDetail {
   id: string
@@ -34,7 +35,7 @@ export interface Track {
   originalPoints?: number
 }
 
-export interface VehicleAlert {
+export interface VehicleAlert extends MotivoDeAlerta {
   id: string
   type: string
   severity: string

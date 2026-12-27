@@ -1,6 +1,20 @@
 import { apiFetch } from '../../shared/api/http'
 
-export interface Alert {
+/**
+ * Por qué se abrió una alerta. Todo es opcional: las alertas antiguas no lo tienen.
+ */
+export interface MotivoDeAlerta {
+  /** km/h en un exceso; minutos en parada, sin señal y entrega retrasada. */
+  measuredValue?: number | null
+  /** El límite vigente, en la misma unidad. */
+  thresholdValue?: number | null
+  zoneName?: string | null
+  /** Dónde estaba el vehículo al abrirse. */
+  lat?: number | null
+  lon?: number | null
+}
+
+export interface Alert extends MotivoDeAlerta {
   id: string
   vehicleId: string
   deliveryId: string | null
