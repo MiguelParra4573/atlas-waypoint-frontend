@@ -10,6 +10,8 @@ interface Respuesta<O> {
   clave: string
   opciones: readonly O[]
   fallo: boolean
+  /** Con qué falló, para quien sepa decirlo mejor. */
+  error?: unknown
 }
 
 /**
@@ -31,14 +33,14 @@ export function useBusqueda<O>(buscar: Buscar<O> | undefined, consulta: string |
     if (consulta === null) return
     const clave = `${intento}:${consulta}`
     const control = new AbortController()
-    function recibir(opciones: readonly O[], fallo: boolean) {
+    function recibir(opciones: readonly O[], fallo: boolean, error?: unknown) {
       // No todas las funciones atienden la señal: lo tardío se descarta aquí.
-      if (!control.signal.aborted) setRespuesta({ clave, opciones, fallo })
+      if (!control.signal.aborted) setRespuesta({ clave, opciones, fallo, error })
     }
     const reloj = setTimeout(() => {
       funcion.current?.(consulta, control.signal).then(
         (opciones) => recibir(opciones, false),
-        () => recibir([], true),
+        (error: unknown) => recibir([], true, error),
       )
     }, ESPERA_BUSQUEDA_MS)
     return () => {
@@ -52,6 +54,7 @@ export function useBusqueda<O>(buscar: Buscar<O> | undefined, consulta: string |
     opciones: consulta === null ? [] : (respuesta?.opciones ?? []),
     cargando: consulta !== null && !alDia,
     fallo: alDia && respuesta.fallo,
+    error: alDia ? respuesta.error : undefined,
     reintentar: () => setIntento((n) => n + 1),
   }
 }
