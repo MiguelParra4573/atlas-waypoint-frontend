@@ -191,8 +191,12 @@
   color: var(--text-2);
 }
 
-/* Ventanas medianas (menú lateral y tabla a la vez): menos relleno para que no desborde. */
+/* Ventanas medianas (menú lateral y tabla a la vez): menos relleno para que no desborde. Si aun así
+   no cabe, se desplaza la tabla y no la página. */
 @media (min-width: 901px) and (max-width: 1279px) {
+  .tabla {
+    overflow-x: auto;
+  }
   .tabla th,
   .tabla td {
     padding-inline: 8px;
