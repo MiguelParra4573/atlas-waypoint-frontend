@@ -6,6 +6,7 @@ import { RequirePermission } from '../features/auth/RequirePermission'
 import { ConfiguracionInicio } from '../features/configuracion/ConfiguracionInicio'
 import { rutasConfiguracion } from '../features/configuracion/secciones'
 import { diferida } from '../shared/ui/diferida'
+import { Rastro } from '../shared/ui/Rastro'
 import { AppLayout } from './AppLayout'
 import { NoEncontrada } from './NoEncontrada'
 
@@ -20,7 +21,7 @@ const ConfigLayout = diferida(() =>
   import('../features/configuracion/ConfigLayout').then((m) => m.ConfigLayout),
 )
 
-export const routes: RouteObject[] = [
+const pantallas: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   { path: '/cambiar-clave', element: <CambiarClavePage /> },
   {
@@ -53,3 +54,6 @@ export const routes: RouteObject[] = [
     ],
   },
 ]
+
+/** Todo pasa por `Rastro`, que anota desde dónde se llega a cada pantalla. */
+export const routes: RouteObject[] = [{ element: <Rastro />, children: pantallas }]
