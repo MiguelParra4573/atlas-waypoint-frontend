@@ -3,10 +3,14 @@ import { useMemo, useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
-import { FilterChips } from '../../../shared/ui/FilterChips'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
+import { SinResultados } from '../../../shared/ui/SinResultados'
+import type { Filtro } from '../../../shared/ui/filtros'
+import { coincideTexto, filtroDeActivos, pasaActivo } from '../../../shared/ui/filtrosComunes'
+import { useFiltros } from '../../../shared/ui/useFiltros'
+import { useListaPaginada } from '../../../shared/ui/usePaginaDeFiltros'
 import { useToast } from '../../../shared/ui/useToast'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { PlantillaPanel } from './PlantillaPanel'
 import {
@@ -17,7 +21,10 @@ import {
 } from './plantillasApi'
 import { Boton } from '../../../shared/ui/Boton'
 
-type Filtro = 'activos' | 'inactivos' | 'todos'
+const FILTROS: readonly Filtro<'q' | 'estado'>[] = [
+  { tipo: 'busqueda', param: 'q', etiqueta: 'Buscar plantillas' },
+  filtroDeActivos('estado', { porDefecto: 'activos', femenino: true }),
+]
 
 function columnasPlantillas(
   onEditar: (p: Plantilla) => void,
@@ -71,16 +78,16 @@ export function PlantillasPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
   const consulta = useQuery({ queryKey: CLAVE_PLANTILLAS, queryFn: listarPlantillas })
-  const [filtro, setFiltro] = useState<Filtro>('activos')
+  const vista = useFiltros(FILTROS)
   const [editando, setEditando] = useState<Plantilla | null | undefined>(undefined)
   const [aCambiar, setACambiar] = useState<Plantilla | null>(null)
 
   const plantillas = useMemo(() => consulta.data ?? [], [consulta.data])
-  const activas = plantillas.filter((p) => p.active).length
-  const visibles = plantillas.filter(
-    (p) => filtro === 'todos' || (filtro === 'activos') === p.active,
+  const { q, estado } = vista.valores
+  const filtrados = plantillas.filter(
+    (p) => pasaActivo(p.active, estado, 'activos') && coincideTexto(q, p.name),
   )
-  const pag = usePaginaEnPantalla(consulta.data && visibles, filtro)
+  const pag = useListaPaginada(vista, consulta.data && filtrados)
 
   const cambiar = useMutation({
     mutationFn: (p: Plantilla) => cambiarActivoPlantilla(p.id, !p.active),
@@ -97,27 +104,29 @@ export function PlantillasPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${activas} plantillas activas. Fijan el horario de una entrega con solo elegir el día.`}
+      subtitulo="Fijan el horario de una entrega con solo elegir el día."
       acciones={
         <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
           Nueva plantilla
         </Boton>
       }
     >
-      <div className="cfgbarra">
-        <FilterChips<Filtro>
-          etiqueta="Filtrar por estado"
-          valor={filtro}
-          onCambio={setFiltro}
-          opciones={[
-            { valor: 'activos', etiqueta: 'Activas', conteo: activas },
-            { valor: 'inactivos', etiqueta: 'Inactivas', conteo: plantillas.length - activas },
-            { valor: 'todos', etiqueta: 'Todas', conteo: plantillas.length },
-          ]}
-        />
-      </div>
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar plantillas"
+        resultados={consulta.data ? filtrados.length : undefined}
+        unidad={['plantilla', 'plantillas']}
+      />
       {consulta.isError ? (
         <p role="alert">No se pudieron cargar las plantillas.</p>
+      ) : consulta.data && filtrados.length === 0 ? (
+        <SinResultados
+          filtrado={vista.hayFiltros}
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ninguna plantilla coincide con los filtros"
+        >
+          <p className="a-h2">No hay plantillas activas</p>
+        </SinResultados>
       ) : (
         <DataTable
           etiqueta="Plantillas de ventana"
@@ -125,7 +134,6 @@ export function PlantillasPage() {
           filas={pag.visibles}
           clave={(p) => p.id}
           cargando={consulta.isPending}
-          vacio="Ninguna plantilla coincide."
         />
       )}
       <Paginador pagina={pag.pagina} total={consulta.isError ? 0 : pag.total} onCambio={pag.irA} />
