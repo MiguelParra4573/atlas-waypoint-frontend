@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../auth/sessionStore'
@@ -34,12 +34,12 @@ vi.mock('../alertas/useAlertasEnPanel', async (importar) => {
 const A = '11111111-1111-1111-1111-111111111111'
 const B = '22222222-2222-2222-2222-222222222222'
 
-function pantalla() {
+function pantalla(ruta = '/flota') {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <MemoryRouter initialEntries={['/flota']}>
+      <MemoryRouter initialEntries={[ruta]}>
         <Routes>
           <Route path="/flota" element={<FlotaPage />} />
           <Route path="/vehiculos/:id" element={<h1>Detalle</h1>} />
@@ -177,6 +177,37 @@ describe('FlotaPage', () => {
     await waitFor(() => expect(screen.getByTestId('mapa')).toHaveTextContent('1 marcadores'))
     expect(lista().getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Activo 1' })).toBeInTheDocument()
+  })
+
+  it('los totales son solo de estados reales y «?estado=TODOS» no filtra nada', async () => {
+    pantalla('/flota?estado=TODOS')
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    expect(lista().getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Estado')).toHaveDisplayValue('Operativos')
+    const totales = within(screen.getByRole('list', { name: 'Vehículos por estado' }))
+    expect(totales.getAllByRole('button')).toHaveLength(4)
+    expect(totales.queryByRole('button', { name: /^Todos/ })).not.toBeInTheDocument()
+  })
+
+  it('mientras se teclea una placa que no existe no dice que la flota está sin posición', async () => {
+    pantalla()
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'qqq' } })
+    expect(lista().getByText('Ningún vehículo coincide')).toBeInTheDocument()
+    expect(lista().queryByText('No hay vehículos con posición.')).not.toBeInTheDocument()
+  })
+
+  it('salir nada más escribir no pierde la placa buscada', async () => {
+    pantalla()
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'abc' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ver detalle de ABC123' }))
+    cleanup()
+
+    pantalla()
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    expect(screen.getByLabelText('Buscar placa')).toHaveValue('abc')
+    expect(lista().queryByRole('button', { name: /^ZZZ999/ })).not.toBeInTheDocument()
   })
 
   it('el botón Ver detalle de la fila navega a la ficha', async () => {

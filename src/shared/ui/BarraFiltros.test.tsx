@@ -170,6 +170,7 @@ describe('BarraFiltros', () => {
     await act(async () => {
       fireEvent.click(boton('Limpiar filtros'))
     })
+    expect(screen.getByRole('search')).toHaveFocus()
 
     expect(direccion(router)).toBe('')
     expect(screen.getByText('Todavía no hay entregas')).toBeInTheDocument()

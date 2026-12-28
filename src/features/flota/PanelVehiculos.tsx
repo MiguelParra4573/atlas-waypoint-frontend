@@ -94,7 +94,8 @@ export function PanelVehiculos({
   onVerDetalle,
 }: Props) {
   // Sin flota todavía no hay carga inicial con la que comparar.
-  const hayFlota = conteos.TODOS + conteos.DECOMMISSIONED > 0
+  const { TODOS: operativos, ...porEstado } = conteos
+  const hayFlota = operativos + porEstado.DECOMMISSIONED > 0
   const nuevas = useFilasNuevas(hayFlota ? vehiculos.map((v) => v.id) : null)
   return (
     <aside className="flota">
@@ -110,7 +111,7 @@ export function PanelVehiculos({
       <FranjaTotales
         etiqueta="Vehículos por estado"
         catalogo="vehiculo"
-        totales={conteos}
+        totales={porEstado}
         seleccionado={filtrado.valores.estado}
         alElegir={(estado) => filtrado.cambiar({ estado })}
       />
@@ -128,7 +129,8 @@ export function PanelVehiculos({
         {vehiculos.length === 0 && (
           <li className="flota__vacio">
             <SinResultados
-              filtrado={filtrado.hayFiltros}
+              // El texto recién tecleado todavía no está en la dirección.
+              filtrado={filtrado.hayFiltros || filtrado.texto !== ''}
               alLimpiar={filtrado.limpiar}
               sinCoincidencias="Ningún vehículo coincide"
             >

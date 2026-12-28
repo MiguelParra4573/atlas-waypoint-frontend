@@ -1,3 +1,4 @@
+import { coincideTexto } from '../../shared/ui/filtrosComunes'
 import type { VehiculoEnVivo, VehicleStatus } from './types'
 
 export type FiltroEstado = VehicleStatus | 'TODOS'
@@ -6,20 +7,19 @@ export type FiltroEstado = VehicleStatus | 'TODOS'
 export const esOperativo = (v: { status: string }): boolean => v.status !== 'DECOMMISSIONED'
 
 /**
- * Filtra por estado y por placa (sin distinguir mayúsculas), ordenado por placa. `TODOS` son los
- * operativos.
+ * Filtra por estado y por placa (sin mirar mayúsculas, guiones ni espacios), ordenado por placa.
+ * `TODOS` son los operativos.
  */
 export function filtrarVehiculos(
   vehiculos: VehiculoEnVivo[],
   busqueda: string,
   estado: FiltroEstado,
 ): VehiculoEnVivo[] {
-  const texto = busqueda.trim().toLowerCase()
   return vehiculos
     .filter(
       (v) =>
         (estado === 'TODOS' ? esOperativo(v) : v.status === estado) &&
-        v.plate.toLowerCase().includes(texto),
+        coincideTexto(busqueda, v.plate),
     )
     .sort((a, b) => a.plate.localeCompare(b.plate))
 }

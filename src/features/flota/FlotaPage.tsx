@@ -90,7 +90,13 @@ function Torre() {
       { replace: true },
     )
   }, [propios, recordados, setParametros])
-  useEffect(() => useSeleccionStore.getState().recordarFiltros(propios), [propios])
+  // La búsqueda se recuerda tal como está escrita, aunque la dirección todavía no la tenga.
+  const { texto } = filtrado
+  const porRecordar = new URLSearchParams(propios)
+  if (texto.trim()) porRecordar.set('q', texto.trim())
+  else porRecordar.delete('q')
+  const consulta = porRecordar.toString()
+  useEffect(() => useSeleccionStore.getState().recordarFiltros(consulta), [consulta])
 
   const pedido = parametros.get(PARAM_VEHICULO)
   const alertaPedida = parametros.get(PARAM_ALERTA)
@@ -142,7 +148,6 @@ function Torre() {
   )
   const todos = useMemo(() => Object.values(vehiculos), [vehiculos])
   // Se filtra mientras se escribe: la dirección recibe el texto al dejar de teclear.
-  const { texto } = filtrado
   const { estado, sinsenal, pico } = filtrado.valores
   // El reloj solo cambia la lista si se está mirando quién no tiene señal.
   const corte = sinsenal ? ahora : null

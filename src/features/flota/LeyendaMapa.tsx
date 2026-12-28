@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { MarcaDeZona } from '../../shared/mapa/MarcaDeZona'
+import { Boton } from '../../shared/ui/Boton'
 import { codigosDe, entradaDe } from '../../shared/ui/catalogo'
 import { etiquetaEstadoVehiculo } from '../../shared/ui/etiquetas'
+import { CONSULTA_CELULAR, useCoincide } from '../../shared/ui/medios'
 import { estiloMarcador } from './listaFlota'
 import type { VehicleStatus } from './types'
 
@@ -32,11 +35,16 @@ interface Props {
   }
 }
 
-/** Qué significa cada marcador; las cifras por estado están en la franja de la lista. */
+/**
+ * Qué significa cada marcador; las cifras por estado están en la franja de la lista. En el celular
+ * empieza plegada: desplegada tapa medio mapa.
+ */
 export function LeyendaMapa({ conBajas, zonas }: Props) {
   const estados: VehicleStatus[] = conBajas ? [...OPERATIVOS, 'DECOMMISSIONED'] : OPERATIVOS
-  return (
-    <div className="leyenda" role="group" aria-label="Leyenda del mapa">
+  const celular = useCoincide(CONSULTA_CELULAR)
+  const [abierta, setAbierta] = useState(false)
+  const contenido = (
+    <>
       <p className="a-cap">Estado del vehículo</p>
       <ul>
         {estados.map((s) => (
@@ -74,6 +82,23 @@ export function LeyendaMapa({ conBajas, zonas }: Props) {
           )}
         </div>
       )}
+    </>
+  )
+
+  return (
+    <div className="leyenda" role="group" aria-label="Leyenda del mapa">
+      {celular && (
+        <Boton
+          icono="desplegar"
+          tamano="alto"
+          className="leyenda__plegar"
+          aria-expanded={abierta}
+          onClick={() => setAbierta(!abierta)}
+        >
+          Leyenda
+        </Boton>
+      )}
+      {(!celular || abierta) && contenido}
     </div>
   )
 }
