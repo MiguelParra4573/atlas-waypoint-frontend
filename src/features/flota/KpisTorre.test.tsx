@@ -24,14 +24,7 @@ function pintar() {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <KpisTorre
-        conSenal={1}
-        total={2}
-        activos={1}
-        disponibles={1}
-        alertasSinReconocer={0}
-        alertasAbiertas={0}
-      />
+      <KpisTorre conSenal={1} total={2} alertasSinReconocer={0} alertasAbiertas={0} />
     </QueryClientProvider>,
   )
 }

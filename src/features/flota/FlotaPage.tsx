@@ -1,27 +1,23 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useNavigationType, useSearchParams } from 'react-router'
 import { hoyEnQuito, sumarDias } from '../../shared/tiempo'
 import { coincide, CONSULTA_ESTRECHA, CONSULTA_MENOS_MOVIMIENTO } from '../../shared/ui/medios'
 import { ToastProvider } from '../../shared/ui/Toast'
+import { useFiltros } from '../../shared/ui/useFiltros'
 import { AlertasOperativas } from '../alertas/AlertasOperativas'
 import { useAlertas, useTotalesAlertas } from '../alertas/alertasQueries'
 import { usePanelContraido } from '../alertas/usePanelContraido'
 import { useResumenOperativo } from '../alertas/useResumenOperativo'
 import { AvisoSinPosicion } from './AvisoSinPosicion'
 import { PARAM_ALERTA, PARAM_VEHICULO } from './enlaceMapa'
+import { consultaDeLaTorre, FILTROS_TORRE } from './filtrosTorre'
 import { FlotaMapa } from './FlotaMapa'
 import { pedirSnapshot } from './flotaApi'
 import { useFlotaStore } from './flotaStore'
 import { KpisTorre } from './KpisTorre'
 import { LeyendaMapa } from './LeyendaMapa'
-import {
-  contarPorEstado,
-  esOperativo,
-  filtrarVehiculos,
-  tieneSenal,
-  type FiltroEstado,
-} from './listaFlota'
+import { contarPorEstado, esOperativo, filtrarVehiculos, tieneSenal } from './listaFlota'
 import { PanelVehiculos } from './PanelVehiculos'
 import { useAvisoPicoYPlaca } from './picoYPlacaApi'
 import { ResumenPicoYPlaca } from './ResumenPicoYPlaca'
@@ -30,18 +26,17 @@ import { mantenerStream } from './streamFlota'
 import { TarjetaFlotante } from './TarjetaFlotante'
 import './torre.css'
 import { useAhora } from './useAhora'
+import type { VehicleStatus } from './types'
 import { useZonasDeLaTorre } from './zonasDeLaTorre'
 
 /** Lo que llega escrito en la dirección no se usa si no es un identificador. */
+const SIN_ZONAS: never[] = []
 const ES_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function Torre() {
   const navigate = useNavigate()
   const cliente = useQueryClient()
-  const busqueda = useSeleccionStore((s) => s.busqueda)
-  const estado = useSeleccionStore((s) => s.filtro)
-  const buscar = useSeleccionStore((s) => s.buscar)
-  const filtrar = useSeleccionStore((s) => s.filtrar)
+  const filtrado = useFiltros(FILTROS_TORRE)
   // Solo lo que cambia con un clic: pasar el puntero no repinta la torre.
   const fijadoId = useSeleccionStore((s) => s.fijado?.id ?? null)
   const enfoque = useSeleccionStore((s) => s.enfoque)
@@ -78,6 +73,25 @@ function Torre() {
   // Quien llega con `?vehiculo=` lo ve en el mapa una vez; con la flota recién pedida, no la que
   // quedó en caché de una visita anterior.
   const [parametros, setParametros] = useSearchParams()
+
+  // Los filtros siguen puestos al volver de otra pantalla, aunque se llegue por el menú.
+  const propios = consultaDeLaTorre(parametros)
+  const [recordados] = useState(() => useSeleccionStore.getState().filtros)
+  const repuestos = useRef(false)
+  useEffect(() => {
+    if (repuestos.current) return
+    repuestos.current = true
+    if (propios !== '' || recordados === '') return
+    setParametros(
+      (actuales) => {
+        for (const [nombre, valor] of new URLSearchParams(recordados)) actuales.set(nombre, valor)
+        return actuales
+      },
+      { replace: true },
+    )
+  }, [propios, recordados, setParametros])
+  useEffect(() => useSeleccionStore.getState().recordarFiltros(propios), [propios])
+
   const pedido = parametros.get(PARAM_VEHICULO)
   const alertaPedida = parametros.get(PARAM_ALERTA)
   const sinPosicion = useSeleccionStore((s) => s.sinPosicion)
@@ -121,30 +135,48 @@ function Torre() {
     lienzo.current?.scrollIntoView?.({ block: 'start', behavior })
   }, [enfoque])
 
-  const todos = useMemo(() => Object.values(vehiculos), [vehiculos])
-  const lista = useMemo(() => filtrarVehiculos(todos, busqueda, estado), [todos, busqueda, estado])
-  const conteos = useMemo(() => contarPorEstado(todos), [todos])
-  const resumen = useResumenOperativo(alertas.data?.items)
-  const operativos = conteos.TODOS
-  const conSenal = todos.filter((v) => esOperativo(v) && tieneSenal(v, ahora)).length
-  const verVehiculo = useCallback((id: string) => void navigate(`/vehiculos/${id}`), [navigate])
-  // El fijado se ve en el mapa aunque la búsqueda o el filtro lo dejen fuera de la lista.
-  const enMapa = useMemo(() => {
-    const fijado = fijadoId ? vehiculos[fijadoId] : undefined
-    return !fijado || !esOperativo(fijado) || lista.includes(fijado) ? lista : [...lista, fijado]
-  }, [lista, vehiculos, fijadoId])
-  const cambiarEstado = (nuevo: FiltroEstado) => {
-    const fijado = fijadoId ? vehiculos[fijadoId] : undefined
-    if (fijado && !esOperativo(fijado) && nuevo !== 'DECOMMISSIONED') {
-      useSeleccionStore.getState().cerrar()
-    }
-    filtrar(nuevo)
-  }
   // Una sola consulta para toda la lista: cada fila solo mira si su id está en el conjunto.
   const restringidosHoy = useMemo(
     () => new Set(picoHoy.data?.applies ? picoHoy.data.vehicles.map((v) => v.id) : []),
     [picoHoy.data],
   )
+  const todos = useMemo(() => Object.values(vehiculos), [vehiculos])
+  // Se filtra mientras se escribe: la dirección recibe el texto al dejar de teclear.
+  const { texto } = filtrado
+  const { estado, sinsenal, pico } = filtrado.valores
+  // El reloj solo cambia la lista si se está mirando quién no tiene señal.
+  const corte = sinsenal ? ahora : null
+  const lista = useMemo(
+    () =>
+      filtrarVehiculos(todos, texto, (estado as VehicleStatus | null) ?? 'TODOS').filter(
+        (v) => (corte === null || !tieneSenal(v, corte)) && (!pico || restringidosHoy.has(v.id)),
+      ),
+    [todos, texto, estado, corte, pico, restringidosHoy],
+  )
+  const conteos = useMemo(() => contarPorEstado(todos), [todos])
+  const resumen = useResumenOperativo(alertas.data?.items)
+  const operativos = conteos.TODOS
+  const conSenal = todos.filter((v) => esOperativo(v) && tieneSenal(v, ahora)).length
+  // `navigate` cambia con la dirección: la función de las filas no, para no repintarlas.
+  const navegar = useRef(navigate)
+  useLayoutEffect(() => {
+    navegar.current = navigate
+  })
+  const verVehiculo = useCallback((id: string) => void navegar.current(`/vehiculos/${id}`), [])
+  // El fijado se ve en el mapa aunque la búsqueda o el filtro lo dejen fuera de la lista.
+  const enMapa = useMemo(() => {
+    const fijado = fijadoId ? vehiculos[fijadoId] : undefined
+    return !fijado || !esOperativo(fijado) || lista.includes(fijado) ? lista : [...lista, fijado]
+  }, [lista, vehiculos, fijadoId])
+  // Al dejar de ver los de baja, la tarjeta de uno de ellos se cierra.
+  const estadoPrevio = useRef(estado)
+  useEffect(() => {
+    if (estadoPrevio.current === estado) return
+    estadoPrevio.current = estado
+    const { fijado, cerrar } = useSeleccionStore.getState()
+    const vehiculo = fijado ? useFlotaStore.getState().vehiculos[fijado.id] : undefined
+    if (vehiculo && !esOperativo(vehiculo) && estado !== 'DECOMMISSIONED') cerrar()
+  }, [estado])
 
   if (carga.isPending) {
     return (
@@ -178,8 +210,6 @@ function Torre() {
       <KpisTorre
         conSenal={conSenal}
         total={operativos}
-        activos={conteos.ACTIVE}
-        disponibles={conteos.IDLE}
         alertasSinReconocer={reales?.unacknowledgedAlerts ?? resumen?.pendientes.length ?? null}
         alertasAbiertas={reales?.openAlerts ?? abiertasEnTorre}
         alertasParciales={!reales && soloRecientes !== null}
@@ -188,12 +218,9 @@ function Torre() {
         <PanelVehiculos
           vehiculos={lista}
           conteos={conteos}
-          busqueda={busqueda}
-          estado={estado}
+          filtrado={filtrado}
           ahora={ahora}
           restringidosHoy={restringidosHoy}
-          onBusqueda={buscar}
-          onEstado={cambiarEstado}
           onVerDetalle={verVehiculo}
         />
         <div className="torre__centro">
@@ -206,14 +233,12 @@ function Torre() {
               <FlotaMapa
                 vehiculos={enMapa}
                 ahora={ahora}
-                zonas={geocercas.visibles ? geocercas.zonas : []}
+                zonas={geocercas.visibles ? geocercas.zonas : SIN_ZONAS}
               />
               <p className="torre__lugar">
-                <strong>Quito</strong> {operativos} vehículos con posición
+                <strong>Quito</strong>
               </p>
               <LeyendaMapa
-                conteos={conteos}
-                sinSenal={operativos - conSenal}
                 conBajas={estado === 'DECOMMISSIONED'}
                 zonas={{
                   propositos: geocercas.zonas.map((z) => z.purpose),

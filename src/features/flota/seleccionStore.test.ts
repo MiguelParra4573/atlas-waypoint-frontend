@@ -11,10 +11,10 @@ const usuario = (id: string): SessionUser => ({
 
 function buscarComo(id: string) {
   useSessionStore.setState({ status: 'authenticated', accessToken: 't', user: usuario(id) })
-  useSeleccionStore.setState({ busqueda: 'PBA-003', filtro: 'IDLE', visto: 'v1' })
+  useSeleccionStore.setState({ filtros: 'q=PBA-003&estado=IDLE', visto: 'v1' })
 }
 
-const LIMPIO = { busqueda: '', filtro: 'TODOS', visto: null }
+const LIMPIO = { filtros: '', visto: null }
 
 it('cerrar sesión borra la búsqueda de la torre', () => {
   buscarComo('u1')
@@ -25,7 +25,7 @@ it('cerrar sesión borra la búsqueda de la torre', () => {
 it('también si la sesión pasa a ser de otra persona, pero no al renovarse', () => {
   buscarComo('u1')
   useSessionStore.setState({ accessToken: 't2', user: usuario('u1') })
-  expect(useSeleccionStore.getState().busqueda).toBe('PBA-003')
+  expect(useSeleccionStore.getState().filtros).toBe('q=PBA-003&estado=IDLE')
   useSessionStore.setState({ user: usuario('u2') })
   expect(useSeleccionStore.getState()).toMatchObject(LIMPIO)
 })

@@ -1,5 +1,5 @@
 import 'leaflet/dist/leaflet.css'
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { MapContainer, Pane, useMap, ZoomControl } from 'react-leaflet'
 import { CapaBase } from '../../shared/mapa/CapaBase'
 import { ZonaEnMapa } from '../../shared/mapa/ZonaEnMapa'
@@ -35,7 +35,8 @@ function AjustarAlTamano() {
 const SIN_PLACAS: ReadonlySet<string> = new Set()
 const SIN_ZONAS: readonly Geocerca[] = []
 
-export function FlotaMapa({ vehiculos, ahora, zonas = SIN_ZONAS }: Props) {
+/** Memorizado: un cambio en la dirección que no altera lo que se ve no repinta el mapa. */
+export const FlotaMapa = memo(function FlotaMapa({ vehiculos, ahora, zonas = SIN_ZONAS }: Props) {
   const estrecha = useCoincide(CONSULTA_ESTRECHA)
   const [etiquetados, setEtiquetados] = useState(SIN_PLACAS)
   return (
@@ -69,4 +70,4 @@ export function FlotaMapa({ vehiculos, ahora, zonas = SIN_ZONAS }: Props) {
       ))}
     </MapContainer>
   )
-}
+})
