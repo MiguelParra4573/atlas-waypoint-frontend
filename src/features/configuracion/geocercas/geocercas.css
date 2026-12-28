@@ -1,7 +1,7 @@
 /* Pantalla Geocercas: mapa con editor a la izquierda, lista y detalle a la derecha. */
 .geo {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(380px, 32vw, 440px);
+  grid-template-columns: minmax(0, 1fr) clamp(440px, 32vw, 460px);
   gap: 24px;
   align-items: start;
 }
@@ -156,7 +156,8 @@
   cursor: grab;
 }
 
-@media (max-width: 1100px) {
+/* Por debajo, mapa y tabla de cuatro columnas no caben lado a lado. */
+@media (max-width: 1280px) {
   .geo {
     grid-template-columns: minmax(0, 1fr);
   }
