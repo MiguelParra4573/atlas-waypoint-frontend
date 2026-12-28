@@ -26,6 +26,9 @@ export interface PaginaAuditoria {
 export interface FiltrosAuditoria {
   entityType: string
   actorId: string
+  action: string
+  /** Trozo del correo del actor o de la referencia. */
+  q: string
   /** `YYYY-MM-DD` en la zona de Quito; vacío = sin límite. */
   desde: string
   hasta: string
@@ -42,6 +45,8 @@ export function listarAuditoria(f: FiltrosAuditoria): Promise<PaginaAuditoria> {
   const q = new URLSearchParams({ page: String(f.pagina), size: String(f.tamano) })
   if (f.entityType) q.set('entityType', f.entityType)
   if (f.actorId) q.set('actorId', f.actorId)
+  if (f.action) q.set('action', f.action)
+  if (f.q) q.set('q', f.q)
   if (f.desde) q.set('desde', instanteQuito(f.desde, false))
   if (f.hasta) q.set('hasta', instanteQuito(f.hasta, true))
   return apiFetch<PaginaAuditoria>(`/audit?${q.toString()}`)
