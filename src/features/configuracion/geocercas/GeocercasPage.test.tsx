@@ -349,6 +349,7 @@ describe('GeocercasPage', () => {
     abrir()
 
     expect(await screen.findByText('No se pudieron cargar las geocercas.')).toBeInTheDocument()
+    expect(screen.queryByText(/Aún no hay geocercas/)).not.toBeInTheDocument()
   })
 
   it('crea una geocerca con los vértices en el orden de los clics', async () => {

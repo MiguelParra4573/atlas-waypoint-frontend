@@ -262,20 +262,23 @@ export function GeocercasPage() {
         </div>
 
         <div className="geo__lateral">
-          <DataTable
-            etiqueta="Geocercas"
-            columnas={columnas}
-            filas={filtradas.slice(pagina * tamano, (pagina + 1) * tamano)}
-            clave={(g) => g.id}
-            seleccionada={seleccionadaId}
-            {...(!dibujando && { onSeleccionar: (g: Geocerca) => setSeleccionadaId(g.id) })}
-            cargando={geocercas.isPending}
-            vacio={
-              vista.hayFiltros && lista.length > 0
-                ? 'Ninguna geocerca coincide con los filtros.'
-                : 'Aún no hay geocercas. Crea la primera con «Nueva geocerca».'
-            }
-          />
+          {/* Sin datos por un fallo no se sabe si hay geocercas: basta el aviso de arriba. */}
+          {!(geocercas.isError && !geocercas.data) && (
+            <DataTable
+              etiqueta="Geocercas"
+              columnas={columnas}
+              filas={filtradas.slice(pagina * tamano, (pagina + 1) * tamano)}
+              clave={(g) => g.id}
+              seleccionada={seleccionadaId}
+              {...(!dibujando && { onSeleccionar: (g: Geocerca) => setSeleccionadaId(g.id) })}
+              cargando={geocercas.isPending}
+              vacio={
+                vista.hayFiltros && lista.length > 0
+                  ? 'Ninguna geocerca coincide con los filtros.'
+                  : 'Aún no hay geocercas. Crea la primera con «Nueva geocerca».'
+              }
+            />
+          )}
           <Paginador pagina={pagina} total={filtradas.length} onCambio={irA} />
           {seleccionada && !dibujando && (
             <section className="a-card geo__detalle" aria-label={`Detalle de ${seleccionada.name}`}>
