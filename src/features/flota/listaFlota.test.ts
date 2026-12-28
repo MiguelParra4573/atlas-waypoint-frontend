@@ -32,6 +32,13 @@ describe('filtrarVehiculos', () => {
   it('busca por placa sin distinguir mayúsculas', () => {
     expect(filtrarVehiculos(todos, ' abc', 'TODOS').map((x) => x.plate)).toEqual(['ABC123'])
   })
+  it('busca por placa sin mirar guiones ni espacios', () => {
+    const conGuion = [v('PBA-1234', 'ACTIVE')]
+    for (const escrito of ['pba1234', 'PBA 1234', 'a-12']) {
+      expect(filtrarVehiculos(conGuion, escrito, 'TODOS')).toHaveLength(1)
+    }
+    expect(filtrarVehiculos(todos, 'abc-123', 'TODOS')).toHaveLength(1)
+  })
   it('los de baja solo salen con su filtro', () => {
     const conBaja = [...todos, v('BAJ001', 'DECOMMISSIONED')]
     expect(filtrarVehiculos(conBaja, '', 'TODOS')).toHaveLength(3)
