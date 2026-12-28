@@ -3,17 +3,24 @@ import { useMemo, useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
-import { FilterChips } from '../../../shared/ui/FilterChips'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
+import { SinResultados } from '../../../shared/ui/SinResultados'
+import type { Filtro } from '../../../shared/ui/filtros'
+import { coincideTexto, filtroDeActivos, pasaActivo } from '../../../shared/ui/filtrosComunes'
+import { useFiltros } from '../../../shared/ui/useFiltros'
+import { useListaPaginada } from '../../../shared/ui/usePaginaDeFiltros'
 import { useToast } from '../../../shared/ui/useToast'
 import { useTienePermiso } from '../../auth/sessionStore'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { CentroPanel } from './CentroPanel'
 import { CLAVE_CENTROS, cambiarActivoCentro, listarCentros, type Centro } from './centrosApi'
 import { Boton } from '../../../shared/ui/Boton'
 
-type Filtro = 'activos' | 'inactivos' | 'todos'
+const FILTROS: readonly Filtro<'q' | 'estado'>[] = [
+  { tipo: 'busqueda', param: 'q', etiqueta: 'Buscar por nombre o dirección' },
+  filtroDeActivos('estado', { porDefecto: 'activos' }),
+]
 
 function columnasCentros(
   puedeEditar: boolean,
@@ -74,15 +81,17 @@ export function CentrosPage() {
   const { avisar } = useToast()
   const puedeEditar = useTienePermiso('GESTIONAR_ENTREGAS')
   const consulta = useQuery({ queryKey: CLAVE_CENTROS, queryFn: listarCentros })
-  const [filtro, setFiltro] = useState<Filtro>('activos')
+  const vista = useFiltros(FILTROS)
   // `undefined` = panel cerrado; `null` = alta; con centro = edición.
   const [editando, setEditando] = useState<Centro | null | undefined>(undefined)
   const [aCambiar, setACambiar] = useState<Centro | null>(null)
 
   const centros = useMemo(() => consulta.data ?? [], [consulta.data])
-  const activos = centros.filter((c) => c.active).length
-  const visibles = centros.filter((c) => filtro === 'todos' || (filtro === 'activos') === c.active)
-  const pag = usePaginaEnPantalla(consulta.data && visibles, filtro)
+  const { q, estado } = vista.valores
+  const filtrados = centros.filter(
+    (c) => pasaActivo(c.active, estado, 'activos') && coincideTexto(q, c.name, c.address),
+  )
+  const pag = useListaPaginada(vista, consulta.data && filtrados)
 
   const cambiar = useMutation({
     mutationFn: (c: Centro) => cambiarActivoCentro(c.id, !c.active),
@@ -99,7 +108,7 @@ export function CentrosPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${activos} centros activos. Sirven de origen de las entregas.`}
+      subtitulo="Sirven de origen de las entregas."
       acciones={
         puedeEditar && (
           <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
@@ -108,20 +117,22 @@ export function CentrosPage() {
         )
       }
     >
-      <div className="cfgbarra">
-        <FilterChips<Filtro>
-          etiqueta="Filtrar por estado"
-          valor={filtro}
-          onCambio={setFiltro}
-          opciones={[
-            { valor: 'activos', etiqueta: 'Activos', conteo: activos },
-            { valor: 'inactivos', etiqueta: 'Inactivos', conteo: centros.length - activos },
-            { valor: 'todos', etiqueta: 'Todos', conteo: centros.length },
-          ]}
-        />
-      </div>
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar centros"
+        resultados={consulta.data ? filtrados.length : undefined}
+        unidad={['centro', 'centros']}
+      />
       {consulta.isError ? (
         <p role="alert">No se pudieron cargar los centros de distribución.</p>
+      ) : consulta.data && filtrados.length === 0 ? (
+        <SinResultados
+          filtrado={vista.hayFiltros}
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ningún centro coincide con los filtros"
+        >
+          <p className="a-h2">No hay centros activos</p>
+        </SinResultados>
       ) : (
         <DataTable
           etiqueta="Centros de distribución"
@@ -129,7 +140,6 @@ export function CentrosPage() {
           filas={pag.visibles}
           clave={(c) => c.id}
           cargando={consulta.isPending}
-          vacio="Ningún centro coincide."
         />
       )}
       <Paginador pagina={pag.pagina} total={consulta.isError ? 0 : pag.total} onCambio={pag.irA} />
