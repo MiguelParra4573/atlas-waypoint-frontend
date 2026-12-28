@@ -3,15 +3,16 @@ import { useMemo, useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
-import { FilterChips } from '../../../shared/ui/FilterChips'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
+import { SinResultados } from '../../../shared/ui/SinResultados'
 import { useToast } from '../../../shared/ui/useToast'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { useAhora } from '../../flota/useAhora'
 import { useVehiculos } from '../vehiculos/vehiculosQueries'
 import { AsignarDispositivoPanel } from './AsignarDispositivoPanel'
 import { CeldaSenal } from './CeldaSenal'
+import { filtrarDispositivos, filtrosDeDispositivos } from './filtrosDispositivos'
 import { ConexionDispositivo } from './ConexionDispositivo'
 import { DispositivoPanel } from './DispositivoPanel'
 import {
@@ -21,6 +22,8 @@ import {
   listarDispositivos,
   type Dispositivo,
 } from './gpsApi'
+import { useFiltros } from '../../../shared/ui/useFiltros'
+import { useListaPaginada } from '../../../shared/ui/usePaginaDeFiltros'
 import { Boton } from '../../../shared/ui/Boton'
 import type { NombreIcono } from '../../../shared/ui/iconos'
 
@@ -28,7 +31,6 @@ import type { NombreIcono } from '../../../shared/ui/iconos'
 const REFRESCO_SENAL_MS = 15_000
 const RELOJ_MS = 5_000
 
-type Filtro = 'activos' | 'inactivos' | 'todos'
 interface Accion {
   tipo: 'baja' | 'reactivar' | 'liberar'
   d: Dispositivo
@@ -149,7 +151,6 @@ export function DispositivosPage() {
   })
   const ahora = useAhora(RELOJ_MS)
   const vehiculosConsulta = useVehiculos()
-  const [filtro, setFiltro] = useState<Filtro>('activos')
   const [editando, setEditando] = useState<Dispositivo | null | undefined>(undefined)
   const [asignando, setAsignando] = useState<Dispositivo | null>(null)
   const [accion, setAccion] = useState<Accion | null>(null)
@@ -157,11 +158,11 @@ export function DispositivosPage() {
 
   const dispositivos = useMemo(() => consulta.data ?? [], [consulta.data])
   const vehiculos = useMemo(() => vehiculosConsulta.data ?? [], [vehiculosConsulta.data])
-  const activos = dispositivos.filter((d) => d.active).length
-  const visibles = dispositivos.filter(
-    (d) => filtro === 'todos' || (filtro === 'activos') === d.active,
-  )
-  const pag = usePaginaEnPantalla(consulta.data && visibles, filtro)
+  const placaDe = (d: Dispositivo) =>
+    d.vehicleId ? (vehiculos.find((v) => v.id === d.vehicleId)?.plate ?? null) : null
+  const vista = useFiltros(filtrosDeDispositivos(dispositivos))
+  const filtrados = filtrarDispositivos(dispositivos, vista.valores, placaDe, ahora)
+  const pag = useListaPaginada(vista, consulta.data && filtrados)
   const conectando = dispositivos.find((d) => d.id === conectandoId)
   const placa = (id: string) => vehiculos.find((v) => v.id === id)?.plate ?? id.slice(0, 8)
 
@@ -194,27 +195,28 @@ export function DispositivosPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${activos} dispositivos activos.`}
       acciones={
         <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
           Nuevo dispositivo
         </Boton>
       }
     >
-      <div className="cfgbarra">
-        <FilterChips<Filtro>
-          etiqueta="Filtrar por estado"
-          valor={filtro}
-          onCambio={setFiltro}
-          opciones={[
-            { valor: 'activos', etiqueta: 'Activos', conteo: activos },
-            { valor: 'inactivos', etiqueta: 'Inactivos', conteo: dispositivos.length - activos },
-            { valor: 'todos', etiqueta: 'Todos', conteo: dispositivos.length },
-          ]}
-        />
-      </div>
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar dispositivos GPS"
+        resultados={consulta.data ? filtrados.length : undefined}
+        unidad={['dispositivo', 'dispositivos']}
+      />
       {consulta.isError && !consulta.data ? (
         <p role="alert">No se pudieron cargar los dispositivos GPS.</p>
+      ) : consulta.data && filtrados.length === 0 ? (
+        <SinResultados
+          filtrado={vista.hayFiltros}
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ningún dispositivo coincide con los filtros"
+        >
+          <p className="a-h2">No hay dispositivos GPS activos</p>
+        </SinResultados>
       ) : (
         <DataTable
           etiqueta="Dispositivos GPS"
@@ -229,7 +231,6 @@ export function DispositivosPage() {
           filas={pag.visibles}
           clave={(d) => d.id}
           cargando={consulta.isPending}
-          vacio="Ningún dispositivo coincide."
         />
       )}
       <Paginador pagina={pag.pagina} total={pag.total} onCambio={pag.irA} />

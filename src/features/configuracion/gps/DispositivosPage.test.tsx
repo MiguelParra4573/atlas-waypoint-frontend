@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
@@ -49,17 +50,19 @@ function servidor(extra: (metodo: string, url: string) => Response | undefined =
 
 function pantalla() {
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ToastProvider>
-        <SeccionContext
-          value={{ etiqueta: 'Dispositivos GPS', grupo: 'Flota', permiso: 'GESTIONAR_FLOTA' }}
-        >
-          <DispositivosPage />
-        </SeccionContext>
-      </ToastProvider>
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ToastProvider>
+          <SeccionContext
+            value={{ etiqueta: 'Dispositivos GPS', grupo: 'Flota', permiso: 'GESTIONAR_FLOTA' }}
+          >
+            <DispositivosPage />
+          </SeccionContext>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -77,9 +80,9 @@ describe('DispositivosPage', () => {
 
     const fila = within(await screen.findByRole('row', { name: new RegExp(IMEI_OK) }))
     expect(await fila.findByText('PBA-1234')).toBeInTheDocument()
-    expect(screen.getByText('Sin asignar')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('Sin asignar')).toBeInTheDocument()
     expect(screen.queryByText('Viejo')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Inactivos/ }))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'inactivos' } })
     expect(screen.getByText('Viejo')).toBeInTheDocument()
   })
 
@@ -121,7 +124,7 @@ describe('DispositivosPage', () => {
     servidor()
     pantalla()
     fireEvent.click(await screen.findByRole('button', { name: 'Nuevo dispositivo' }))
-    const imei = screen.getByLabelText(/IMEI/)
+    const imei = within(screen.getByRole('dialog')).getByLabelText(/IMEI/)
     fireEvent.change(imei, { target: { value: '490154203237519' } })
     fireEvent.blur(imei)
     fireEvent.change(screen.getByLabelText(/Modelo/), { target: { value: 'X' } })
@@ -147,7 +150,8 @@ describe('DispositivosPage', () => {
     fireEvent.change(screen.getByLabelText(/Tipo de dispositivo/), { target: { value: 'celular' } })
     fireEvent.click(screen.getByRole('button', { name: 'Generar identificador' }))
 
-    const imei = (screen.getByLabelText(/IMEI/) as HTMLInputElement).value
+    const imei = (within(screen.getByRole('dialog')).getByLabelText(/IMEI/) as HTMLInputElement)
+      .value
     expect(validarImei(imei)).toBeNull()
     expect(screen.getByLabelText(/Modelo/)).toHaveValue('Celular (Traccar Client)')
     fireEvent.click(screen.getByRole('button', { name: 'Crear dispositivo' }))
@@ -166,7 +170,9 @@ describe('DispositivosPage', () => {
     )
     pantalla()
     fireEvent.click(await screen.findByRole('button', { name: 'Nuevo dispositivo' }))
-    fireEvent.change(screen.getByLabelText(/IMEI/), { target: { value: IMEI_OK } })
+    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText(/IMEI/), {
+      target: { value: IMEI_OK },
+    })
     fireEvent.change(screen.getByLabelText(/Modelo/), { target: { value: 'X' } })
     fireEvent.click(screen.getByRole('button', { name: 'Crear dispositivo' }))
 
@@ -193,7 +199,7 @@ describe('DispositivosPage', () => {
     pantalla()
     fireEvent.click(await screen.findByRole('button', { name: 'Asignar 356938035643809' }))
     expect(screen.getByRole('button', { name: 'Asignar' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('combobox', { name: /Vehículo/ }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('combobox', { name: /Vehículo/ }))
     fireEvent.click(await screen.findByRole('option', { name: /^PCD-5678/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Asignar' }))
 
@@ -221,7 +227,7 @@ describe('DispositivosPage', () => {
     expect(JSON.parse(String(llamadas('PATCH')[0]![1]!.body))).toEqual({ active: false })
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
 
-    fireEvent.click(screen.getByRole('button', { name: /Inactivos/ }))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'inactivos' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Reactivar 352099001761481' }))
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reactivar' }),
@@ -272,7 +278,7 @@ describe('DispositivosPage', () => {
     servidor()
     pantalla()
     fireEvent.click(await screen.findByRole('button', { name: 'Nuevo dispositivo' }))
-    const imei = screen.getByLabelText(/IMEI/)
+    const imei = within(screen.getByRole('dialog')).getByLabelText(/IMEI/)
     fireEvent.change(imei, { target: { value: '49-015420-323751-8' } })
     expect(imei).toHaveValue(IMEI_OK)
     fireEvent.change(imei, { target: { value: `${IMEI_OK}abc99` } })
