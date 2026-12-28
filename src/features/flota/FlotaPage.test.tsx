@@ -34,12 +34,12 @@ vi.mock('../alertas/useAlertasEnPanel', async (importar) => {
 const A = '11111111-1111-1111-1111-111111111111'
 const B = '22222222-2222-2222-2222-222222222222'
 
-function pantalla() {
+function pantalla(ruta = '/flota') {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <MemoryRouter initialEntries={['/flota']}>
+      <MemoryRouter initialEntries={[ruta]}>
         <Routes>
           <Route path="/flota" element={<FlotaPage />} />
           <Route path="/vehiculos/:id" element={<h1>Detalle</h1>} />
@@ -177,6 +177,16 @@ describe('FlotaPage', () => {
     await waitFor(() => expect(screen.getByTestId('mapa')).toHaveTextContent('1 marcadores'))
     expect(lista().getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Activo 1' })).toBeInTheDocument()
+  })
+
+  it('los totales son solo de estados reales y «?estado=TODOS» no filtra nada', async () => {
+    pantalla('/flota?estado=TODOS')
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    expect(lista().getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Estado')).toHaveDisplayValue('Operativos')
+    const totales = within(screen.getByRole('list', { name: 'Vehículos por estado' }))
+    expect(totales.getAllByRole('button')).toHaveLength(4)
+    expect(totales.queryByRole('button', { name: /^Todos/ })).not.toBeInTheDocument()
   })
 
   it('el botón Ver detalle de la fila navega a la ficha', async () => {
