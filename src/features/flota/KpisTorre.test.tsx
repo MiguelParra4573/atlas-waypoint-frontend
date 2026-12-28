@@ -39,6 +39,12 @@ describe('KpisTorre', () => {
     vi.unstubAllGlobals()
   })
 
+  it('dice cuántos vehículos están sin señal', () => {
+    fetchMock.mockResolvedValue(respuestaJson(base))
+    pintar()
+    expect(screen.getByText('de 2 · 1 sin señal')).toBeInTheDocument()
+  })
+
   it('muestra las cuatro cifras del backend', async () => {
     fetchMock.mockResolvedValue(respuestaJson(base))
     pintar()

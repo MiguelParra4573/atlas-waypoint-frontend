@@ -124,7 +124,11 @@ export function KpisTorre({
   return (
     <section className="kpis" aria-label="Indicadores">
       <div className="kpis__fila kpis__fila--viva">
-        <Kpi titulo="Vehículos con señal" valor={String(conSenal)} nota={`de ${total}`} />
+        <Kpi
+          titulo="Vehículos con señal"
+          valor={String(conSenal)}
+          nota={`de ${total} · ${total - conSenal} sin señal`}
+        />
         <Kpi
           titulo="Alertas sin reconocer"
           valor={alertasSinReconocer === null ? '—' : String(alertasSinReconocer)}
