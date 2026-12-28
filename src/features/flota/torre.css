@@ -85,10 +85,10 @@
 .flota {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 0 0;
+  padding: 12px 0 0;
   border-right: 1px solid var(--border);
   background: var(--bg);
 }
@@ -116,27 +116,38 @@
   flex: 1 1 100%;
 }
 
+/* «Estado» toma lo que deje «Más filtros»: los dos caben en una fila. */
 .flota .filtros__fila > .a-field {
-  flex: 1 1 130px;
+  flex: 1 1 0;
 }
 
 .flota .filtros__mas {
   padding: 8px;
 }
 
-/* Los totales, en dos columnas y compactos: la lista necesita el alto. */
+/* Los totales, con nombre y cifra en una línea y cada uno según su ancho: la lista necesita el
+   alto. */
 .flota .totales {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
+.flota .totales li {
+  flex: 1 1 auto;
+}
+
 .flota .totales__total {
-  min-height: 44px;
-  padding: 4px 8px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 8px;
 }
 
 .flota .totales__cifra {
-  font-size: 18px;
+  align-self: center;
+  font-size: 16px;
 }
 
 .flota__vacio .sinres {
@@ -415,6 +426,9 @@
 }
 
 @media (max-width: 600px) {
+  .flota .totales__total {
+    min-height: 44px;
+  }
   .leyenda {
     min-width: 0;
     padding: 6px;
@@ -434,7 +448,11 @@
     font-size: 14px;
   }
 
-  /* En 260 px «Mantenimiento» no cabe con su icono. */
+  .flota > :not(.flota__lista) {
+    margin-inline: 12px;
+  }
+
+  /* En 260 px no caben dos totales por fila con icono. */
   .flota .totales__nombre {
     font-size: 12px;
   }
