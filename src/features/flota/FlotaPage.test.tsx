@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../auth/sessionStore'
@@ -195,6 +195,19 @@ describe('FlotaPage', () => {
     fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'qqq' } })
     expect(lista().getByText('Ningún vehículo coincide')).toBeInTheDocument()
     expect(lista().queryByText('No hay vehículos con posición.')).not.toBeInTheDocument()
+  })
+
+  it('salir nada más escribir no pierde la placa buscada', async () => {
+    pantalla()
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'abc' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ver detalle de ABC123' }))
+    cleanup()
+
+    pantalla()
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    expect(screen.getByLabelText('Buscar placa')).toHaveValue('abc')
+    expect(lista().queryByRole('button', { name: /^ZZZ999/ })).not.toBeInTheDocument()
   })
 
   it('el botón Ver detalle de la fila navega a la ficha', async () => {
