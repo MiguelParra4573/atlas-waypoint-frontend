@@ -301,6 +301,31 @@ describe('GeocercasPage', () => {
     expect(within(detalle).queryByRole('note')).not.toBeInTheDocument()
   })
 
+  it('distingue «todos asignados» de una búsqueda sin coincidencias', async () => {
+    simular(
+      (url) => (url.includes('/geofences/g1/vehicles?') ? pagina(VEHICULOS) : undefined),
+      listado,
+      vehiculos,
+    )
+    abrir()
+    const detalle = await seleccionarOriente()
+
+    expect(
+      await within(detalle).findByText('Todos los vehículos ya están asignados.'),
+    ).toBeInTheDocument()
+    expect(within(detalle).queryByText('Ningún vehículo coincide.')).not.toBeInTheDocument()
+  })
+
+  it('una búsqueda sin coincidencias lo dice', async () => {
+    abrir()
+    const detalle = await seleccionarOriente()
+    await within(detalle).findByRole('checkbox', { name: /PBA-1234/ })
+
+    fireEvent.change(within(detalle).getByRole('searchbox'), { target: { value: 'zzz' } })
+
+    expect(within(detalle).getByText('Ningún vehículo coincide.')).toBeInTheDocument()
+  })
+
   it('al elegir una geocerca en el mapa la tabla salta a su página', async () => {
     const muchas = Array.from({ length: 12 }, (_, i) => ({
       ...ORIENTE,
