@@ -516,12 +516,12 @@ describe('UsuariosPage', () => {
       screen.getByRole('status', { name: `Contraseña temporal de ${correo}` })
 
     await restablecer('luis@atlas.demo', 'Clave-1')
-    expect(aviso('luis@atlas.demo')).toHaveFocus()
+    await waitFor(() => expect(aviso('luis@atlas.demo')).toHaveFocus())
     await restablecer('eva@atlas.demo', 'Clave-2')
-    expect(aviso('eva@atlas.demo')).toHaveFocus()
+    await waitFor(() => expect(aviso('eva@atlas.demo')).toHaveFocus())
     expect(screen.getByText('Clave-1')).toBeInTheDocument()
     await restablecer('luis@atlas.demo', 'Clave-3')
-    expect(aviso('luis@atlas.demo')).toHaveFocus()
+    await waitFor(() => expect(aviso('luis@atlas.demo')).toHaveFocus())
     expect(screen.queryByText('Clave-1')).not.toBeInTheDocument()
 
     fireEvent.click(within(aviso('luis@atlas.demo')).getByRole('button', { name: 'Cerrar aviso' }))
@@ -543,7 +543,8 @@ describe('UsuariosPage', () => {
     escribir(/Correo/, 'nuevo@atlas.demo')
     fireEvent.click(ventana().getByRole('button', { name: 'Crear usuario' }))
 
-    expect(await screen.findByRole('status', { name: /^Contraseña temporal de/ })).toHaveFocus()
+    const aviso = await screen.findByRole('status', { name: /^Contraseña temporal de/ })
+    await waitFor(() => expect(aviso).toHaveFocus())
   })
 
   it('no ofrece restablecer a un usuario inactivo', async () => {
