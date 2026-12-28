@@ -5,6 +5,7 @@ import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { diaSemana, fechaLegible, hoyEnQuito } from '../../../shared/tiempo'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
+import { Select } from '../../../shared/ui/Field'
 import { etiquetaClaseFeriado } from '../../../shared/ui/etiquetas'
 import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
 import { SinResultados } from '../../../shared/ui/SinResultados'
@@ -70,18 +71,29 @@ function columnasFeriados(
 /** El año va primero: es lo que se pide al servidor. Sin elegirlo, el actual. */
 function filtrosDeFeriados(actual: number, pedido: number): Filtro<'q' | 'anio' | 'clase'>[] {
   // Del antepasado al tercero que viene, y el de la dirección si queda fuera.
-  const anios = [...new Set([pedido, ...[-2, -1, 0, 1, 2, 3].map((d) => actual + d)])]
+  const anios = [...new Set([pedido, ...[-2, -1, 0, 1, 2, 3].map((d) => actual + d)])].toSorted()
   return [
     { tipo: 'busqueda', param: 'q', etiqueta: 'Buscar por nombre' },
+    // Control propio: la lista común pone primero lo elegido por defecto y desordena los años.
     {
-      tipo: 'opciones',
+      tipo: 'lista',
       param: 'anio',
       etiqueta: 'Año',
-      sinFiltro: String(actual),
-      opciones: anios
-        .toSorted()
-        .filter((a) => a !== actual)
-        .map((a) => ({ valor: String(a), etiqueta: String(a) })),
+      nombreDe: (valor) => valor,
+      admite: (valor) => valor !== String(actual) && anios.includes(Number(valor)),
+      control: ({ valor, alCambiar, ...campo }) => (
+        <Select
+          {...campo}
+          value={valor ?? String(actual)}
+          onChange={(e) => alCambiar(e.target.value === String(actual) ? null : e.target.value)}
+        >
+          {anios.map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </Select>
+      ),
     },
     {
       tipo: 'opciones',
