@@ -1,15 +1,20 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { diaSemana, fechaLegible, hoyEnQuito } from '../../../shared/tiempo'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { etiquetaClaseFeriado } from '../../../shared/ui/etiquetas'
-import { Field, Select } from '../../../shared/ui/Field'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
+import { SinResultados } from '../../../shared/ui/SinResultados'
+import type { Filtro } from '../../../shared/ui/filtros'
+import { coincideTexto } from '../../../shared/ui/filtrosComunes'
+import { useFiltros } from '../../../shared/ui/useFiltros'
+import { useListaPaginada } from '../../../shared/ui/usePaginaDeFiltros'
 import { useToast } from '../../../shared/ui/useToast'
 import { CLAVE_AVISO_PICO } from '../../flota/picoYPlacaApi'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { FeriadoPanel } from './FeriadoPanel'
 import { CargaMasivaModal } from './CargaMasivaModal'
@@ -62,13 +67,52 @@ function columnasFeriados(
   ]
 }
 
+/** El año va primero: es lo que se pide al servidor. Sin elegirlo, el actual. */
+function filtrosDeFeriados(actual: number, pedido: number): Filtro<'q' | 'anio' | 'clase'>[] {
+  // Del antepasado al tercero que viene, y el de la dirección si queda fuera.
+  const anios = [...new Set([pedido, ...[-2, -1, 0, 1, 2, 3].map((d) => actual + d)])]
+  return [
+    { tipo: 'busqueda', param: 'q', etiqueta: 'Buscar por nombre' },
+    {
+      tipo: 'opciones',
+      param: 'anio',
+      etiqueta: 'Año',
+      sinFiltro: String(actual),
+      opciones: anios
+        .toSorted()
+        .filter((a) => a !== actual)
+        .map((a) => ({ valor: String(a), etiqueta: String(a) })),
+    },
+    {
+      tipo: 'opciones',
+      param: 'clase',
+      etiqueta: 'Clase',
+      sinFiltro: 'Todas',
+      opciones: (['FERIADO', 'SUSPENSION'] as const).map((c) => ({
+        valor: c,
+        etiqueta: etiquetaClaseFeriado(c),
+      })),
+    },
+  ]
+}
+
 export function FeriadosPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
   const actual = Number(hoyEnQuito().slice(0, 4))
-  const [anio, setAnio] = useState(actual)
+  const [direccion] = useSearchParams()
+  const escrito = direccion.get('anio') ?? ''
+  const vista = useFiltros(
+    filtrosDeFeriados(actual, /^\d{4}$/.test(escrito) ? Number(escrito) : actual),
+  )
+  const { q, clase } = vista.valores
+  const anio = Number(vista.valores.anio ?? actual)
+  const setAnio = (a: number) => vista.cambiar({ anio: a === actual ? null : String(a) })
   const consulta = useQuery(consultaFeriados(anio))
-  const pag = usePaginaEnPantalla(consulta.data, String(anio))
+  const filtrados = (consulta.data ?? []).filter(
+    (f) => (!clase || f.kind === clase) && coincideTexto(q, f.name),
+  )
+  const pag = useListaPaginada(vista, consulta.data && filtrados)
   const vigilados = [actual, actual + 1]
   const cargas = useQueries({ queries: vigilados.map(consultaFeriados) })
   // Solo con respuesta: mientras carga o si falla no se sabe si faltan.
@@ -80,8 +124,6 @@ export function FeriadosPage() {
   const [editando, setEditando] = useState<Feriado | null | undefined>(undefined)
   const [aBorrar, setABorrar] = useState<Feriado | null>(null)
   const [cargando, setCargando] = useState(false)
-  // Dos años antes y tres después del actual, más el elegido si queda fuera.
-  const anios = [...new Set([anio, ...[-2, -1, 0, 1, 2, 3].map((d) => actual + d)])].toSorted()
 
   const borrar = useMutation({
     mutationFn: (f: Feriado) => borrarFeriado(f.id),
@@ -116,21 +158,22 @@ export function FeriadosPage() {
           aplicaría en los feriados.
         </p>
       )}
-      <div className="cfgbarra">
-        <Field etiqueta="Año" ancho="corto">
-          {(p) => (
-            <Select {...p} value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
-              {anios.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-      </div>
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar feriados"
+        resultados={consulta.data ? filtrados.length : undefined}
+        unidad={['día', 'días']}
+      />
       {consulta.isError ? (
         <p role="alert">No se pudieron cargar los feriados.</p>
+      ) : consulta.data && filtrados.length === 0 ? (
+        <SinResultados
+          filtrado={Boolean(q || clase)}
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ningún día coincide con los filtros"
+        >
+          <p className="a-h2">No hay feriados ni suspensiones en {anio}.</p>
+        </SinResultados>
       ) : (
         <div className="feriados__tabla">
           <DataTable
@@ -139,7 +182,6 @@ export function FeriadosPage() {
             filas={pag.visibles}
             clave={(f) => f.id}
             cargando={consulta.isPending}
-            vacio={`No hay feriados ni suspensiones en ${anio}.`}
           />
         </div>
       )}
