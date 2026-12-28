@@ -22,6 +22,7 @@ export function OfertaDeRegla({ geocerca, onCerrar }: Props) {
       titulo={oferta?.titulo ?? ''}
       mensaje={oferta?.mensaje ?? ''}
       textoConfirmar={oferta?.boton}
+      textoCancelar="Ahora no"
       iconoConfirmar={oferta?.icono ?? 'confirmar'}
       onConfirmar={() => {
         if (!oferta) return
