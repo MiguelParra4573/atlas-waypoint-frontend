@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useReducer, useState } from 'react'
+import { useReducer, useState } from 'react'
 import { MarcaDeZona } from '../../../shared/mapa/MarcaDeZona'
 import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
 import { codigosDe, entradaDe } from '../../../shared/ui/catalogo'
@@ -10,6 +10,7 @@ import { useToast } from '../../../shared/ui/useToast'
 import { useTienePermiso } from '../../auth/sessionStore'
 import { Paginador } from '../../../shared/ui/Paginador'
 import { useFiltros } from '../../../shared/ui/useFiltros'
+import { usePaginaDeFiltros } from '../../../shared/ui/usePaginaDeFiltros'
 import { BuscadorDeLugares } from '../lugares/BuscadorDeLugares'
 import { useLugarElegido } from '../lugares/useLugarElegido'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
@@ -97,13 +98,7 @@ export function GeocercasPage() {
   const vista = useFiltros(FILTROS_GEOCERCAS)
   const { tamano, irA } = vista
   const filtradas = filtrarGeocercas(lista, vista.valores)
-  // Si la página quedó más allá del final (la lista cambió), pasa a la última.
-  const ultima = Math.max(0, Math.ceil(filtradas.length / tamano) - 1)
-  const pagina = Math.min(vista.pagina, ultima)
-  const fueraDeRango = geocercas.data !== undefined && vista.pagina > ultima
-  useEffect(() => {
-    if (fueraDeRango) irA(ultima, true)
-  }, [fueraDeRango, ultima, irA])
+  const pagina = usePaginaDeFiltros(vista, geocercas.data ? filtradas.length : undefined)
   const seleccionada = filtradas.find((g) => g.id === seleccionadaId) ?? null
   const dibujando = modo.tipo !== 'ver'
   const editada = modo.tipo === 'editar' ? (lista.find((g) => g.id === modo.id) ?? null) : null
