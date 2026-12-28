@@ -1,4 +1,13 @@
-import type { UsuarioConTemporal } from '../acceso/accesoApi'
+import type { Usuario, UsuarioConTemporal } from '../acceso/accesoApi'
+
+export function temporalVencida(u: Usuario): boolean {
+  return (
+    u.active &&
+    u.mustChangePassword &&
+    u.temporaryPasswordExpiresAt !== null &&
+    Date.parse(u.temporaryPasswordExpiresAt) <= Date.now()
+  )
+}
 
 export interface Temporal {
   usuarioId: string

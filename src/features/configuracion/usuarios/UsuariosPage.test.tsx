@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CLAVE_PERFIL } from '../../perfil/clavePerfil'
 import { ToastProvider } from '../../../shared/ui/Toast'
@@ -59,15 +60,17 @@ function servidor(extra: (url: string, method: string) => Response | undefined =
 function montar() {
   cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={cliente}>
-      <ToastProvider>
-        <SeccionContext
-          value={{ etiqueta: 'Usuarios', grupo: 'Acceso', permiso: 'GESTIONAR_USUARIOS' }}
-        >
-          <UsuariosPage />
-        </SeccionContext>
-      </ToastProvider>
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={cliente}>
+        <ToastProvider>
+          <SeccionContext
+            value={{ etiqueta: 'Usuarios', grupo: 'Acceso', permiso: 'GESTIONAR_USUARIOS' }}
+          >
+            <UsuariosPage />
+          </SeccionContext>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -118,7 +121,7 @@ describe('UsuariosPage', () => {
     await screen.findByText('Luis Paz')
 
     const opcion = { name: 'Jefatura de bodega' }
-    const filtro = within(screen.getByLabelText('Filtrar por rol'))
+    const filtro = within(screen.getByLabelText('Rol'))
     expect(await filtro.findByRole('option', opcion)).toHaveValue('JEFE_BODEGA')
     fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
     expect(within(screen.getByRole('dialog')).getByRole('option', opcion)).toHaveValue(
@@ -133,19 +136,21 @@ describe('UsuariosPage', () => {
     expect(await screen.findByText('Luis Paz')).toBeInTheDocument()
     expect(filaDe('luis@atlas.demo').getByText('Despachador')).toBeInTheDocument()
 
-    const ultima = () => llamadas.filter((l) => l.url.startsWith('/users?')).at(-1)?.url ?? ''
-    expect(ultima()).toContain('page=0&size=10')
+    expect(llamadas.filter((l) => l.url.startsWith('/users?'))[0]?.url).toContain('page=0&size=200')
 
-    fireEvent.click(screen.getByRole('button', { name: /Inactivos/ }))
-    await waitFor(() => expect(ultima()).toContain('active=false'))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'inactivos' } })
+    expect(screen.getByText('Olga Ruiz')).toBeInTheDocument()
+    expect(screen.queryByText('Luis Paz')).not.toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Filtrar por rol'), { target: { value: 'SUPERVISOR' } })
-    await waitFor(() => expect(ultima()).toContain('role=SUPERVISOR'))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Rol'), { target: { value: 'DESPACHADOR' } })
+    expect(screen.getByText('Luis Paz')).toBeInTheDocument()
+    expect(screen.queryByText('Ana Admin')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /Todos/ }))
-    fireEvent.change(screen.getByLabelText('Buscar nombre o correo'), { target: { value: 'luis' } })
-    await waitFor(() => expect(ultima()).toContain('q=luis'))
-    expect(ultima()).not.toContain('active=')
+    fireEvent.change(screen.getByLabelText('Rol'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Buscar nombre o correo'), { target: { value: 'olga' } })
+    await waitFor(() => expect(screen.queryByText('Luis Paz')).not.toBeInTheDocument())
+    expect(screen.getByText('Olga Ruiz')).toBeInTheDocument()
   })
 
   it('crear usuario muestra la temporal una vez y desaparece al cerrar', async () => {
