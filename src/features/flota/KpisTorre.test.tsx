@@ -24,14 +24,7 @@ function pintar() {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <KpisTorre
-        conSenal={1}
-        total={2}
-        activos={1}
-        disponibles={1}
-        alertasSinReconocer={0}
-        alertasAbiertas={0}
-      />
+      <KpisTorre conSenal={1} total={2} alertasSinReconocer={0} alertasAbiertas={0} />
     </QueryClientProvider>,
   )
 }
@@ -44,6 +37,12 @@ describe('KpisTorre', () => {
   afterEach(() => {
     fetchMock.mockReset()
     vi.unstubAllGlobals()
+  })
+
+  it('dice cuántos vehículos están sin señal', () => {
+    fetchMock.mockResolvedValue(respuestaJson(base))
+    pintar()
+    expect(screen.getByText('de 2 · 1 sin señal')).toBeInTheDocument()
   })
 
   it('muestra las cuatro cifras del backend', async () => {

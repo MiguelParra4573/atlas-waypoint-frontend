@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
@@ -29,15 +30,17 @@ function pantalla() {
   )
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={client}>
-      <ToastProvider>
-        <SeccionContext
-          value={{ etiqueta: 'Vehículos', grupo: 'Flota', permiso: 'GESTIONAR_FLOTA' }}
-        >
-          <VehiculosPage />
-        </SeccionContext>
-      </ToastProvider>
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <ToastProvider>
+          <SeccionContext
+            value={{ etiqueta: 'Vehículos', grupo: 'Flota', permiso: 'GESTIONAR_FLOTA' }}
+          >
+            <VehiculosPage />
+          </SeccionContext>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -72,7 +75,7 @@ describe('VehiculosPage', () => {
     expect(urls()[0]).toContain('/vehicles?page=0&size=10')
     expect(urls()[0]).not.toContain('status=')
 
-    fireEvent.click(screen.getByRole('button', { name: /^De baja/ }))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'DECOMMISSIONED' } })
     await waitFor(() => expect(urls().at(-1)).toContain('status=DECOMMISSIONED'))
 
     fireEvent.change(screen.getByLabelText('Buscar por placa'), { target: { value: ' pcd ' } })
@@ -149,7 +152,9 @@ describe('VehiculosPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo vehículo' }))
     fireEvent.change(screen.getByLabelText(/Placa/), { target: { value: 'PBA-1234' } })
     await screen.findByRole('option', { name: 'Camión' })
-    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'CAMION' } })
+    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText(/Tipo/), {
+      target: { value: 'CAMION' },
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByText('La placa ya existe')).toBeInTheDocument()
     expect(screen.getByLabelText(/Placa/)).toHaveAttribute('aria-invalid', 'true')
@@ -169,7 +174,9 @@ describe('VehiculosPage', () => {
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
     fireEvent.change(placa, { target: { value: 'pba-123' } })
     await screen.findByRole('option', { name: 'Camión' })
-    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'MOTO' } })
+    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText(/Tipo/), {
+      target: { value: 'MOTO' },
+    })
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled()
   })
 
@@ -186,7 +193,9 @@ describe('VehiculosPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo vehículo' }))
     fireEvent.change(screen.getByLabelText(/Placa/), { target: { value: 'XYZ-9999' } })
     await screen.findByRole('option', { name: 'Camión' })
-    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'MOTO' } })
+    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText(/Tipo/), {
+      target: { value: 'MOTO' },
+    })
     fireEvent.change(screen.getByLabelText(/Capacidad/), { target: { value: '80' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByText('Vehículo XYZ-9999 creado')).toBeInTheDocument()
@@ -211,7 +220,7 @@ describe('VehiculosPage', () => {
     pantalla()
     await screen.findByText('PBA-1234')
     fireEvent.click(screen.getByRole('button', { name: 'Editar PBA-1234' }))
-    const estado = screen.getByLabelText('Estado')
+    const estado = within(screen.getByRole('dialog')).getByLabelText('Estado')
     // Desde Disponible solo se ofrecen Activo y Mantenimiento.
     expect(
       within(estado)
@@ -219,7 +228,9 @@ describe('VehiculosPage', () => {
         .map((o) => o.textContent),
     ).toEqual(['Disponible', 'Activo', 'Mantenimiento'])
     await screen.findByRole('option', { name: 'Camión' })
-    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'CAMION' } })
+    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText(/Tipo/), {
+      target: { value: 'CAMION' },
+    })
     fireEvent.change(estado, { target: { value: 'MAINTENANCE' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByText('Vehículo PBA-1234 actualizado')).toBeInTheDocument()
@@ -237,7 +248,7 @@ describe('VehiculosPage', () => {
     await screen.findByText('PBA-1234')
     fireEvent.click(screen.getByRole('button', { name: 'Editar PBA-1234' }))
 
-    const tipo = screen.getByLabelText(/Tipo/)
+    const tipo = within(screen.getByRole('dialog')).getByLabelText(/Tipo/)
     await screen.findByRole('option', { name: 'Camión' })
     expect(tipo).toHaveValue('TRICICLO')
     expect(screen.getByRole('option', { name: 'TRICICLO (de baja)' })).toBeInTheDocument()
@@ -305,7 +316,9 @@ describe('VehiculosPage', () => {
     fireEvent.change(capacidad, { target: { value: '1500000' } })
     expect(capacidad).toHaveValue('1500')
     await screen.findByRole('option', { name: 'Camión' })
-    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'CAMION' } })
+    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText(/Tipo/), {
+      target: { value: 'CAMION' },
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => expect(metodos().some((m) => m.startsWith('POST'))).toBe(true))
@@ -361,7 +374,9 @@ describe('VehiculosPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo vehículo' }))
     fireEvent.change(screen.getByLabelText(/Placa/), { target: { value: 'XYZ-9999' } })
     await screen.findByRole('option', { name: 'Camión' })
-    fireEvent.change(screen.getByLabelText(/Tipo/), { target: { value: 'MOTO' } })
+    fireEvent.change(within(screen.getByRole('dialog')).getByLabelText(/Tipo/), {
+      target: { value: 'MOTO' },
+    })
     fireEvent.click(screen.getByRole('checkbox', { name: 'Exento de pico y placa' }))
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
     fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: ' Emergencias ' } })

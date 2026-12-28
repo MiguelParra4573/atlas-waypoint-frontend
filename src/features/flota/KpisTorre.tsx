@@ -6,8 +6,6 @@ import { Cifra } from '../../shared/ui/Cifra'
 interface Props {
   conSenal: number
   total: number
-  activos: number
-  disponibles: number
   alertasSinReconocer: number | null
   alertasAbiertas: number | null
   /** La cuenta sale solo de las alertas más recientes, porque hay más de las que se piden. */
@@ -118,8 +116,6 @@ function FranjaKpis() {
 export function KpisTorre({
   conSenal,
   total,
-  activos,
-  disponibles,
   alertasSinReconocer,
   alertasAbiertas,
   alertasParciales = false,
@@ -127,10 +123,12 @@ export function KpisTorre({
   const puedeVerKpis = useTienePermiso('VER_OPERACION')
   return (
     <section className="kpis" aria-label="Indicadores">
-      <div className="kpis__fila">
-        <Kpi titulo="Vehículos con señal" valor={String(conSenal)} nota={`de ${total}`} />
-        <Kpi titulo="Activos" valor={String(activos)} nota="con entrega en curso" />
-        <Kpi titulo="Disponibles" valor={String(disponibles)} nota="sin entrega en curso" />
+      <div className="kpis__fila kpis__fila--viva">
+        <Kpi
+          titulo="Vehículos con señal"
+          valor={String(conSenal)}
+          nota={`de ${total} · ${total - conSenal} sin señal`}
+        />
         <Kpi
           titulo="Alertas sin reconocer"
           valor={alertasSinReconocer === null ? '—' : String(alertasSinReconocer)}

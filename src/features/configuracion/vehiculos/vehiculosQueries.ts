@@ -19,7 +19,7 @@ export function useVehiculos(enabled = true) {
   return useQuery({ queryKey: CLAVE_VEHICULOS, queryFn: listarVehiculos, enabled })
 }
 
-/** Una página de vehículos filtrada por estado y búsqueda en el servidor. */
+/** Una página de vehículos filtrada en el servidor. */
 export function usePaginaVehiculos(consulta: ConsultaVehiculos) {
   return useQuery({
     queryKey: [...CLAVE_VEHICULOS, 'pagina', consulta],

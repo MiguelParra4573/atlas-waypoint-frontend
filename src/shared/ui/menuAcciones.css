@@ -41,3 +41,10 @@
 .menuacc__item--peligro .i {
   color: var(--er-text);
 }
+
+/* Con el dedo, 44 px. */
+@media (max-width: 600px) {
+  .menuacc__item {
+    min-height: 44px;
+  }
+}

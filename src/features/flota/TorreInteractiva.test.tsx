@@ -167,7 +167,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   useFlotaStore.getState().reiniciar()
   useSessionStore.getState().clear()
-  useSeleccionStore.setState({ busqueda: '', filtro: 'TODOS', visto: null })
+  useSeleccionStore.setState({ filtros: '', visto: null })
 })
 
 describe('tarjeta con el puntero', () => {
@@ -787,17 +787,20 @@ describe('volver de la ficha', () => {
     await pantalla()
     fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'pba' } })
     fireEvent.click(screen.getByRole('button', { name: 'Activo 2' }))
+    // La búsqueda llega a la dirección al dejar de teclear.
+    await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('q=pba'))
     await irALaFicha()
   }
 
-  it('atrás conserva búsqueda y filtro y devuelve la tarjeta, sin tocar la dirección', async () => {
+  it('atrás conserva búsqueda y filtro, que van en la dirección, y devuelve la tarjeta', async () => {
     await conBusquedaYFiltro()
     fireEvent.click(screen.getByRole('button', { name: 'Atrás' }))
 
     expect(await screen.findByRole('dialog', { name: 'Vehículo PBA-0091' })).toBeInTheDocument()
     expect(screen.getByLabelText('Buscar placa')).toHaveValue('pba')
     expect(screen.getByRole('button', { name: 'Activo 2' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByTestId('url')).toHaveTextContent(/^\/flota$/)
+    expect(screen.getByTestId('url')).toHaveTextContent('estado=ACTIVE')
+    expect(screen.getByTestId('url')).not.toHaveTextContent('vehiculo=')
   })
 
   it('por el menú conserva búsqueda y filtro, sin abrir ninguna tarjeta', async () => {
@@ -805,7 +808,7 @@ describe('volver de la ficha', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Menú Torre' }))
 
     await screen.findByRole('complementary')
-    expect(screen.getByLabelText('Buscar placa')).toHaveValue('pba')
+    await waitFor(() => expect(screen.getByLabelText('Buscar placa')).toHaveValue('pba'))
     await waitFor(() => expect(pedidas(/\/fleet\/snapshot$/)).toHaveLength(2))
     expect(tarjeta()).toBeNull()
   })

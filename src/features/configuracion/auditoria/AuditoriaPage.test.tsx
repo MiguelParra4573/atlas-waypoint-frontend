@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
@@ -41,17 +42,19 @@ const urls = () => fetchMock.mock.calls.map(([u]) => String(u)).filter((u) => u.
 
 function pantalla() {
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ToastProvider>
-        <SeccionContext
-          value={{ etiqueta: 'Auditoría', grupo: 'Acceso', permiso: 'GESTIONAR_USUARIOS' }}
-        >
-          <AuditoriaPage />
-        </SeccionContext>
-      </ToastProvider>
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ToastProvider>
+          <SeccionContext
+            value={{ etiqueta: 'Auditoría', grupo: 'Acceso', permiso: 'GESTIONAR_USUARIOS' }}
+          >
+            <AuditoriaPage />
+          </SeccionContext>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -117,6 +120,7 @@ describe('AuditoriaPage', () => {
     await screen.findByText('Crear')
 
     fireEvent.change(screen.getByLabelText('Entidad'), { target: { value: 'vehicles' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Más filtros' }))
     fireEvent.click(screen.getByRole('combobox', { name: 'Actor' }))
     fireEvent.click(await screen.findByRole('option', { name: /^Ana/ }))
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-12-01' } })
@@ -150,7 +154,7 @@ describe('AuditoriaPage', () => {
     const antes = urls().length
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-12-01' } })
 
-    expect(await screen.findByText(/no puede ser posterior/)).toBeInTheDocument()
+    expect(await screen.findByText('La fecha final es anterior a la inicial.')).toBeInTheDocument()
     expect(urls()).toHaveLength(antes)
   })
 

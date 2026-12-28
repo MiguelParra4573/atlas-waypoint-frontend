@@ -1,4 +1,4 @@
-/* Primitivas de formulario y tabla de Configuración: tabla, ventana modal, chips, diálogo, avisos. */
+/* Primitivas de formulario y tabla de Configuración: tabla, ventana modal, diálogo, avisos. */
 
 /* ── Campo ────────────────────────────────────────────────────── */
 .a-field__error {
@@ -94,33 +94,6 @@
   align-items: center;
   gap: 8px;
   min-height: 40px;
-}
-
-/* ── Chips de filtro (segmentados, como el diseño) ────────────── */
-.chips {
-  display: inline-flex;
-}
-.chips .a-chip {
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 0;
-  margin-left: -1px;
-}
-.chips .a-chip:first-child {
-  margin-left: 0;
-  border-radius: var(--r-2) 0 0 var(--r-2);
-}
-.chips .a-chip:last-child {
-  border-radius: 0 var(--r-2) var(--r-2) 0;
-}
-.chips .a-chip[aria-pressed='true'] {
-  background: var(--in-solid);
-  border-color: var(--in-solid);
-  color: #fff;
-  position: relative;
-}
-.chips .a-chip[aria-pressed='true'] .n {
-  color: inherit;
 }
 
 /* ── Tabla ────────────────────────────────────────────────────── */

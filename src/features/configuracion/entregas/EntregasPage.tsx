@@ -1,14 +1,17 @@
 import { fechaHora } from '../../../shared/tiempo'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { Combobox, type Opcion } from '../../../shared/ui/Combobox'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input, Select } from '../../../shared/ui/Field'
 import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
-import { FilterChips } from '../../../shared/ui/FilterChips'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
+import { SinResultados } from '../../../shared/ui/SinResultados'
+import { useFiltros } from '../../../shared/ui/useFiltros'
+import { usePaginaDeFiltros } from '../../../shared/ui/usePaginaDeFiltros'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginacion } from '../../../shared/ui/usePaginacion'
 import {
   filtrarKilos,
   leerNumero,
@@ -27,28 +30,18 @@ import { CLAVE_PUNTOS, listarPuntos, type PuntoDeEntrega } from '../puntos-de-en
 import {
   CLAVE_ENTREGAS,
   asignarVehiculo,
+  consultarEntregas,
   crearEntrega,
-  listarPendientes,
-  listarPorEstado,
+  origenDeCentro,
   type Entrega,
   type EstadoEntrega,
-  type PaginaEntregas,
 } from './entregasApi'
+import { filtrosDeEntregas } from './filtrosEntregas'
 import { useVehiculosParaEntrega } from './useVehiculosParaEntrega'
 import { Boton } from '../../../shared/ui/Boton'
 
 type TipoOrigen = 'punto' | 'centro'
 type TipoVentana = 'fechas' | 'plantilla'
-
-/** `SIN_VEHICULO`: pendientes todavía sin vehículo (`/deliveries/pending`); el resto filtra por estado. */
-type Filtro = 'SIN_VEHICULO' | EstadoEntrega
-const FILTROS: { valor: Filtro; etiqueta: string }[] = [
-  { valor: 'SIN_VEHICULO', etiqueta: 'Sin vehículo' },
-  { valor: 'PENDING', etiqueta: etiquetaEstadoEntrega('PENDING') },
-  { valor: 'IN_TRANSIT', etiqueta: etiquetaEstadoEntrega('IN_TRANSIT') },
-  { valor: 'DELAYED', etiqueta: etiquetaEstadoEntrega('DELAYED') },
-  { valor: 'DELIVERED', etiqueta: etiquetaEstadoEntrega('DELIVERED') },
-]
 
 interface Formulario {
   tipoOrigen: TipoOrigen
@@ -135,24 +128,6 @@ function columnasEntregas(
 export function EntregasPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
-  const [filtro, setFiltro] = useState<Filtro>('SIN_VEHICULO')
-  const paginacion = usePaginacion(filtro)
-  // Los pendientes llegan todos y se paginan en pantalla; el resto, página a página del servidor.
-  const enPantalla = filtro === 'SIN_VEHICULO'
-  const delServidor = enPantalla ? null : [paginacion.pagina, paginacion.tamano]
-  const entregas = useQuery({
-    queryKey: [...CLAVE_ENTREGAS, filtro, delServidor],
-    queryFn: async (): Promise<PaginaEntregas> => {
-      if (filtro !== 'SIN_VEHICULO') {
-        return listarPorEstado(filtro, paginacion.pagina, paginacion.tamano)
-      }
-      const items = await listarPendientes()
-      return { items, page: 0, size: items.length, total: items.length }
-    },
-    placeholderData: keepPreviousData,
-  })
-  const total = entregas.data?.total ?? 0
-  const pagina = paginacion.limitar(entregas.isFetching ? undefined : entregas.data?.total)
   // También los inactivos: las entregas antiguas los siguen nombrando.
   const puntosConsulta = useQuery({
     queryKey: [...CLAVE_PUNTOS, 'all'],
@@ -188,6 +163,64 @@ export function EntregasPage() {
   const [erroresAsignar, setErroresAsignar] = useState<Errores>(SIN_ERRORES)
 
   const vehiculos = useVehiculosParaEntrega(aAsignar)
+
+  const [direccion] = useSearchParams()
+  // Para filtrar valen también los inactivos: las entregas antiguas los siguen nombrando.
+  const deLista = (consulta: typeof puntosConsulta | typeof centrosConsulta) => ({
+    cargando: consulta.isPending,
+    reintentar: () => void consulta.refetch(),
+  })
+  const vista = useFiltros(
+    filtrosDeEntregas({
+      porVehiculo: Boolean(direccion.get('vehiculo')),
+      origenes: {
+        opciones: [
+          ...centros.map((c) => ({
+            valor: origenDeCentro(c.id),
+            etiqueta: c.name,
+            detalle: 'Centro de distribución',
+          })),
+          ...puntos.map((p) => ({ valor: p.id, etiqueta: p.name, detalle: 'Punto de entrega' })),
+        ],
+        ...deLista(centrosConsulta),
+        error:
+          centrosConsulta.isError || puntosConsulta.isError
+            ? 'No se pudo cargar la lista de orígenes.'
+            : null,
+      },
+      destinos: {
+        opciones: puntos.map((p) => ({ valor: p.id, etiqueta: p.name })),
+        ...deLista(puntosConsulta),
+        error: puntosConsulta.isError ? 'No se pudieron cargar los puntos.' : null,
+      },
+      vehiculos: {
+        opciones: vehiculos.todos,
+        cargando: vehiculos.cargando,
+        error: vehiculos.error,
+        reintentar: vehiculos.reintentar,
+      },
+    }),
+  )
+  const { q, estado, desde, hasta, origen, destino, vehiculo } = vista.valores
+  const consulta = {
+    estado: estado as EstadoEntrega | 'todas' | null,
+    q,
+    desde,
+    hasta,
+    origen,
+    destino,
+    vehiculo,
+    page: vista.pagina,
+    size: vista.tamano,
+  }
+  const entregas = useQuery({
+    queryKey: [...CLAVE_ENTREGAS, 'lista', consulta],
+    queryFn: () => consultarEntregas(consulta),
+    enabled: !vista.errores.desde,
+    placeholderData: keepPreviousData,
+  })
+  const total = entregas.data?.total ?? 0
+  const pagina = usePaginaDeFiltros(vista, entregas.isFetching ? undefined : entregas.data?.total)
   const consultaOrigen = form.tipoOrigen === 'punto' ? puntosConsulta : centrosConsulta
 
   const claveOrigen = form.tipoOrigen === 'punto' ? 'originLocationId' : 'originCenterId'
@@ -271,36 +304,42 @@ export function EntregasPage() {
     setForm((f) => ({ ...f, [campo]: valor }))
   }
 
-  const desde = enPantalla ? pagina * paginacion.tamano : 0
-  const filas = (entregas.data?.items ?? []).slice(desde, desde + paginacion.tamano)
+  const filas = entregas.data?.items ?? []
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${total} entregas.`}
       acciones={
         <Boton icono="crear" variante="primaria" onClick={abrirNueva}>
           Nueva entrega
         </Boton>
       }
     >
-      <div className="cfgbarra">
-        <FilterChips<Filtro>
-          etiqueta="Filtrar por estado"
-          valor={filtro}
-          onCambio={setFiltro}
-          opciones={FILTROS}
-        />
-      </div>
-      {entregas.isError && <p role="alert">No se pudieron cargar las entregas.</p>}
-      <DataTable
-        etiqueta="Entregas"
-        columnas={columnasEntregas(nombrePunto, nombreOrigen, placa, abrirAsignar)}
-        filas={filas}
-        clave={(e) => e.id}
-        cargando={entregas.isPending}
-        vacio="No hay entregas en este estado."
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar entregas"
+        resultados={entregas.data?.total}
+        unidad={['entrega', 'entregas']}
       />
-      <Paginador pagina={pagina} total={total} onCambio={paginacion.irA} />
+      {entregas.isError && <p role="alert">No se pudieron cargar las entregas.</p>}
+      {entregas.data && total === 0 ? (
+        <SinResultados
+          filtrado={vista.hayFiltros}
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ninguna entrega coincide con los filtros"
+        >
+          <p className="a-h2">No hay entregas sin vehículo</p>
+          <p className="muted">Elige otro estado para ver las demás.</p>
+        </SinResultados>
+      ) : (
+        <DataTable
+          etiqueta="Entregas"
+          columnas={columnasEntregas(nombrePunto, nombreOrigen, placa, abrirAsignar)}
+          filas={filas}
+          clave={(e) => e.id}
+          cargando={entregas.isPending}
+        />
+      )}
+      <Paginador pagina={pagina} total={total} onCambio={vista.irA} />
 
       <FormModal
         abierto={nueva}
@@ -482,11 +521,7 @@ export function EntregasPage() {
           etiqueta="Vehículo"
           requerido
           error={erroresAsignar.campos.vehicleId ?? erroresAsignar.campos.cargoKg}
-          ayuda={
-            vehiculos.conListado
-              ? 'Se valida la disponibilidad y la capacidad de carga.'
-              : 'Solo aparecen los vehículos que ya han reportado su posición. Se valida la disponibilidad y la capacidad de carga.'
-          }
+          ayuda="Se valida la disponibilidad y la capacidad de carga."
         >
           {(p) => (
             <Combobox

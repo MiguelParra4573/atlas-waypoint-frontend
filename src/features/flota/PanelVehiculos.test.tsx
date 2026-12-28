@@ -1,6 +1,9 @@
 import { act, render } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { tonoEstadoVehiculo } from '../../shared/ui/etiquetas'
+import { useFiltros } from '../../shared/ui/useFiltros'
+import { FILTROS_TORRE } from './filtrosTorre'
 import { PanelVehiculos } from './PanelVehiculos'
 import { useSeleccionStore } from './seleccionStore'
 import type { VehiculoEnVivo } from './types'
@@ -22,22 +25,31 @@ const vehiculos: VehiculoEnVivo[] = Array.from({ length: 500 }, (_, i) => ({
   ts: '',
 }))
 
+const NINGUNO = new Set<string>()
+const nada = () => {}
+
+function Panel() {
+  const filtrado = useFiltros(FILTROS_TORRE)
+  return (
+    <PanelVehiculos
+      vehiculos={vehiculos}
+      conteos={{ TODOS: 500, ACTIVE: 500, IDLE: 0, MAINTENANCE: 0, DECOMMISSIONED: 0 }}
+      filtrado={filtrado}
+      ahora={0}
+      restringidosHoy={NINGUNO}
+      onVerDetalle={nada}
+    />
+  )
+}
+
 describe('PanelVehiculos con 500 vehículos', () => {
   afterEach(() => useSeleccionStore.getState().reiniciar())
 
   it('señalar o fijar uno solo repinta su fila', () => {
     render(
-      <PanelVehiculos
-        vehiculos={vehiculos}
-        conteos={{ TODOS: 500, ACTIVE: 500, IDLE: 0, MAINTENANCE: 0, DECOMMISSIONED: 0 }}
-        busqueda=""
-        estado="TODOS"
-        ahora={0}
-        restringidosHoy={new Set()}
-        onBusqueda={() => {}}
-        onEstado={() => {}}
-        onVerDetalle={() => {}}
-      />,
+      <MemoryRouter>
+        <Panel />
+      </MemoryRouter>,
     )
     const repintadas = vi.mocked(tonoEstadoVehiculo)
 

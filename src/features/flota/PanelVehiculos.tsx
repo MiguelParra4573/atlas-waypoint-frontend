@@ -2,11 +2,14 @@ import { memo } from 'react'
 import { Boton } from '../../shared/ui/Boton'
 import { useFilasNuevas } from '../../shared/ui/useFilasNuevas'
 import { etiquetaEstadoVehiculo, tonoEstadoVehiculo } from '../../shared/ui/etiquetas'
+import { BarraFiltros } from '../../shared/ui/BarraFiltros'
+import { FranjaTotales } from '../../shared/ui/FranjaTotales'
+import { SinResultados } from '../../shared/ui/SinResultados'
+import type { Filtrado } from '../../shared/ui/useFiltros'
+import type { ParametroDeLaTorre } from './filtrosTorre'
 import { haceCuanto, tieneSenal, type FiltroEstado } from './listaFlota'
 import { useSeleccionStore } from './seleccionStore'
 import type { VehiculoEnVivo } from './types'
-
-const FILTROS: FiltroEstado[] = ['TODOS', 'ACTIVE', 'IDLE', 'MAINTENANCE', 'DECOMMISSIONED']
 
 interface FilaProps {
   vehiculo: VehiculoEnVivo
@@ -71,63 +74,47 @@ const Fila = memo(function Fila({
 })
 
 interface Props {
+  /** Los que dejan pasar los filtros. */
   vehiculos: VehiculoEnVivo[]
-  /** Vehículos por estado en toda la flota, sin aplicar la búsqueda. */
+  /** Vehículos por estado en toda la flota: no cambian al filtrar. */
   conteos: Record<FiltroEstado, number>
-  busqueda: string
-  estado: FiltroEstado
+  filtrado: Filtrado<ParametroDeLaTorre>
   ahora: number
   /** Vehículos con pico y placa hoy, por id. */
   restringidosHoy: ReadonlySet<string>
-  onBusqueda: (texto: string) => void
-  onEstado: (estado: FiltroEstado) => void
   onVerDetalle: (id: string) => void
 }
 
 export function PanelVehiculos({
   vehiculos,
   conteos,
-  busqueda,
-  estado,
+  filtrado,
   ahora,
   restringidosHoy,
-  onBusqueda,
-  onEstado,
   onVerDetalle,
 }: Props) {
   // Sin flota todavía no hay carga inicial con la que comparar.
-  const nuevas = useFilasNuevas(conteos.TODOS === 0 ? null : vehiculos.map((v) => v.id))
+  const { TODOS: operativos, ...porEstado } = conteos
+  const hayFlota = operativos + porEstado.DECOMMISSIONED > 0
+  const nuevas = useFilasNuevas(hayFlota ? vehiculos.map((v) => v.id) : null)
   return (
     <aside className="flota">
       <header className="flota__cab">
         <h2 className="a-h2">Flota</h2>
-        <span className="muted num">{conteos.TODOS} vehículos</span>
       </header>
-      <div className="a-search">
-        <span className="i i-search" aria-hidden="true" />
-        <input
-          className="a-input"
-          type="search"
-          placeholder="Buscar placa"
-          aria-label="Buscar placa"
-          value={busqueda}
-          onChange={(e) => onBusqueda(e.target.value)}
-        />
-      </div>
-      <div className="flota__chips" role="group" aria-label="Filtrar por estado">
-        {FILTROS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            className="a-chip"
-            aria-pressed={estado === f}
-            onClick={() => onEstado(f)}
-          >
-            {f === 'TODOS' ? 'Todos' : etiquetaEstadoVehiculo(f)}{' '}
-            <span className="n">{conteos[f]}</span>
-          </button>
-        ))}
-      </div>
+      <BarraFiltros
+        filtrado={filtrado}
+        etiqueta="Filtrar la flota"
+        resultados={vehiculos.length}
+        unidad={['vehículo', 'vehículos']}
+      />
+      <FranjaTotales
+        etiqueta="Vehículos por estado"
+        catalogo="vehiculo"
+        totales={porEstado}
+        seleccionado={filtrado.valores.estado}
+        alElegir={(estado) => filtrado.cambiar({ estado })}
+      />
       <ul className="flota__lista" tabIndex={-1} aria-label="Vehículos">
         {vehiculos.map((v) => (
           <Fila
@@ -139,6 +126,18 @@ export function PanelVehiculos({
             onVerDetalle={onVerDetalle}
           />
         ))}
+        {vehiculos.length === 0 && (
+          <li className="flota__vacio">
+            <SinResultados
+              // El texto recién tecleado todavía no está en la dirección.
+              filtrado={filtrado.hayFiltros || filtrado.texto !== ''}
+              alLimpiar={filtrado.limpiar}
+              sinCoincidencias="Ningún vehículo coincide"
+            >
+              <p className="muted">No hay vehículos con posición.</p>
+            </SinResultados>
+          </li>
+        )}
       </ul>
     </aside>
   )

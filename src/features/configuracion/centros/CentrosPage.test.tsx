@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../../auth/sessionStore'
@@ -37,21 +38,23 @@ const llamadas = (metodo: string) =>
 
 function pantalla() {
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ToastProvider>
-        <SeccionContext
-          value={{
-            etiqueta: 'Centros de distribución',
-            grupo: 'Zonas',
-            permiso: 'GESTIONAR_ENTREGAS',
-          }}
-        >
-          <CentrosPage />
-        </SeccionContext>
-      </ToastProvider>
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ToastProvider>
+          <SeccionContext
+            value={{
+              etiqueta: 'Centros de distribución',
+              grupo: 'Zonas',
+              permiso: 'GESTIONAR_ENTREGAS',
+            }}
+          >
+            <CentrosPage />
+          </SeccionContext>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -72,9 +75,9 @@ describe('CentrosPage', () => {
 
     expect(await screen.findByText('CD Norte')).toBeInTheDocument()
     expect(screen.queryByText('CD Viejo')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Inactivos/ }))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'inactivos' } })
     expect(screen.getByText('CD Viejo')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Todos/ }))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'todos' } })
     expect(screen.getByText('CD Norte')).toBeInTheDocument()
   })
 
@@ -180,7 +183,7 @@ describe('CentrosPage', () => {
     await waitFor(() => expect(llamadas('PATCH')).toHaveLength(1))
     expect(JSON.parse(String(llamadas('PATCH')[0]![1]!.body))).toEqual({ active: false })
 
-    fireEvent.click(screen.getByRole('button', { name: /Inactivos/ }))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'inactivos' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Reactivar CD Viejo' }))
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reactivar' }),

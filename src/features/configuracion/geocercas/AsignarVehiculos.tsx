@@ -10,6 +10,7 @@ import {
   type Geocerca,
 } from './geocercasApi'
 import { Boton } from '../../../shared/ui/Boton'
+import { useTiposDeVehiculo } from '../alertas/useTiposDeVehiculo'
 
 interface Props {
   geocerca: Geocerca
@@ -18,6 +19,7 @@ interface Props {
 /** Asigna la geocerca a vehículos concretos: un `PUT` por vehículo, con aviso del resultado. */
 export function AsignarVehiculos({ geocerca }: Props) {
   const { avisar } = useToast()
+  const { nombreDe: nombreTipo } = useTiposDeVehiculo()
   const queryClient = useQueryClient()
   const [busqueda, setBusqueda] = useState('')
   const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set())
@@ -97,7 +99,7 @@ export function AsignarVehiculos({ geocerca }: Props) {
           {(asignados.data ?? []).map((v) => (
             <li key={v.id} className="geo__vehiculo">
               <span className="mono">{v.plate}</span>
-              <span className="muted">{v.type}</span>
+              <span className="muted">{nombreTipo(v.type)}</span>
               <Boton
                 icono="liberar"
                 tamano="sm"
@@ -138,7 +140,7 @@ export function AsignarVehiculos({ geocerca }: Props) {
                   onChange={() => alternar(v.id)}
                 />
                 <span className="mono">{v.plate}</span>
-                <span className="muted">{v.type}</span>
+                <span className="muted">{nombreTipo(v.type)}</span>
               </label>
             </li>
           ))}

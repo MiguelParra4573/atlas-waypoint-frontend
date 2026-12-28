@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useSessionStore } from '../../auth/sessionStore'
 import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { SeccionContext } from '../seccionActual'
@@ -22,10 +22,16 @@ const ENTREGA = {
   status: 'PENDING',
   actualArrivalAt: null,
 }
-const VEHICULOS = [
-  { vehicleId: 'v1', plate: 'PBA-1234', status: 'IDLE' },
-  { vehicleId: 'v2', plate: 'PCD-5678', status: 'DECOMMISSIONED' },
-]
+const asignable = (id: string, plate: string) => ({
+  id,
+  plate,
+  type: 'CAMION',
+  typeName: 'Camión',
+  status: 'IDLE',
+  capacityKg: null,
+  acceptsDeliveries: true,
+})
+const VEHICULOS = [asignable('v1', 'PBA-1234')]
 
 const CENTROS = [
   { id: 'c1', name: 'CD Norte', lat: -0.1, lon: -78.4, address: null, active: true },
@@ -46,11 +52,14 @@ function servidor(extra: (url: string, metodo: string) => Response | undefined) 
     const u = String(url)
     const respuesta = extra(u, init?.method ?? 'GET')
     if (respuesta) return Promise.resolve(respuesta)
-    if (u.includes('/deliveries/pending')) return Promise.resolve(pagina([ENTREGA]))
+    if (u.includes('/deliveries/assignable-vehicles')) {
+      return Promise.resolve(respuestaJson(VEHICULOS))
+    }
+    if (u.includes('/deliveries?')) return Promise.resolve(pagina([ENTREGA]))
     if (u.includes('/distribution-centers')) return Promise.resolve(pagina(CENTROS))
     if (u.includes('/delivery-window-templates')) return Promise.resolve(pagina(PLANTILLAS))
     if (u.includes('/locations')) return Promise.resolve(pagina(PUNTOS))
-    return Promise.resolve(respuestaJson(VEHICULOS))
+    return Promise.resolve(respuestaJson({}, 404))
   })
 }
 
@@ -71,30 +80,27 @@ const vehiculo = (id: string, plate: string, status: string, capacityKg: number)
   id,
   plate,
   type: 'CAMION',
+  typeName: 'Camión',
   status,
   capacityKg,
-  picoPlacaExemption: null,
+  acceptsDeliveries: status === 'IDLE' || status === 'ACTIVE',
 })
-
-function conPermisoDeFlota() {
-  useSessionStore.setState({
-    user: { email: 'a@b.c', role: 'ADMIN', permissions: ['GESTIONAR_FLOTA'] },
-  } as never)
-}
 
 function pantalla() {
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ToastProvider>
-        <SeccionContext
-          value={{ etiqueta: 'Entregas', grupo: 'Operación', permiso: 'GESTIONAR_ENTREGAS' }}
-        >
-          <EntregasPage />
-        </SeccionContext>
-      </ToastProvider>
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ToastProvider>
+          <SeccionContext
+            value={{ etiqueta: 'Entregas', grupo: 'Operación', permiso: 'GESTIONAR_ENTREGAS' }}
+          >
+            <EntregasPage />
+          </SeccionContext>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -102,7 +108,6 @@ describe('EntregasPage', () => {
   beforeEach(() => vi.stubGlobal('fetch', fetchMock))
   afterEach(() => {
     fetchMock.mockReset()
-    useSessionStore.setState({ user: null } as never)
     vi.unstubAllGlobals()
   })
 
@@ -242,14 +247,14 @@ describe('EntregasPage', () => {
   it('filtra por estado con GET /deliveries?status y pagina', async () => {
     const ENTREGADA = { ...ENTREGA, id: 'e2', vehicleId: 'v1', status: 'DELIVERED' }
     servidor((u) =>
-      u.includes('/deliveries?status=DELIVERED')
+      u.includes('status=DELIVERED')
         ? respuestaJson({ items: [ENTREGADA], page: 0, size: 10, total: 60 })
         : undefined,
     )
     pantalla()
     await screen.findByText('Sin asignar')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Entregada' }))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'DELIVERED' } })
 
     expect(await screen.findByText('PBA-1234')).toBeInTheDocument()
     expect(screen.getByText('1–10 de 60')).toBeInTheDocument()
@@ -332,26 +337,21 @@ describe('EntregasPage', () => {
     expect(screen.getByRole('button', { name: 'Asignar' })).toBeEnabled()
   })
 
-  it('con permiso de flota ofrece también los vehículos sin posición y explica los que no', async () => {
-    conPermisoDeFlota()
-    servidor((u) => {
-      if (u.includes('/vehicle-types')) {
-        return pagina([{ code: 'CAMION', name: 'Camión', active: true }])
-      }
-      if (u.includes('/vehicles?')) {
-        return pagina([
-          vehiculo('v1', 'PBA-1234', 'IDLE', 1000),
-          vehiculo('v3', 'PCA-0003', 'IDLE', 100),
-          vehiculo('v4', 'PCA-0004', 'MAINTENANCE', 1000),
-        ])
-      }
-      return undefined
-    })
+  it('ofrece todos los vehículos asignables y explica los que no', async () => {
+    servidor((u) =>
+      u.includes('/deliveries/assignable-vehicles')
+        ? respuestaJson([
+            vehiculo('v1', 'PBA-1234', 'IDLE', 1000),
+            vehiculo('v3', 'PCA-0003', 'IDLE', 100),
+            vehiculo('v4', 'PCA-0004', 'MAINTENANCE', 1000),
+          ])
+        : undefined,
+    )
     pantalla()
     await abrirVehiculos()
 
     expect(
-      await screen.findByRole('option', { name: /PBA-1234.*Camión · Disponible · 1000 kg/ }),
+      screen.getByRole('option', { name: /PBA-1234.*Camión · Disponible · 1000 kg/ }),
     ).not.toHaveAttribute('aria-disabled')
     expect(screen.getByRole('option', { name: /PCA-0003.*No admite 300 kg/ })).toHaveAttribute(
       'aria-disabled',
@@ -363,9 +363,31 @@ describe('EntregasPage', () => {
     )
   })
 
+  it('sin filtros pide las que faltan por asignar, y por vehículo y fechas las filtra el servidor', async () => {
+    servidor(() => undefined)
+    pantalla()
+    await screen.findByText('Sin asignar')
+    const ultima = () =>
+      new URL(
+        fetchMock.mock.calls.map(([u]) => String(u)).findLast((u) => u.includes('/deliveries?'))!,
+      ).searchParams
+    expect(ultima().get('unassigned')).toBe('true')
+    expect(ultima().get('order')).toBe('asc')
+
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-12-01' } })
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-12-02' } })
+    await waitFor(() => expect(ultima().get('hasta')).toBe('2026-12-03T05:00:00.000Z'))
+    expect(ultima().get('desde')).toBe('2026-12-01T05:00:00.000Z')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Más filtros' }))
+    await elegir(/^Vehículo/, /^PBA-1234/)
+    await waitFor(() => expect(ultima().get('vehicleId')).toBe('v1'))
+    expect(ultima().get('unassigned')).toBeNull()
+  })
+
   it('el vehículo actual que ya no está en la lista se ve por su placa', async () => {
     servidor((u) => {
-      if (u.includes('/deliveries/pending')) return pagina([{ ...ENTREGA, vehicleId: 'v9' }])
+      if (u.includes('/deliveries?')) return pagina([{ ...ENTREGA, vehicleId: 'v9' }])
       if (u.includes('/vehicles/v9/detail')) {
         return respuestaJson({ id: 'v9', plate: 'PBB-0009', status: 'DECOMMISSIONED' })
       }

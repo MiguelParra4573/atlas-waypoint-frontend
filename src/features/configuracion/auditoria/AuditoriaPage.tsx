@@ -1,23 +1,74 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { fechaHoraLarga } from '../../../shared/tiempo'
 import { Combobox } from '../../../shared/ui/Combobox'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
-import { Field, Input, Select } from '../../../shared/ui/Field'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
+import { SinResultados } from '../../../shared/ui/SinResultados'
+import type { Filtro } from '../../../shared/ui/filtros'
+import { useFiltros } from '../../../shared/ui/useFiltros'
+import { usePaginaDeFiltros } from '../../../shared/ui/usePaginaDeFiltros'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginacion } from '../../../shared/ui/usePaginacion'
 import {
+  ACCIONES_AUDITORIA,
   ENTIDADES_AUDITORIA,
   etiquetaAccionAuditoria,
   etiquetaEntidadAuditoria,
 } from '../../../shared/ui/etiquetas'
-import { validarFechaIso } from '../../../shared/validacion'
-import { type Usuario } from '../acceso/accesoApi'
-import { listarTodas } from '../listarTodas'
+import { CLAVE_USUARIOS, listarUsuarios, type Usuario } from '../acceso/accesoApi'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { listarAuditoria, rutaLegible, textoDetalle, type EntradaAuditoria } from './auditoriaApi'
 
-const SIN_FILTROS = { entityType: '', actorId: '', desde: '', hasta: '' }
+type Parametro = 'q' | 'entidad' | 'actor' | 'accion' | 'desde' | 'hasta'
+
+function filtrosDeAuditoria(
+  usuarios: readonly Usuario[],
+  estado: { cargando: boolean; fallo: boolean; reintentar: () => void },
+): Filtro<Parametro>[] {
+  return [
+    { tipo: 'busqueda', param: 'q', etiqueta: 'Buscar por correo o referencia' },
+    {
+      tipo: 'opciones',
+      param: 'entidad',
+      etiqueta: 'Entidad',
+      sinFiltro: 'Todas',
+      opciones: ENTIDADES_AUDITORIA.map((e) => ({
+        valor: e,
+        etiqueta: etiquetaEntidadAuditoria(e),
+      })),
+    },
+    {
+      tipo: 'opciones',
+      param: 'accion',
+      etiqueta: 'Acción',
+      sinFiltro: 'Todas',
+      opciones: ACCIONES_AUDITORIA.map((a) => ({ valor: a, etiqueta: etiquetaAccionAuditoria(a) })),
+    },
+    { tipo: 'rango', desde: 'desde', hasta: 'hasta', etiqueta: 'Fecha' },
+    {
+      tipo: 'lista',
+      param: 'actor',
+      etiqueta: 'Actor',
+      secundario: true,
+      nombreDe: (id) => usuarios.find((u) => u.id === id)?.fullName,
+      control: (campo) => (
+        <Combobox
+          {...campo}
+          opciones={usuarios.map((u) => ({
+            valor: u.id,
+            etiqueta: u.fullName,
+            detalle: u.active ? u.email : `${u.email} · Inactivo`,
+          }))}
+          alCambiar={(o) => campo.alCambiar(o?.valor ?? null)}
+          placeholder="Todos"
+          textoVacio="Ningún usuario coincide"
+          cargando={estado.cargando}
+          error={estado.fallo ? 'No se pudieron cargar los usuarios.' : null}
+          alReintentar={estado.reintentar}
+        />
+      ),
+    },
+  ]
+}
 
 const COLUMNAS: Columna<EntradaAuditoria>[] = [
   { id: 'fecha', encabezado: 'Fecha (Quito)', celda: (e) => fechaHoraLarga(e.at) },
@@ -45,98 +96,55 @@ const COLUMNAS: Columna<EntradaAuditoria>[] = [
 ]
 
 export function AuditoriaPage() {
-  const [filtros, setFiltros] = useState(SIN_FILTROS)
-  const paginacion = usePaginacion(JSON.stringify(filtros))
   const usuarios = useQuery({
-    queryKey: ['configuracion', 'usuarios-todos'],
-    queryFn: ({ signal }) => listarTodas<Usuario>('/users', { signal }),
+    queryKey: CLAVE_USUARIOS,
+    queryFn: ({ signal }) => listarUsuarios({ signal }),
   })
-
-  const errorDesde =
-    filtros.desde === '' ? null : validarFechaIso(filtros.desde, 'La fecha inicial')
-  const errorHasta = filtros.hasta === '' ? null : validarFechaIso(filtros.hasta, 'La fecha final')
-  const errorRango =
-    !errorDesde && !errorHasta && filtros.desde && filtros.hasta && filtros.desde > filtros.hasta
-      ? 'La fecha inicial no puede ser posterior a la final'
-      : null
-  const invalido = Boolean(errorDesde ?? errorHasta ?? errorRango)
+  const vista = useFiltros(
+    filtrosDeAuditoria(usuarios.data ?? [], {
+      cargando: usuarios.isPending,
+      fallo: usuarios.isError,
+      reintentar: () => void usuarios.refetch(),
+    }),
+  )
+  const { q, entidad, actor, accion, desde, hasta } = vista.valores
+  const filtros = {
+    q: q ?? '',
+    entityType: entidad ?? '',
+    actorId: actor ?? '',
+    action: accion ?? '',
+    desde: desde ?? '',
+    hasta: hasta ?? '',
+  }
+  const invalido = Boolean(vista.errores.desde)
 
   const consulta = useQuery({
-    queryKey: ['auditoria', filtros, paginacion.pagina, paginacion.tamano],
-    queryFn: () =>
-      listarAuditoria({ ...filtros, pagina: paginacion.pagina, tamano: paginacion.tamano }),
+    queryKey: ['auditoria', filtros, vista.pagina, vista.tamano],
+    queryFn: () => listarAuditoria({ ...filtros, pagina: vista.pagina, tamano: vista.tamano }),
     enabled: !invalido,
     placeholderData: keepPreviousData,
   })
-
-  function filtrar(cambio: Partial<typeof SIN_FILTROS>) {
-    setFiltros((f) => ({ ...f, ...cambio }))
-  }
-
   const total = consulta.data?.total ?? 0
-  const pagina = paginacion.limitar(consulta.isFetching ? undefined : consulta.data?.total)
+  const pagina = usePaginaDeFiltros(vista, consulta.isFetching ? undefined : consulta.data?.total)
 
   return (
-    <PaginaConfiguracion subtitulo={`${total} registros. Solo lectura.`}>
-      <div className="cfgbarra">
-        <Field etiqueta="Entidad">
-          {(p) => (
-            <Select
-              {...p}
-              value={filtros.entityType}
-              onChange={(e) => filtrar({ entityType: e.target.value })}
-            >
-              <option value="">Todas</option>
-              {ENTIDADES_AUDITORIA.map((e) => (
-                <option key={e} value={e}>
-                  {etiquetaEntidadAuditoria(e)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field etiqueta="Actor">
-          {(p) => (
-            <Combobox
-              {...p}
-              opciones={(usuarios.data ?? []).map((u) => ({
-                valor: u.id,
-                etiqueta: u.fullName,
-                detalle: u.active ? u.email : `${u.email} · Inactivo`,
-              }))}
-              valor={filtros.actorId || null}
-              alCambiar={(o) => filtrar({ actorId: o?.valor ?? '' })}
-              placeholder="Todos"
-              textoVacio="Ningún usuario coincide"
-              cargando={usuarios.isPending}
-              error={usuarios.isError ? 'No se pudieron cargar los usuarios.' : null}
-              alReintentar={() => void usuarios.refetch()}
-            />
-          )}
-        </Field>
-        <Field etiqueta="Desde" error={errorDesde ?? errorRango}>
-          {(p) => (
-            <Input
-              {...p}
-              type="date"
-              value={filtros.desde}
-              onChange={(e) => filtrar({ desde: e.target.value })}
-            />
-          )}
-        </Field>
-        <Field etiqueta="Hasta" error={errorHasta}>
-          {(p) => (
-            <Input
-              {...p}
-              type="date"
-              value={filtros.hasta}
-              onChange={(e) => filtrar({ hasta: e.target.value })}
-            />
-          )}
-        </Field>
-      </div>
+    <PaginaConfiguracion subtitulo="Solo lectura.">
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar auditoría"
+        resultados={consulta.data?.total}
+        unidad={['registro', 'registros']}
+      />
       {consulta.isError ? (
         <p role="alert">No se pudo cargar la auditoría.</p>
+      ) : consulta.data && total === 0 ? (
+        <SinResultados
+          filtrado={vista.hayFiltros}
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ningún registro coincide con los filtros"
+        >
+          <p className="a-h2">Todavía no hay registros</p>
+        </SinResultados>
       ) : (
         <DataTable
           etiqueta="Auditoría"
@@ -144,10 +152,9 @@ export function AuditoriaPage() {
           filas={consulta.data?.items ?? []}
           clave={(e) => e.id}
           cargando={consulta.isPending && !invalido}
-          vacio="Sin registros para estos filtros."
         />
       )}
-      <Paginador pagina={pagina} total={consulta.isError ? 0 : total} onCambio={paginacion.irA} />
+      <Paginador pagina={pagina} total={consulta.isError ? 0 : total} onCambio={vista.irA} />
     </PaginaConfiguracion>
   )
 }

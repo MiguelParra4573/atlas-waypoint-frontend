@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { useSessionStore } from '../auth/sessionStore'
 import type { VehicleAlert } from '../vehiculo/vehiculoApi'
-import type { FiltroEstado } from './listaFlota'
 
 /** Lo que hay que quedarse sobre un círculo para que aparezca su tarjeta. */
 export const RETARDO_APARECER_MS = 150
@@ -42,13 +41,11 @@ interface SeleccionState {
   ancla: Ancla | null
   /** A dónde devolver el foco al cerrar la tarjeta. */
   origen: HTMLElement | null
-  /** Búsqueda y filtro de la lista de la torre: siguen ahí al volver de otra pantalla. */
-  busqueda: string
-  filtro: FiltroEstado
+  /** Filtros de la torre como van en la dirección: se reponen al volver de otra pantalla. */
+  filtros: string
   /** Vehículo cuya ficha se abrió: al volver con «atrás» reaparece su tarjeta. */
   visto: string | null
-  buscar: (busqueda: string) => void
-  filtrar: (filtro: FiltroEstado) => void
+  recordarFiltros: (filtros: string) => void
   recordar: (visto: string | null) => void
   /** Vehículo que se pidió ver en el mapa y no está en él. */
   sinPosicion: string | null
@@ -94,11 +91,9 @@ export const useSeleccionStore = create<SeleccionState>((set, get) => {
   return {
     ...VACIO,
     // Fuera de VACIO: cerrar la tarjeta o salir de la torre no los borra.
-    busqueda: '',
-    filtro: 'TODOS',
+    filtros: '',
     visto: null,
-    buscar: (busqueda) => set({ busqueda }),
-    filtrar: (filtro) => set({ filtro }),
+    recordarFiltros: (filtros) => set({ filtros }),
     recordar: (visto) => set({ visto }),
     avisarSinPosicion: (sinPosicion) => set({ sinPosicion }),
     senalar: (senalado) => set({ senalado }),
@@ -143,6 +138,6 @@ export const useSeleccionStore = create<SeleccionState>((set, get) => {
 // Lo que buscaba una persona no lo ve la siguiente que entre en la misma pestaña.
 useSessionStore.subscribe((estado, previo) => {
   if (previo.user && previo.user.id !== estado.user?.id) {
-    useSeleccionStore.setState({ busqueda: '', filtro: 'TODOS', visto: null })
+    useSeleccionStore.setState({ filtros: '', visto: null })
   }
 })

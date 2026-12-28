@@ -18,7 +18,15 @@ export function SinResultados({ filtrado, alLimpiar, sinCoincidencias, children 
       {filtrado ? (
         <>
           <p className="a-h2">{sinCoincidencias}</p>
-          <Boton icono="limpiar" tamano="alto" onClick={alLimpiar}>
+          <Boton
+            icono="limpiar"
+            tamano="alto"
+            onClick={() => {
+              // El botón desaparece: antes, el foco pasa a la barra de filtros.
+              document.querySelector<HTMLElement>('[role="search"]')?.focus()
+              alLimpiar()
+            }}
+          >
             Limpiar filtros
           </Boton>
         </>

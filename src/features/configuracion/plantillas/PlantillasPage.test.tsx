@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
@@ -17,21 +18,23 @@ const llamadas = (metodo: string) =>
 
 function pantalla() {
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ToastProvider>
-        <SeccionContext
-          value={{
-            etiqueta: 'Plantillas de ventana',
-            grupo: 'Operación',
-            permiso: 'GESTIONAR_ENTREGAS',
-          }}
-        >
-          <PlantillasPage />
-        </SeccionContext>
-      </ToastProvider>
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ToastProvider>
+          <SeccionContext
+            value={{
+              etiqueta: 'Plantillas de ventana',
+              grupo: 'Operación',
+              permiso: 'GESTIONAR_ENTREGAS',
+            }}
+          >
+            <PlantillasPage />
+          </SeccionContext>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -49,7 +52,7 @@ describe('PlantillasPage', () => {
     const fila = within(await screen.findByRole('row', { name: /Mañana/ }))
     expect(fila.getByText('08:00 – 12:00')).toBeInTheDocument()
     expect(screen.queryByText('Vieja')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Inactivas/ }))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'inactivos' } })
     expect(screen.getByText('Vieja')).toBeInTheDocument()
   })
 
@@ -117,7 +120,7 @@ describe('PlantillasPage', () => {
     await waitFor(() => expect(llamadas('PATCH')).toHaveLength(1))
     expect(JSON.parse(String(llamadas('PATCH')[0]![1]!.body))).toEqual({ active: false })
 
-    fireEvent.click(screen.getByRole('button', { name: /Inactivas/ }))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'inactivos' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Reactivar Vieja' }))
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reactivar' }),

@@ -3,6 +3,7 @@ import { Boton } from '../../../shared/ui/Boton'
 import type { Columna } from '../../../shared/ui/DataTable'
 import { MenuAcciones, type Accion } from '../../../shared/ui/MenuAcciones'
 import type { Usuario } from '../acceso/accesoApi'
+import { temporalVencida } from './temporal'
 
 export type AccionDeFila = 'editar' | 'restablecer' | 'sesiones' | 'desactivar' | 'reactivar'
 
@@ -10,15 +11,6 @@ interface Contexto {
   nombreDe: (code: string) => string
   yoId: string | undefined
   onAccion: (accion: AccionDeFila, usuario: Usuario) => void
-}
-
-function temporalVencida(u: Usuario): boolean {
-  return (
-    u.active &&
-    u.mustChangePassword &&
-    u.temporaryPasswordExpiresAt !== null &&
-    Date.parse(u.temporaryPasswordExpiresAt) <= Date.now()
-  )
 }
 
 /** Lo que va tras «Más»: depende de si la fila es la propia y de si el usuario está activo. */

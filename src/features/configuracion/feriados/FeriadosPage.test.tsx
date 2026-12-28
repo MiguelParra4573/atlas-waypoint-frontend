@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { fetchMock, respuestaJson } from '../../auth/testing'
@@ -30,17 +31,19 @@ function servidor(anios = ANIOS, escritura?: () => Response) {
 
 function pantalla() {
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ToastProvider>
-        <SeccionContext
-          value={{ etiqueta: 'Feriados', grupo: 'Operación', permiso: 'GESTIONAR_ALERTAS' }}
-        >
-          <FeriadosPage />
-        </SeccionContext>
-      </ToastProvider>
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ToastProvider>
+          <SeccionContext
+            value={{ etiqueta: 'Feriados', grupo: 'Operación', permiso: 'GESTIONAR_ALERTAS' }}
+          >
+            <FeriadosPage />
+          </SeccionContext>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -67,7 +70,7 @@ describe('FeriadosPage', () => {
     pantalla()
 
     expect(await screen.findByText('Navidad')).toBeInTheDocument()
-    expect(screen.getByLabelText('Año')).toHaveValue('2026')
+    expect(screen.getByLabelText('Año')).toHaveDisplayValue('2026')
   })
 
   it('lista la fecha legible, sin correr el día, con día de la semana y clase', async () => {
@@ -80,7 +83,7 @@ describe('FeriadosPage', () => {
     expect(within(fila).getByText('1 de enero de 2027')).toBeInTheDocument()
     expect(within(fila).getByText('viernes')).toBeInTheDocument()
     expect(within(fila).getByText('Feriado')).toBeInTheDocument()
-    expect(screen.getByText('Suspensión')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('Suspensión')).toBeInTheDocument()
   })
 
   it('avisa si el año en curso o el siguiente no tiene feriados', async () => {
@@ -131,7 +134,7 @@ describe('FeriadosPage', () => {
       name: 'Carnaval',
       kind: 'FERIADO',
     })
-    expect(screen.getByLabelText('Año')).toHaveValue('2027')
+    await waitFor(() => expect(screen.getByLabelText('Año')).toHaveValue('2027'))
   })
 
   it('valida fecha y nombre', () => {

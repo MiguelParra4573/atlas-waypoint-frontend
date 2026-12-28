@@ -24,6 +24,8 @@ interface Base {
   mensaje: ReactNode
   /** Acción destructiva: el botón de confirmar sale en rojo. */
   peligro?: boolean
+  /** Cómo se llama no seguir adelante; por omisión, «Cancelar». */
+  textoCancelar?: string
   procesando?: boolean
   /** No deja cancelar mientras procesa; quien lo use debe acotar la duración de la petición. */
   bloqueado?: boolean
@@ -41,6 +43,7 @@ export function ConfirmDialog({
   textoConfirmar = 'Confirmar',
   iconoConfirmar = 'confirmar',
   peligro = false,
+  textoCancelar = 'Cancelar',
   procesando = false,
   bloqueado = false,
   onConfirmar,
@@ -99,7 +102,7 @@ export function ConfirmDialog({
         </p>
         <div className="dialogo__acciones">
           <Boton ref={cancelar} icono="cancelar" disabled={sinSalida} onClick={onCancelar}>
-            Cancelar
+            {textoCancelar}
           </Boton>
           <Boton
             icono={iconoConfirmar}

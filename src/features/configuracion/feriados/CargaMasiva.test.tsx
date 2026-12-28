@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { fetchMock, respuestaJson } from '../../auth/testing'
@@ -23,17 +24,19 @@ function servidor({
 
 function abrir() {
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ToastProvider>
-        <SeccionContext
-          value={{ etiqueta: 'Feriados', grupo: 'Operación', permiso: 'GESTIONAR_ALERTAS' }}
-        >
-          <FeriadosPage />
-        </SeccionContext>
-      </ToastProvider>
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ToastProvider>
+          <SeccionContext
+            value={{ etiqueta: 'Feriados', grupo: 'Operación', permiso: 'GESTIONAR_ALERTAS' }}
+          >
+            <FeriadosPage />
+          </SeccionContext>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
   fireEvent.click(screen.getByRole('button', { name: 'Carga masiva' }))
 }
@@ -176,7 +179,7 @@ describe('Carga masiva de feriados', () => {
       await screen.findByText('Carga completa: 1 nuevo, 0 actualizados, 1 omitido'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Año')).toHaveValue('2027')
+    await waitFor(() => expect(screen.getByLabelText('Año')).toHaveValue('2027'))
     expect(envios()).toHaveLength(1)
     expect(envios()[0]!.url).toMatch(/\/holidays\/bulk$/)
     expect(envios()[0]!.cuerpo).toEqual({

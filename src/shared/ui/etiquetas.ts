@@ -91,7 +91,7 @@ export function tonoEstadoVehiculo(estado: string): Tono {
   }
 }
 
-export const etiquetaAccionAuditoria = mapa({
+const ACCIONES: Record<string, string> = {
   CREAR: 'Crear',
   CARGA_MASIVA: 'Carga masiva',
   EDITAR: 'Editar',
@@ -108,7 +108,10 @@ export const etiquetaAccionAuditoria = mapa({
   CAMBIAR_PERMISOS: 'Cambiar permisos',
   RESTABLECER_CONTRASENA: 'Restablecer contraseña',
   CERRAR_SESION: 'Cerrar sesión',
-})
+}
+export const etiquetaAccionAuditoria = mapa(ACCIONES)
+/** Las acciones que registra la auditoría, en el orden del selector. */
+export const ACCIONES_AUDITORIA: readonly string[] = Object.keys(ACCIONES)
 
 /** Entidades auditables, en el orden del selector; la clave es el primer segmento de la ruta. */
 export const ENTIDADES_AUDITORIA = [

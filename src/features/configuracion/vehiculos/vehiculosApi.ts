@@ -53,6 +53,9 @@ export interface ConsultaVehiculos {
   /** Sin estado el backend devuelve los operativos (sin retirados). */
   status?: EstadoVehiculo
   q?: string
+  type?: string
+  /** Con una exención de pico y placa vigente hoy, o sin ella. */
+  picoPlacaExempt?: boolean
   page: number
   size: number
 }
@@ -64,11 +67,20 @@ export interface PaginaVehiculos {
   total: number
 }
 
-/** Una página filtrada en el servidor (estado y búsqueda por placa), ordenada por placa. */
-export function consultarVehiculos({ status, q, page, size }: ConsultaVehiculos) {
+/** Una página filtrada en el servidor, ordenada por placa. */
+export function consultarVehiculos({
+  status,
+  q,
+  type,
+  picoPlacaExempt,
+  page,
+  size,
+}: ConsultaVehiculos) {
   const params = new URLSearchParams({ page: String(page), size: String(size) })
   if (status) params.set('status', status)
   if (q?.trim()) params.set('q', q.trim())
+  if (type) params.set('type', type)
+  if (picoPlacaExempt !== undefined) params.set('picoPlacaExempt', String(picoPlacaExempt))
   return apiFetch<PaginaVehiculos>(`/vehicles?${params}`)
 }
 

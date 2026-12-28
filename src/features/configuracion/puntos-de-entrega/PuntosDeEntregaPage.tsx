@@ -6,7 +6,12 @@ import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
 import { Field, Input } from '../../../shared/ui/Field'
 import { InputFiltrado } from '../../../shared/ui/InputFiltrado'
-import { FilterChips } from '../../../shared/ui/FilterChips'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
+import { SinResultados } from '../../../shared/ui/SinResultados'
+import type { Filtro } from '../../../shared/ui/filtros'
+import { coincideTexto, filtroDeActivos, pasaActivo } from '../../../shared/ui/filtrosComunes'
+import { useFiltros } from '../../../shared/ui/useFiltros'
+import { useListaPaginada } from '../../../shared/ui/usePaginaDeFiltros'
 import {
   filtrarMetros,
   LARGO_MAXIMO,
@@ -22,7 +27,6 @@ import { CamposCoordenadas } from '../CamposCoordenadas'
 import { BuscadorDeLugares } from '../lugares/BuscadorDeLugares'
 import { useLugarElegido } from '../lugares/useLugarElegido'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { MapaPuntos } from './MapaPuntos'
 import {
@@ -31,12 +35,16 @@ import {
   crearPunto,
   desactivarPunto,
   listarPuntos,
-  type EstadoPuntos,
   type PuntoDeEntrega,
 } from './puntosApi'
 import { Boton } from '../../../shared/ui/Boton'
 
 const RADIO_POR_DEFECTO = 100
+
+const FILTROS: readonly Filtro<'q' | 'estado'>[] = [
+  { tipo: 'busqueda', param: 'q', etiqueta: 'Buscar puntos' },
+  filtroDeActivos('estado', { porDefecto: 'activos' }),
+]
 
 interface Formulario {
   name: string
@@ -109,13 +117,18 @@ function columnasPuntos(
 export function PuntosDeEntregaPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
-  const [filtro, setFiltro] = useState<EstadoPuntos>('true')
+  const vista = useFiltros(FILTROS)
+  const { q, estado } = vista.valores
+  // Todos, también los inactivos: se filtran aquí y el formulario enseña los activos en su mapa.
   const consulta = useQuery({
-    queryKey: [...CLAVE_PUNTOS, filtro],
-    queryFn: ({ signal }) => listarPuntos(filtro, { signal }),
+    queryKey: [...CLAVE_PUNTOS, 'all'],
+    queryFn: ({ signal }) => listarPuntos('all', { signal }),
   })
   const puntos = consulta.data ?? []
-  const pag = usePaginaEnPantalla(consulta.data, filtro)
+  const filtrados = puntos.filter(
+    (p) => pasaActivo(p.active, estado, 'activos') && coincideTexto(q, p.name),
+  )
+  const pag = useListaPaginada(vista, consulta.data && filtrados)
 
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null)
   const [panel, setPanel] = useState(false)
@@ -191,7 +204,7 @@ export function PuntosDeEntregaPage() {
   /** Elegido en el mapa: se marca su fila y la tabla salta a su página. */
   function seleccionar(id: string) {
     setSeleccionadoId(id)
-    pag.irAFila(puntos.findIndex((p) => p.id === id))
+    pag.irAFila(filtrados.findIndex((p) => p.id === id))
   }
   function abrirPanel() {
     setForm(VACIO)
@@ -225,39 +238,42 @@ export function PuntosDeEntregaPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${puntos.length} puntos. Sirven de origen y destino de las entregas.`}
+      subtitulo="Sirven de origen y destino de las entregas."
       acciones={
         <Boton icono="crear" variante="primaria" onClick={abrirPanel}>
           Nuevo punto
         </Boton>
       }
     >
-      <div className="cfgbarra">
-        <FilterChips<EstadoPuntos>
-          etiqueta="Filtrar por estado"
-          valor={filtro}
-          onCambio={setFiltro}
-          opciones={[
-            { valor: 'true', etiqueta: 'Activos' },
-            { valor: 'false', etiqueta: 'Inactivos' },
-            { valor: 'all', etiqueta: 'Todos' },
-          ]}
-        />
-      </div>
-      {consulta.isError && <p role="alert">No se pudieron cargar los puntos de entrega.</p>}
-      <DataTable
-        etiqueta="Puntos de entrega"
-        columnas={columnas}
-        filas={pag.visibles}
-        clave={(p) => p.id}
-        seleccionada={seleccionadoId}
-        cargando={consulta.isPending}
-        vacio="Todavía no hay puntos de entrega."
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar puntos de entrega"
+        resultados={consulta.data ? filtrados.length : undefined}
+        unidad={['punto', 'puntos']}
       />
+      {consulta.isError && <p role="alert">No se pudieron cargar los puntos de entrega.</p>}
+      {consulta.data && filtrados.length === 0 ? (
+        <SinResultados
+          filtrado={vista.hayFiltros}
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ningún punto coincide con los filtros"
+        >
+          <p className="a-h2">No hay puntos de entrega activos</p>
+        </SinResultados>
+      ) : (
+        <DataTable
+          etiqueta="Puntos de entrega"
+          columnas={columnas}
+          filas={pag.visibles}
+          clave={(p) => p.id}
+          seleccionada={seleccionadoId}
+          cargando={consulta.isPending}
+        />
+      )}
       <Paginador pagina={pag.pagina} total={pag.total} onCambio={pag.irA} />
       <div style={{ marginTop: 24 }}>
         <MapaPuntos
-          puntos={puntos.filter((p) => p.active)}
+          puntos={filtrados.filter((p) => p.active)}
           seleccionadoId={seleccionadoId}
           onSeleccionar={seleccionar}
         />
@@ -315,7 +331,7 @@ export function PuntosDeEntregaPage() {
         <p className="a-field__ayuda">Haz clic en el mapa para elegir la ubicación.</p>
         <BuscadorDeLugares elegido={buscado} alElegir={setBuscado} alUsarPunto={elegirEnMapa} />
         <MapaPuntos
-          puntos={puntos}
+          puntos={puntos.filter((p) => p.active)}
           elegido={elegido}
           onElegir={elegirEnMapa}
           buscado={buscado}

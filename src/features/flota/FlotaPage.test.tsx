@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../auth/sessionStore'
@@ -34,12 +34,12 @@ vi.mock('../alertas/useAlertasEnPanel', async (importar) => {
 const A = '11111111-1111-1111-1111-111111111111'
 const B = '22222222-2222-2222-2222-222222222222'
 
-function pantalla() {
+function pantalla(ruta = '/flota') {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <MemoryRouter initialEntries={['/flota']}>
+      <MemoryRouter initialEntries={[ruta]}>
         <Routes>
           <Route path="/flota" element={<FlotaPage />} />
           <Route path="/vehiculos/:id" element={<h1>Detalle</h1>} />
@@ -110,7 +110,7 @@ describe('FlotaPage', () => {
     fetchMock.mockReset()
     vi.unstubAllGlobals()
     useFlotaStore.getState().reiniciar()
-    useSeleccionStore.setState({ busqueda: '', filtro: 'TODOS' })
+    useSeleccionStore.setState({ filtros: '' })
     useSessionStore.getState().clear()
   })
 
@@ -162,8 +162,52 @@ describe('FlotaPage', () => {
     pantalla()
     await within(await cargada()).findByRole('button', { name: /^ABC123/ })
     fireEvent.click(screen.getByRole('button', { name: 'Disponible 1' }))
-    expect(lista().queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(lista().queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument(),
+    )
     expect(lista().getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
+  })
+
+  it('«Más filtros» deja solo los que no tienen señal, en la lista y en el mapa', async () => {
+    pantalla()
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    fireEvent.click(screen.getByRole('button', { name: 'Más filtros' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Sin señal' }))
+
+    await waitFor(() => expect(screen.getByTestId('mapa')).toHaveTextContent('1 marcadores'))
+    expect(lista().getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Activo 1' })).toBeInTheDocument()
+  })
+
+  it('los totales son solo de estados reales y «?estado=TODOS» no filtra nada', async () => {
+    pantalla('/flota?estado=TODOS')
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    expect(lista().getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Estado')).toHaveDisplayValue('Operativos')
+    const totales = within(screen.getByRole('list', { name: 'Vehículos por estado' }))
+    expect(totales.getAllByRole('button')).toHaveLength(4)
+    expect(totales.queryByRole('button', { name: /^Todos/ })).not.toBeInTheDocument()
+  })
+
+  it('mientras se teclea una placa que no existe no dice que la flota está sin posición', async () => {
+    pantalla()
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'qqq' } })
+    expect(lista().getByText('Ningún vehículo coincide')).toBeInTheDocument()
+    expect(lista().queryByText('No hay vehículos con posición.')).not.toBeInTheDocument()
+  })
+
+  it('salir nada más escribir no pierde la placa buscada', async () => {
+    pantalla()
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'abc' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ver detalle de ABC123' }))
+    cleanup()
+
+    pantalla()
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    expect(screen.getByLabelText('Buscar placa')).toHaveValue('abc')
+    expect(lista().queryByRole('button', { name: /^ZZZ999/ })).not.toBeInTheDocument()
   })
 
   it('el botón Ver detalle de la fila navega a la ficha', async () => {
@@ -175,13 +219,17 @@ describe('FlotaPage', () => {
   it('muestra chips con conteos, cifras calculadas y la leyenda del mapa', async () => {
     pantalla()
     await within(await cargada()).findByRole('button', { name: /^ABC123/ })
-    expect(screen.getByRole('button', { name: 'Todos 2' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Activo 1' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Estado')).toHaveDisplayValue('Operativos')
+    const activo = screen.getByRole('button', { name: 'Activo 1' })
+    fireEvent.click(activo)
+    await waitFor(() => expect(activo).toHaveAttribute('aria-pressed', 'true'))
+    // Los totales son de toda la flota: filtrar no los cambia.
+    expect(screen.getByRole('button', { name: 'Disponible 1' })).toBeInTheDocument()
     expect(screen.getByText('Quito')).toBeInTheDocument()
     const kpis = within(screen.getByRole('region', { name: 'Indicadores' }))
     expect(kpis.getByText('Vehículos con señal').nextElementSibling).toHaveTextContent('1 de 2')
     const leyenda = within(screen.getByRole('group', { name: 'Leyenda del mapa' }))
-    expect(leyenda.getByText('Sin señal').nextElementSibling).toHaveTextContent('1')
+    expect(leyenda.getByText('Sin señal')).toBeInTheDocument()
   })
 
   it('los de baja quedan fuera del mapa, la lista y las cifras salvo con su filtro', async () => {
@@ -212,7 +260,7 @@ describe('FlotaPage', () => {
 
     expect(lista().queryByRole('button', { name: /BAJ001/ })).not.toBeInTheDocument()
     expect(screen.getByTestId('mapa')).toHaveTextContent('1 marcadores')
-    expect(screen.getByRole('button', { name: 'Todos 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Activo 1' })).toBeInTheDocument()
     const kpis = within(screen.getByRole('region', { name: 'Indicadores' }))
     expect(kpis.getByText('Vehículos con señal').nextElementSibling).toHaveTextContent('1 de 1')
     const leyenda = within(screen.getByRole('group', { name: 'Leyenda del mapa' }))
@@ -220,7 +268,7 @@ describe('FlotaPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'De baja 1' }))
 
-    expect(lista().getByRole('button', { name: /^BAJ001/ })).toBeInTheDocument()
+    expect(await lista().findByRole('button', { name: /^BAJ001/ })).toBeInTheDocument()
     expect(lista().queryByRole('button', { name: /^ABC123/ })).not.toBeInTheDocument()
     expect(leyenda.getByText('De baja')).toBeInTheDocument()
   })

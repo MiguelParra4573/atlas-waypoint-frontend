@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../../auth/sessionStore'
@@ -39,17 +40,23 @@ const PUNTOS = [
 
 function pantalla(node: ReactNode = <PuntosDeEntregaPage />) {
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ToastProvider>
-        <SeccionContext
-          value={{ etiqueta: 'Puntos de entrega', grupo: 'Zonas', permiso: 'GESTIONAR_GEOCERCAS' }}
-        >
-          {node}
-        </SeccionContext>
-      </ToastProvider>
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ToastProvider>
+          <SeccionContext
+            value={{
+              etiqueta: 'Puntos de entrega',
+              grupo: 'Zonas',
+              permiso: 'GESTIONAR_GEOCERCAS',
+            }}
+          >
+            {node}
+          </SeccionContext>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -127,32 +134,31 @@ describe('PuntosDeEntregaPage', () => {
     expect(screen.getAllByTestId('circulo').map((c) => c.textContent)).toEqual(['150', '80'])
   })
 
-  it('filtra por activos, inactivos y todos con el parámetro active del backend', async () => {
-    fetchMock.mockImplementation((url) =>
+  it('filtra por activos, inactivos y todos sobre la lista completa', async () => {
+    fetchMock.mockImplementation(() =>
       Promise.resolve(
         respuestaJson({
-          items: String(url).includes('active=false')
-            ? [{ ...PUNTOS[0]!, id: 'p9', name: 'Vieja Bodega', active: false }]
-            : PUNTOS,
+          items: [...PUNTOS, { ...PUNTOS[0]!, id: 'p9', name: 'Vieja Bodega', active: false }],
           page: 0,
           size: 200,
-          total: 1,
+          total: 3,
         }),
       ),
     )
     pantalla()
     await screen.findByText('Bodega Norte')
-    expect(String(fetchMock.mock.calls[0]![0])).toContain('/locations?active=true')
+    expect(String(fetchMock.mock.calls[0]![0])).toContain('/locations?active=all')
+    expect(screen.queryByText('Vieja Bodega')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Inactivos' }))
-    expect(await screen.findByText('Vieja Bodega')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'inactivos' } })
+    expect(screen.getByText('Vieja Bodega')).toBeInTheDocument()
+    expect(screen.queryByText('Bodega Norte')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Desactivar Vieja Bodega' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Borrar Vieja Bodega' })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Todos' }))
-    await waitFor(() =>
-      expect(String(fetchMock.mock.calls.at(-1)![0])).toContain('/locations?active=all'),
-    )
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'todos' } })
+    expect(screen.getByText('Bodega Norte')).toBeInTheDocument()
+    expect(screen.getByText('3 puntos')).toBeInTheDocument()
   })
 
   it('crea un punto con la ubicación elegida con clic en el mapa', async () => {
@@ -164,7 +170,7 @@ describe('PuntosDeEntregaPage', () => {
       ),
     )
     pantalla()
-    await screen.findByText('Todavía no hay puntos de entrega.')
+    await screen.findByText('No hay puntos de entrega activos')
 
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo punto' }))
     fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: 'Nuevo' } })

@@ -114,6 +114,10 @@
   .filtros__busqueda > .i {
     top: 12px;
   }
+  /* Con menos de 16 px, el celular acerca la pantalla al enfocar el campo. */
+  .filtros__busqueda > .a-input {
+    font-size: 16px;
+  }
   .filtros__panel .a-input,
   .filtros__panel .a-casilla {
     min-height: 44px;

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
@@ -48,15 +49,17 @@ function llamadas() {
 function pantalla() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={client}>
-      <ToastProvider>
-        <SeccionContext
-          value={{ etiqueta: 'Conductores', grupo: 'Flota', permiso: 'GESTIONAR_FLOTA' }}
-        >
-          <ConductoresPage />
-        </SeccionContext>
-      </ToastProvider>
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <ToastProvider>
+          <SeccionContext
+            value={{ etiqueta: 'Conductores', grupo: 'Flota', permiso: 'GESTIONAR_FLOTA' }}
+          >
+            <ConductoresPage />
+          </SeccionContext>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -73,8 +76,8 @@ describe('ConductoresPage', () => {
     enrutar()
     pantalla()
     expect(await screen.findByText('Ana Pérez')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Activos/ })).toHaveTextContent('1')
-    fireEvent.click(screen.getByRole('button', { name: /^Inactivos/ }))
+    expect(screen.getByText('2 conductores')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'inactivos' } })
     expect(screen.getByText('Luis Mora')).toBeInTheDocument()
     expect(screen.queryByText('Ana Pérez')).toBeNull()
     expect(screen.getByRole('button', { name: 'Reactivar Luis Mora' })).toBeInTheDocument()
@@ -167,7 +170,9 @@ describe('ConductoresPage', () => {
     pantalla()
     await screen.findByText('Ana Pérez')
     fireEvent.click(screen.getByRole('button', { name: 'Asignar vehículo a Ana Pérez' }))
-    fireEvent.click(await screen.findByRole('combobox', { name: /^Vehículo/ }))
+    fireEvent.click(
+      await within(screen.getByRole('dialog')).findByRole('combobox', { name: /^Vehículo/ }),
+    )
     const opcion = await screen.findByRole('option', { name: /PBA-1234/ })
     expect(screen.queryByRole('option', { name: /PCD-5678/ })).toBeNull()
     fireEvent.click(opcion)
@@ -189,7 +194,9 @@ describe('ConductoresPage', () => {
     pantalla()
     await screen.findByText('Ana Pérez')
     fireEvent.click(screen.getByRole('button', { name: 'Asignar vehículo a Ana Pérez' }))
-    fireEvent.click(await screen.findByRole('combobox', { name: /^Vehículo/ }))
+    fireEvent.click(
+      await within(screen.getByRole('dialog')).findByRole('combobox', { name: /^Vehículo/ }),
+    )
     fireEvent.click(await screen.findByRole('option', { name: /PBA-1234/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Asignar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('El conductor está inactivo')

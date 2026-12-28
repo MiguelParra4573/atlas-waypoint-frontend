@@ -1,21 +1,22 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { esApiError } from '../../../shared/api/problem'
 import { Boton } from '../../../shared/ui/Boton'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable } from '../../../shared/ui/DataTable'
-import { Input, Select } from '../../../shared/ui/Field'
-import { FilterChips } from '../../../shared/ui/FilterChips'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
+import { SinResultados } from '../../../shared/ui/SinResultados'
+import { useFiltros } from '../../../shared/ui/useFiltros'
+import { useListaPaginada } from '../../../shared/ui/usePaginaDeFiltros'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginacion } from '../../../shared/ui/usePaginacion'
 import { useToast } from '../../../shared/ui/useToast'
-import { useValorDiferido } from '../../../shared/ui/useValorDiferido'
 import { useSessionStore } from '../../auth/sessionStore'
 import { CLAVE_PERFIL } from '../../perfil/clavePerfil'
 import {
-  consultarUsuarios,
+  CLAVE_USUARIOS,
   desactivarUsuario,
   listarRoles,
+  listarUsuarios,
   nombreRol,
   reactivarUsuario,
   restablecerContrasena,
@@ -25,12 +26,11 @@ import '../acceso/acceso.css'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { AvisoTemporal } from './AvisoTemporal'
 import { columnasUsuarios, type AccionDeFila } from './columnasUsuarios'
+import { filtrarUsuarios, filtrosDeUsuarios } from './filtrosUsuarios'
 import { SesionesModal } from './SesionesModal'
 import { conTemporal, type Temporal } from './temporal'
 import { UsuarioPanel } from './UsuarioPanel'
 import './usuarios.css'
-
-type Filtro = 'todos' | 'activos' | 'inactivos'
 
 interface Confirmacion {
   accion: Exclude<AccionDeFila, 'editar' | 'sesiones'>
@@ -68,25 +68,15 @@ export function UsuariosPage() {
   const { avisar } = useToast()
   const cliente = useQueryClient()
   const yoId = useSessionStore((s) => s.user?.id)
-  const [busqueda, setBusqueda] = useState('')
-  const [filtro, setFiltro] = useState<Filtro>('todos')
-  const [rolFiltro, setRolFiltro] = useState('')
-  const q = useValorDiferido(busqueda.trim())
-  const paginacion = usePaginacion(JSON.stringify([rolFiltro, filtro, q]))
-  const consulta = {
-    ...(rolFiltro && { role: rolFiltro }),
-    ...(filtro !== 'todos' && { active: filtro === 'activos' }),
-    q,
-    page: paginacion.pagina,
-    size: paginacion.tamano,
-  }
   const usuarios = useQuery({
-    queryKey: ['usuarios', consulta],
-    queryFn: () => consultarUsuarios(consulta),
-    placeholderData: keepPreviousData,
+    queryKey: CLAVE_USUARIOS,
+    queryFn: ({ signal }) => listarUsuarios({ signal }),
   })
   const roles = useQuery({ queryKey: ['roles'], queryFn: listarRoles })
-  const pagina = paginacion.limitar(usuarios.isFetching ? undefined : usuarios.data?.total)
+  const catalogo = roles.data?.items ?? []
+  const vista = useFiltros(filtrosDeUsuarios(catalogo))
+  const filtrados = filtrarUsuarios(usuarios.data ?? [], vista.valores)
+  const pag = useListaPaginada(vista, usuarios.data && filtrados)
 
   /** `undefined`: cerrado; `null`: alta; con un usuario, edición. */
   const [editando, setEditando] = useState<Usuario | null | undefined>(undefined)
@@ -97,9 +87,6 @@ export function UsuariosPage() {
   // pantalla.
   const [temporales, setTemporales] = useState<Temporal[]>([])
 
-  const lista = usuarios.data?.items ?? []
-  const catalogo = roles.data?.items ?? []
-  const codigosRol = catalogo.map((r) => r.code)
   const nombreDe = (code: string) => nombreRol(catalogo, code)
 
   const refrescar = () => cliente.invalidateQueries({ queryKey: ['usuarios'] })
@@ -142,7 +129,6 @@ export function UsuariosPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${usuarios.data?.total ?? 0} usuarios`}
       acciones={
         <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
           Crear usuario
@@ -159,57 +145,34 @@ export function UsuariosPage() {
           }
         />
       ))}
-      <div className="acc__barra">
-        <div className="acc__buscar a-search">
-          <Input
-            type="search"
-            aria-label="Buscar nombre o correo"
-            placeholder="Buscar nombre o correo"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-          />
-        </div>
-        <FilterChips<Filtro>
-          etiqueta="Filtrar por estado"
-          valor={filtro}
-          onCambio={setFiltro}
-          opciones={[
-            { valor: 'todos', etiqueta: 'Todos' },
-            { valor: 'activos', etiqueta: 'Activos' },
-            { valor: 'inactivos', etiqueta: 'Inactivos' },
-          ]}
-        />
-        <Select
-          aria-label="Filtrar por rol"
-          value={rolFiltro}
-          onChange={(e) => setRolFiltro(e.target.value)}
-        >
-          <option value="">Todos los roles</option>
-          {codigosRol.map((c) => (
-            <option key={c} value={c}>
-              {nombreDe(c)}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar usuarios"
+        resultados={usuarios.data ? filtrados.length : undefined}
+        unidad={['usuario', 'usuarios']}
+      />
       {usuarios.isError ? (
         <p role="alert" className="acc__error">
           No se pudieron cargar los usuarios: {mensaje(usuarios.error)}
         </p>
+      ) : usuarios.data && filtrados.length === 0 ? (
+        <SinResultados
+          filtrado={vista.hayFiltros}
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ningún usuario coincide con los filtros"
+        >
+          <p className="a-h2">Todavía no hay usuarios</p>
+        </SinResultados>
       ) : (
         <DataTable
           etiqueta="Usuarios"
           columnas={columnas}
-          filas={lista}
+          filas={pag.visibles}
           clave={(u) => u.id}
           cargando={usuarios.isPending}
         />
       )}
-      <Paginador
-        pagina={pagina}
-        total={usuarios.isError ? 0 : (usuarios.data?.total ?? 0)}
-        onCambio={paginacion.irA}
-      />
+      <Paginador pagina={pag.pagina} total={usuarios.isError ? 0 : pag.total} onCambio={pag.irA} />
 
       {editando !== undefined && (
         <UsuarioPanel

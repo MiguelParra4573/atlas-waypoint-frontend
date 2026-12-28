@@ -76,22 +76,12 @@ interface Pagina<T> {
   total: number
 }
 
-export interface ConsultaUsuarios {
-  role?: string
-  active?: boolean
-  q?: string
-  page: number
-  size: number
-}
+/** Prefijo `['usuarios']`: invalidarlo refresca la pantalla y la lista de actores de auditoría. */
+export const CLAVE_USUARIOS = ['usuarios', 'todos'] as const
 
-/** Una página filtrada en el servidor por rol, estado y texto (correo o nombre). */
-export function consultarUsuarios({ role, active, q, page, size }: ConsultaUsuarios) {
-  const params = new URLSearchParams({ page: String(page), size: String(size) })
-  if (role) params.set('role', role)
-  if (active !== undefined) params.set('active', String(active))
-  if (q?.trim()) params.set('q', q.trim())
-  return apiFetch<Pagina<Usuario>>(`/users?${params}`)
-}
+/** Todos: se filtran en pantalla, porque el servidor no sabe de accesos ni de claves vencidas. */
+export const listarUsuarios = (opciones?: OpcionesDeCarga) =>
+  listarTodas<Usuario>('/users', opciones)
 
 export async function listarRoles(opciones?: OpcionesDeCarga): Promise<Pagina<Rol>> {
   const items = await listarTodas<Rol>('/roles', opciones)

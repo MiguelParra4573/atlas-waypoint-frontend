@@ -3,12 +3,14 @@ import { esApiError } from '../../../shared/api/problem'
 import { fechaLegible, hoyEnQuito } from '../../../shared/tiempo'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
-import { FilterChips } from '../../../shared/ui/FilterChips'
-import { codigosDe, entradaDe } from '../../../shared/ui/catalogo'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
+import { SinResultados } from '../../../shared/ui/SinResultados'
+import type { Filtro } from '../../../shared/ui/filtros'
+import { entradaDe, opcionesDe } from '../../../shared/ui/catalogo'
+import { useFiltros } from '../../../shared/ui/useFiltros'
+import { usePaginaDeFiltros } from '../../../shared/ui/usePaginaDeFiltros'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginacion } from '../../../shared/ui/usePaginacion'
 import { useToast } from '../../../shared/ui/useToast'
-import { useValorDiferido } from '../../../shared/ui/useValorDiferido'
 import { useTiposDeVehiculo } from '../alertas/useTiposDeVehiculo'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { puedeDarseDeBaja, type EstadoVehiculo, type Vehiculo } from './vehiculosApi'
@@ -16,9 +18,38 @@ import { useDarDeBajaVehiculo, usePaginaVehiculos } from './vehiculosQueries'
 import { VehiculoPanel } from './VehiculoPanel'
 import { Boton } from '../../../shared/ui/Boton'
 
-/** `OPERATIVOS`: sin estado, el backend omite los retirados. */
-type Filtro = 'OPERATIVOS' | EstadoVehiculo
-const ESTADOS = codigosDe('vehiculo') as EstadoVehiculo[]
+/** Sin estado elegido, el backend omite los de baja: es la vista de cada día. */
+function filtrosDeVehiculos(
+  tipos: readonly { code: string; name: string }[],
+): Filtro<'q' | 'estado' | 'tipo' | 'exencion'>[] {
+  return [
+    { tipo: 'busqueda', param: 'q', etiqueta: 'Buscar por placa' },
+    {
+      tipo: 'opciones',
+      param: 'estado',
+      etiqueta: 'Estado',
+      sinFiltro: 'Operativos (sin los de baja)',
+      opciones: opcionesDe('vehiculo'),
+    },
+    {
+      tipo: 'opciones',
+      param: 'tipo',
+      etiqueta: 'Tipo',
+      opciones: tipos.map((t) => ({ valor: t.code, etiqueta: t.name })),
+    },
+    {
+      tipo: 'opciones',
+      param: 'exencion',
+      etiqueta: 'Exención de pico y placa',
+      sinFiltro: 'Todos',
+      secundario: true,
+      opciones: [
+        { valor: 'con', etiqueta: 'Con exención vigente' },
+        { valor: 'sin', etiqueta: 'Sin exención vigente' },
+      ],
+    },
+  ]
+}
 
 /** Vigente, o vencida si su último día ya pasó en Quito. */
 function marcaExencion({ picoPlacaExemption: e }: Vehiculo) {
@@ -92,29 +123,24 @@ function columnasVehiculos(
 
 export function VehiculosPage() {
   const baja = useDarDeBajaVehiculo()
-  const { nombreDe: nombreTipo } = useTiposDeVehiculo()
+  const { tipos, nombreDe: nombreTipo } = useTiposDeVehiculo()
   const { avisar } = useToast()
-  const [busqueda, setBusqueda] = useState('')
-  const [filtro, setFiltro] = useState<Filtro>('OPERATIVOS')
-  const q = useValorDiferido(busqueda.trim())
-  const paginacion = usePaginacion(JSON.stringify([filtro, q]))
+  const vista = useFiltros(filtrosDeVehiculos(tipos))
+  const { q, estado, tipo, exencion } = vista.valores
   const { data, isPending, isError, isFetching } = usePaginaVehiculos({
-    ...(filtro !== 'OPERATIVOS' && { status: filtro }),
-    q,
-    page: paginacion.pagina,
-    size: paginacion.tamano,
+    ...(estado && { status: estado as EstadoVehiculo }),
+    ...(tipo && { type: tipo }),
+    ...(exencion && { picoPlacaExempt: exencion === 'con' }),
+    q: q ?? '',
+    page: vista.pagina,
+    size: vista.tamano,
   })
-  const pagina = paginacion.limitar(isFetching ? undefined : data?.total)
+  const pagina = usePaginaDeFiltros(vista, isFetching ? undefined : data?.total)
   // `undefined` = panel cerrado; `null` = alta; con vehículo = edición.
   const [editando, setEditando] = useState<Vehiculo | null | undefined>(undefined)
   const [aBaja, setABaja] = useState<Vehiculo | null>(null)
 
   const vehiculos = data?.items ?? []
-  const opciones = [
-    { valor: 'OPERATIVOS' as Filtro, etiqueta: 'Operativos' },
-    ...ESTADOS.map((s) => ({ valor: s as Filtro, etiqueta: entradaDe('vehiculo', s).etiqueta })),
-  ]
-
   async function confirmarBaja() {
     if (!aBaja) return
     try {
@@ -129,34 +155,28 @@ export function VehiculosPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${data?.total ?? 0} vehículos`}
       acciones={
         <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
           Nuevo vehículo
         </Boton>
       }
     >
-      <div className="cfgbarra">
-        <div className="a-search">
-          <span className="i i-20 i-search" aria-hidden="true" />
-          <input
-            className="a-input"
-            type="search"
-            aria-label="Buscar por placa"
-            placeholder="Buscar por placa"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-          />
-        </div>
-        <FilterChips
-          etiqueta="Filtrar por estado"
-          opciones={opciones}
-          valor={filtro}
-          onCambio={setFiltro}
-        />
-      </div>
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar vehículos"
+        resultados={data?.total}
+        unidad={['vehículo', 'vehículos']}
+      />
       {isError ? (
         <p role="alert">No se pudieron cargar los vehículos.</p>
+      ) : data && data.total === 0 ? (
+        <SinResultados
+          filtrado={vista.hayFiltros}
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ningún vehículo coincide con los filtros"
+        >
+          <p className="a-h2">No hay vehículos operativos</p>
+        </SinResultados>
       ) : (
         <DataTable
           etiqueta="Vehículos"
@@ -164,14 +184,9 @@ export function VehiculosPage() {
           filas={vehiculos}
           clave={(v) => v.id}
           cargando={isPending}
-          vacio="Ningún vehículo coincide"
         />
       )}
-      <Paginador
-        pagina={pagina}
-        total={isError ? 0 : (data?.total ?? 0)}
-        onCambio={paginacion.irA}
-      />
+      <Paginador pagina={pagina} total={isError ? 0 : (data?.total ?? 0)} onCambio={vista.irA} />
       {editando !== undefined && (
         <VehiculoPanel
           key={editando?.id ?? 'nuevo'}
