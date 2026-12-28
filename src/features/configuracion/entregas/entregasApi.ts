@@ -1,5 +1,6 @@
 import { apiFetch } from '../../../shared/api/http'
-import { listarTodas } from '../listarTodas'
+import { sumarDias } from '../../../shared/tiempo'
+import { instanteQuito } from '../auditoria/auditoriaApi'
 
 /** `DeliveryResponse` del backend. */
 export interface Entrega {
@@ -30,20 +31,19 @@ export interface EntregaNueva {
   cargoKg: number | undefined
 }
 
-/** Lo que se usa de `GET /fleet/snapshot` (permiso VER_OPERACION) para elegir vehículo. */
-export interface VehiculoElegible {
-  vehicleId: string
-  plate: string | null
-  status: string | null
+/** `GET /deliveries/assignable-vehicles`: los operativos, hayan reportado posición o no. */
+export interface VehiculoAsignable {
+  id: string
+  plate: string
+  type: string
+  typeName: string
+  status: string
+  capacityKg: number | null
+  /** Falso si la asignación lo rechazaría por su estado. */
+  acceptsDeliveries: boolean
 }
 
 export const CLAVE_ENTREGAS = ['deliveries'] as const
-export const CLAVE_VEHICULOS_ELEGIBLES = ['fleet', 'snapshot', 'vehiculos'] as const
-
-/** `GET /deliveries/pending`: solo las entregas todavía sin vehículo asignado. */
-export function listarPendientes(): Promise<Entrega[]> {
-  return listarTodas<Entrega>('/deliveries/pending')
-}
 
 export type EstadoEntrega = 'PENDING' | 'IN_TRANSIT' | 'DELAYED' | 'DELIVERED'
 
@@ -54,13 +54,47 @@ export interface PaginaEntregas {
   total: number
 }
 
-/** `GET /deliveries?status`: una página de entregas en ese estado, la más reciente primero. */
-export function listarPorEstado(
-  status: EstadoEntrega,
-  page: number,
-  size: number,
-): Promise<PaginaEntregas> {
-  const params = new URLSearchParams({ status, page: String(page), size: String(size) })
+export interface ConsultaEntregas {
+  /** `null`: la vista de cada día, las que no tienen vehículo. `todas`: sin restricción. */
+  estado: EstadoEntrega | 'todas' | null
+  q: string | null
+  vehiculo: string | null
+  /** El id de un punto o, con `c:` delante, el de un centro. */
+  origen: string | null
+  destino: string | null
+  /** Días `YYYY-MM-DD` de Quito, incluidos. */
+  desde: string | null
+  hasta: string | null
+  page: number
+  size: number
+}
+
+const PREFIJO_CENTRO = 'c:'
+export const origenDeCentro = (id: string) => `${PREFIJO_CENTRO}${id}`
+
+/** `GET /deliveries`: el servidor filtra, ordena y pagina. */
+export function consultarEntregas(c: ConsultaEntregas): Promise<PaginaEntregas> {
+  const params = new URLSearchParams()
+  if (c.estado === null && !c.vehiculo) {
+    // Lo que falta por asignar, lo más antiguo primero.
+    params.set('unassigned', 'true')
+    params.set('order', 'asc')
+  } else if (c.estado && c.estado !== 'todas') {
+    params.set('status', c.estado)
+  }
+  if (c.q) params.set('q', c.q)
+  if (c.vehiculo) params.set('vehicleId', c.vehiculo)
+  if (c.origen) {
+    if (c.origen.startsWith(PREFIJO_CENTRO)) {
+      params.set('originCenterId', c.origen.slice(PREFIJO_CENTRO.length))
+    } else params.set('originLocationId', c.origen)
+  }
+  if (c.destino) params.set('destinationLocationId', c.destino)
+  if (c.desde) params.set('desde', instanteQuito(c.desde, false))
+  // El servidor excluye `hasta`: es el comienzo del día siguiente.
+  if (c.hasta) params.set('hasta', instanteQuito(sumarDias(c.hasta, 1), false))
+  params.set('page', String(c.page))
+  params.set('size', String(c.size))
   return apiFetch<PaginaEntregas>(`/deliveries?${params}`)
 }
 
@@ -72,6 +106,6 @@ export function asignarVehiculo(id: string, vehicleId: string): Promise<Entrega>
   return apiFetch<Entrega>(`/deliveries/${id}/vehicle`, { method: 'PUT', json: { vehicleId } })
 }
 
-export function listarVehiculosElegibles(): Promise<VehiculoElegible[]> {
-  return apiFetch<VehiculoElegible[]>('/fleet/snapshot')
+export function listarVehiculosAsignables(): Promise<VehiculoAsignable[]> {
+  return apiFetch<VehiculoAsignable[]>('/deliveries/assignable-vehicles')
 }
