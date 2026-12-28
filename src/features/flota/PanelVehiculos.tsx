@@ -129,7 +129,8 @@ export function PanelVehiculos({
         {vehiculos.length === 0 && (
           <li className="flota__vacio">
             <SinResultados
-              filtrado={filtrado.hayFiltros}
+              // El texto recién tecleado todavía no está en la dirección.
+              filtrado={filtrado.hayFiltros || filtrado.texto !== ''}
               alLimpiar={filtrado.limpiar}
               sinCoincidencias="Ningún vehículo coincide"
             >

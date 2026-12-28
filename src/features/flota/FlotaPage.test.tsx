@@ -189,6 +189,14 @@ describe('FlotaPage', () => {
     expect(totales.queryByRole('button', { name: /^Todos/ })).not.toBeInTheDocument()
   })
 
+  it('mientras se teclea una placa que no existe no dice que la flota está sin posición', async () => {
+    pantalla()
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    fireEvent.change(screen.getByLabelText('Buscar placa'), { target: { value: 'qqq' } })
+    expect(lista().getByText('Ningún vehículo coincide')).toBeInTheDocument()
+    expect(lista().queryByText('No hay vehículos con posición.')).not.toBeInTheDocument()
+  })
+
   it('el botón Ver detalle de la fila navega a la ficha', async () => {
     pantalla()
     fireEvent.click(await screen.findByRole('button', { name: 'Ver detalle de ABC123' }))
