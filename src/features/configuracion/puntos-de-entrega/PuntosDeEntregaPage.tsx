@@ -191,9 +191,12 @@ export function PuntosDeEntregaPage() {
       cerrarDialogos()
       avisar('Punto borrado')
     },
-    onError: (e) => {
+    onError: (e, p) => {
       if (esApiError(e) && e.status === 409) {
-        setEnUso(true)
+        if (p.active) return setEnUso(true)
+        // Ya está inactivo: no queda nada que ofrecer.
+        cerrarDialogos()
+        avisar(`"${p.name}" no se puede borrar porque lo usan entregas. Ya está inactivo.`, 'error')
       } else {
         cerrarDialogos()
         avisar(erroresDeFormulario(e).general ?? 'No se pudo borrar', 'error')

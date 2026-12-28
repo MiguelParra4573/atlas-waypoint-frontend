@@ -257,6 +257,31 @@ describe('PuntosDeEntregaPage', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 
+  it('si borrar da 409 en un punto inactivo solo informa', async () => {
+    fetchMock.mockImplementation((_url, init) =>
+      Promise.resolve(
+        init?.method === 'DELETE'
+          ? respuestaJson({ status: 409, detail: 'Punto en uso' }, 409)
+          : respuestaJson({
+              items: [{ ...PUNTOS[0], active: false }],
+              page: 0,
+              size: 200,
+              total: 1,
+            }),
+      ),
+    )
+    pantalla()
+    fireEvent.change(await screen.findByLabelText('Estado'), { target: { value: 'inactivos' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Bodega Norte' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar' }))
+
+    expect(
+      await screen.findByText(/no se puede borrar porque lo usan entregas\. Ya está inactivo/),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(llamadas('POST')).toHaveLength(0)
+  })
+
   it('borra un punto sin uso', async () => {
     fetchMock.mockImplementation((_url, init) =>
       Promise.resolve(
