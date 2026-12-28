@@ -158,7 +158,8 @@ describe('AlertasPage', () => {
     expect(fila).toHaveTextContent('Ana Ruiz')
 
     const totales = screen.getByLabelText('Totales')
-    expect(totales).toHaveTextContent('Vehículos con alertas2')
+    // La cuenta de vehículos ya la da la barra de filtros: no se repite en una tarjeta.
+    expect(totales).not.toHaveTextContent('Vehículos con alertas')
     expect(totales).toHaveTextContent('Alertas abiertas112')
     expect(totales).toHaveTextContent('Sin reconocer97')
   })

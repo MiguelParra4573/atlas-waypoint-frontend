@@ -134,7 +134,6 @@ function Bandeja() {
   }
 
   const totales = [
-    { nombre: 'Vehículos con alertas', valor: data?.total },
     { nombre: 'Alertas abiertas', valor: data?.openAlerts },
     { nombre: 'Sin reconocer', valor: data?.unacknowledgedAlerts },
   ]
