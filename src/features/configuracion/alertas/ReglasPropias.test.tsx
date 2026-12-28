@@ -55,13 +55,13 @@ function servidor(reglas: unknown[], escritura?: () => Response) {
   })
 }
 
-function pantalla(permisos = ['GESTIONAR_ALERTAS', 'GESTIONAR_FLOTA']) {
+function pantalla(permisos = ['GESTIONAR_ALERTAS', 'GESTIONAR_FLOTA'], ruta = '/') {
   useSessionStore.getState().setAccessToken(jwtDePrueba(permisos))
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[ruta]}>
         <ToastProvider>
           <SeccionContext
             value={{
@@ -268,6 +268,44 @@ describe('Reglas por tipo de vehículo', () => {
       limiteGlobalKmh: 60,
       vehicleTypes: ['MOTO'],
     })
+  })
+
+  const nueva = () => screen.getByRole('button', { name: 'Nueva regla' })
+
+  it('al eliminar una regla el foco pasa a «Nueva regla»', async () => {
+    const reglas: unknown[] = [PROPIA]
+    servidor(reglas, () => {
+      reglas.length = 0
+      return new Response(null, { status: 204 })
+    })
+    pantalla()
+    await elegirAccion('Motos despacio', 'Eliminar')
+    confirmar('Eliminar')
+
+    await waitFor(() => expect(nueva()).toHaveFocus())
+  })
+
+  it('al desactivar con el filtro «Activas» el foco pasa a «Nueva regla»', async () => {
+    const reglas: unknown[] = [PROPIA]
+    servidor(reglas, () => {
+      reglas[0] = { ...PROPIA, enabled: false }
+      return respuestaJson(reglas[0])
+    })
+    pantalla(undefined, '/?estado=activa')
+    await elegirAccion('Motos despacio', 'Desactivar')
+    confirmar('Desactivar')
+
+    await waitFor(() => expect(nueva()).toHaveFocus())
+  })
+
+  it('al desactivar sin ese filtro el foco sigue en la fila', async () => {
+    servidor([PROPIA], () => respuestaJson(PROPIA))
+    pantalla()
+    await elegirAccion('Motos despacio', 'Desactivar')
+    confirmar('Desactivar')
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Más acciones de Motos despacio' })).toHaveFocus()
   })
 
   it('el 409 al activar desde la fila se avisa', async () => {
