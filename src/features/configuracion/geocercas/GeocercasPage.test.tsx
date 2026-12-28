@@ -278,6 +278,29 @@ describe('GeocercasPage', () => {
     expect(screen.getByText('2 polígonos')).toBeInTheDocument()
   })
 
+  it('en una zona de riesgo advierte antes de asignar vehículos, sin bloquear', async () => {
+    simular(
+      sinAsignados,
+      (url) =>
+        url.includes('/geofences?') ? pagina([{ ...ORIENTE, purpose: 'RISK' }]) : undefined,
+      vehiculos,
+    )
+    abrir()
+    const detalle = await seleccionarOriente()
+
+    expect(within(detalle).getByRole('note')).toHaveTextContent(
+      '«Salida de zona» la contará como zona permitida',
+    )
+    expect(await within(detalle).findByRole('checkbox', { name: /PBA-1234/ })).toBeEnabled()
+  })
+
+  it('fuera de las zonas de riesgo no advierte nada al asignar', async () => {
+    abrir()
+    const detalle = await seleccionarOriente()
+
+    expect(within(detalle).queryByRole('note')).not.toBeInTheDocument()
+  })
+
   it('al elegir una geocerca en el mapa la tabla salta a su página', async () => {
     const muchas = Array.from({ length: 12 }, (_, i) => ({
       ...ORIENTE,

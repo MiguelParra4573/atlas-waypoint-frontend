@@ -320,7 +320,16 @@ export function GeocercasPage() {
                 )}
               </div>
               {puedeAsignar && seleccionada.active && !seleccionada.fleetWide && (
-                <AsignarVehiculos key={seleccionada.id} geocerca={seleccionada} />
+                <>
+                  {seleccionada.purpose === 'RISK' && (
+                    <p role="note" className="geo__aviso is-wa">
+                      Cuidado: esta es una zona de riesgo. Si le asignas vehículos, la regla «Salida
+                      de zona» la contará como zona permitida para ellos. Para avisar cuando entren
+                      no hace falta asignarlos: usa una regla de «Entrada a una zona».
+                    </p>
+                  )}
+                  <AsignarVehiculos key={seleccionada.id} geocerca={seleccionada} />
+                </>
               )}
             </section>
           )}

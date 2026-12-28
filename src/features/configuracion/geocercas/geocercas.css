@@ -83,6 +83,14 @@
 .geo__datos dd {
   margin: 0;
 }
+.geo__aviso {
+  padding: 12px 16px;
+  border-radius: var(--r-2);
+  border-left: 4px solid var(--x-solid);
+  background: var(--x-bg);
+  color: var(--x-fg);
+  font-size: 14px;
+}
 .geo__asignar {
   display: flex;
   flex-direction: column;
