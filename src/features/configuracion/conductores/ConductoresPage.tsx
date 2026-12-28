@@ -2,10 +2,14 @@ import { useMemo, useState } from 'react'
 import { esApiError } from '../../../shared/api/problem'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
-import { FilterChips } from '../../../shared/ui/FilterChips'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
+import { SinResultados } from '../../../shared/ui/SinResultados'
+import type { Filtro } from '../../../shared/ui/filtros'
+import { coincideTexto, filtroDeActivos, pasaActivo } from '../../../shared/ui/filtrosComunes'
+import { useFiltros } from '../../../shared/ui/useFiltros'
+import { useListaPaginada } from '../../../shared/ui/usePaginaDeFiltros'
 import { useToast } from '../../../shared/ui/useToast'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { AsignarVehiculoPanel } from './AsignarVehiculoPanel'
 import type { Conductor } from './conductoresApi'
@@ -18,7 +22,19 @@ import {
 import { ConductorPanel } from './ConductorPanel'
 import { Boton } from '../../../shared/ui/Boton'
 
-type Filtro = 'TODOS' | 'ACTIVOS' | 'INACTIVOS'
+const FILTROS: readonly Filtro<'q' | 'estado' | 'vehiculo'>[] = [
+  { tipo: 'busqueda', param: 'q', etiqueta: 'Buscar por nombre, documento o placa' },
+  filtroDeActivos('estado', { porDefecto: 'todos' }),
+  {
+    tipo: 'opciones',
+    param: 'vehiculo',
+    etiqueta: 'Vehículo',
+    opciones: [
+      { valor: 'con', etiqueta: 'Con vehículo' },
+      { valor: 'sin', etiqueta: 'Sin vehículo' },
+    ],
+  },
+]
 
 interface Acciones {
   onEditar: (c: Conductor) => void
@@ -101,18 +117,21 @@ export function ConductoresPage() {
   const reactivar = useReactivarConductor()
   const liberar = useLiberarVehiculo()
   const { avisar } = useToast()
-  const [filtro, setFiltro] = useState<Filtro>('TODOS')
+  const vista = useFiltros(FILTROS)
   const [editando, setEditando] = useState<Conductor | null | undefined>(undefined)
   const [asignando, setAsignando] = useState<Conductor | null>(null)
   const [liberando, setLiberando] = useState<Conductor | null>(null)
   const [cambiando, setCambiando] = useState<Conductor | null>(null)
 
   const conductores = useMemo(() => data ?? [], [data])
-  const activos = conductores.filter((c) => c.active).length
-  const visibles = conductores.filter(
-    (c) => filtro === 'TODOS' || (filtro === 'ACTIVOS') === c.active,
+  const { q, estado, vehiculo } = vista.valores
+  const filtrados = conductores.filter(
+    (c) =>
+      pasaActivo(c.active, estado, 'todos') &&
+      (!vehiculo || Boolean(c.vehicleId) === (vehiculo === 'con')) &&
+      coincideTexto(q, c.fullName, c.document, c.plate),
   )
-  const pag = usePaginaEnPantalla(data && visibles, filtro)
+  const pag = useListaPaginada(vista, data && filtrados)
 
   async function ejecutar(accion: () => Promise<unknown>, exito: string, falla: string) {
     try {
@@ -162,27 +181,28 @@ export function ConductoresPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${conductores.length} conductores`}
       acciones={
         <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
           Nuevo conductor
         </Boton>
       }
     >
-      <div className="cfgbarra">
-        <FilterChips
-          etiqueta="Filtrar por estado"
-          opciones={[
-            { valor: 'TODOS', etiqueta: 'Todos', conteo: conductores.length },
-            { valor: 'ACTIVOS', etiqueta: 'Activos', conteo: activos },
-            { valor: 'INACTIVOS', etiqueta: 'Inactivos', conteo: conductores.length - activos },
-          ]}
-          valor={filtro}
-          onCambio={setFiltro}
-        />
-      </div>
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar conductores"
+        resultados={data ? filtrados.length : undefined}
+        unidad={['conductor', 'conductores']}
+      />
       {isError ? (
         <p role="alert">No se pudieron cargar los conductores.</p>
+      ) : data && filtrados.length === 0 ? (
+        <SinResultados
+          filtrado={vista.hayFiltros}
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ningún conductor coincide con los filtros"
+        >
+          <p className="a-h2">Todavía no hay conductores</p>
+        </SinResultados>
       ) : (
         <DataTable
           etiqueta="Conductores"
@@ -190,7 +210,6 @@ export function ConductoresPage() {
           filas={pag.visibles}
           clave={(c) => c.id}
           cargando={isPending}
-          vacio="Ningún conductor coincide"
         />
       )}
       <Paginador pagina={pag.pagina} total={isError ? 0 : pag.total} onCambio={pag.irA} />
