@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMock, respuestaJson } from '../../auth/testing'
 import { ToastProvider } from '../../../shared/ui/Toast'
@@ -16,17 +17,19 @@ const llamadas = (metodo: string) =>
 
 function pantalla() {
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ToastProvider>
-        <SeccionContext
-          value={{ etiqueta: 'Tipos de vehículo', grupo: 'Flota', permiso: 'GESTIONAR_FLOTA' }}
-        >
-          <TiposVehiculoPage />
-        </SeccionContext>
-      </ToastProvider>
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ToastProvider>
+          <SeccionContext
+            value={{ etiqueta: 'Tipos de vehículo', grupo: 'Flota', permiso: 'GESTIONAR_FLOTA' }}
+          >
+            <TiposVehiculoPage />
+          </SeccionContext>
+        </ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -43,7 +46,7 @@ describe('TiposVehiculoPage', () => {
 
     expect(await screen.findByText('Camión')).toBeInTheDocument()
     expect(screen.queryByText('Triciclo')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Inactivos/ }))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'inactivos' } })
     expect(screen.getByText('Triciclo')).toBeInTheDocument()
   })
 
@@ -133,7 +136,7 @@ describe('TiposVehiculoPage', () => {
       ),
     )
     pantalla()
-    fireEvent.click(await screen.findByRole('button', { name: /Inactivos/ }))
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'inactivos' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Reactivar Triciclo' }))
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reactivar' }),

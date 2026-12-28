@@ -3,16 +3,23 @@ import { useMemo, useState } from 'react'
 import { erroresDeFormulario } from '../../../shared/api/erroresDeFormulario'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { DataTable, type Columna } from '../../../shared/ui/DataTable'
-import { FilterChips } from '../../../shared/ui/FilterChips'
+import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
+import { SinResultados } from '../../../shared/ui/SinResultados'
+import type { Filtro } from '../../../shared/ui/filtros'
+import { coincideTexto, filtroDeActivos, pasaActivo } from '../../../shared/ui/filtrosComunes'
+import { useFiltros } from '../../../shared/ui/useFiltros'
+import { useListaPaginada } from '../../../shared/ui/usePaginaDeFiltros'
 import { useToast } from '../../../shared/ui/useToast'
 import { Paginador } from '../../../shared/ui/Paginador'
-import { usePaginaEnPantalla } from '../../../shared/ui/usePaginacion'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { TipoPanel } from './TipoPanel'
 import { CLAVE_TIPOS, cambiarActivoTipo, listarTipos, type TipoVehiculo } from './tiposApi'
 import { Boton } from '../../../shared/ui/Boton'
 
-type Filtro = 'activos' | 'inactivos' | 'todos'
+const FILTROS: readonly Filtro<'q' | 'estado'>[] = [
+  { tipo: 'busqueda', param: 'q', etiqueta: 'Buscar por nombre o código' },
+  filtroDeActivos('estado', { porDefecto: 'activos' }),
+]
 
 function columnasTipos(
   onEditar: (t: TipoVehiculo) => void,
@@ -62,16 +69,18 @@ export function TiposVehiculoPage() {
   const cliente = useQueryClient()
   const { avisar } = useToast()
   const consulta = useQuery({ queryKey: CLAVE_TIPOS, queryFn: listarTipos })
-  const [filtro, setFiltro] = useState<Filtro>('activos')
+  const vista = useFiltros(FILTROS)
+  const { q, estado } = vista.valores
   const [editando, setEditando] = useState<TipoVehiculo | null | undefined>(undefined)
   const [aCambiar, setACambiar] = useState<TipoVehiculo | null>(null)
   /** Mensaje del 409 al dar de baja un tipo con vehículos no retirados. */
   const [conflicto, setConflicto] = useState<string | null>(null)
 
   const tipos = useMemo(() => consulta.data ?? [], [consulta.data])
-  const activos = tipos.filter((t) => t.active).length
-  const visibles = tipos.filter((t) => filtro === 'todos' || (filtro === 'activos') === t.active)
-  const pag = usePaginaEnPantalla(consulta.data && visibles, filtro)
+  const filtrados = tipos.filter(
+    (t) => pasaActivo(t.active, estado, 'activos') && coincideTexto(q, t.name, t.code),
+  )
+  const pag = useListaPaginada(vista, consulta.data && filtrados)
 
   const cambiar = useMutation({
     mutationFn: (t: TipoVehiculo) => cambiarActivoTipo(t.code, !t.active),
@@ -96,27 +105,29 @@ export function TiposVehiculoPage() {
 
   return (
     <PaginaConfiguracion
-      subtitulo={`${activos} tipos activos. Se eligen al crear o editar un vehículo.`}
+      subtitulo="Se eligen al crear o editar un vehículo."
       acciones={
         <Boton icono="crear" variante="primaria" onClick={() => setEditando(null)}>
           Nuevo tipo
         </Boton>
       }
     >
-      <div className="cfgbarra">
-        <FilterChips<Filtro>
-          etiqueta="Filtrar por estado"
-          valor={filtro}
-          onCambio={setFiltro}
-          opciones={[
-            { valor: 'activos', etiqueta: 'Activos', conteo: activos },
-            { valor: 'inactivos', etiqueta: 'Inactivos', conteo: tipos.length - activos },
-            { valor: 'todos', etiqueta: 'Todos', conteo: tipos.length },
-          ]}
-        />
-      </div>
+      <BarraFiltros
+        filtrado={vista}
+        etiqueta="Filtrar tipos de vehículo"
+        resultados={consulta.data ? filtrados.length : undefined}
+        unidad={['tipo', 'tipos']}
+      />
       {consulta.isError ? (
         <p role="alert">No se pudieron cargar los tipos de vehículo.</p>
+      ) : consulta.data && filtrados.length === 0 ? (
+        <SinResultados
+          filtrado={vista.hayFiltros}
+          alLimpiar={vista.limpiar}
+          sinCoincidencias="Ningún tipo coincide con los filtros"
+        >
+          <p className="a-h2">No hay tipos de vehículo activos</p>
+        </SinResultados>
       ) : (
         <DataTable
           etiqueta="Tipos de vehículo"
@@ -124,7 +135,6 @@ export function TiposVehiculoPage() {
           filas={pag.visibles}
           clave={(t) => t.code}
           cargando={consulta.isPending}
-          vacio="Ningún tipo coincide."
         />
       )}
       <Paginador pagina={pag.pagina} total={consulta.isError ? 0 : pag.total} onCambio={pag.irA} />
