@@ -73,6 +73,20 @@ describe('FeriadosPage', () => {
     expect(screen.getByLabelText('Año')).toHaveDisplayValue('2026')
   })
 
+  it('ofrece los años en orden, con el actual elegido', async () => {
+    servidor()
+    pantalla()
+    await screen.findByText('Navidad')
+
+    const anio = screen.getByLabelText('Año')
+    expect(
+      within(anio)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['2024', '2025', '2026', '2027', '2028', '2029'])
+    expect(anio).toHaveDisplayValue('2026')
+  })
+
   it('lista la fecha legible, sin correr el día, con día de la semana y clase', async () => {
     servidor()
     pantalla()

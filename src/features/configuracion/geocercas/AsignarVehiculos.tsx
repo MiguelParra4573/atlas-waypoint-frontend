@@ -38,6 +38,9 @@ export function AsignarVehiculos({ geocerca }: Props) {
     [asignados.data],
   )
 
+  const todosAsignados =
+    !!vehiculos.data?.length && vehiculos.data.every((v) => idsAsignados.has(v.id))
+
   const visibles = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
     return (vehiculos.data ?? []).filter(
@@ -128,7 +131,9 @@ export function AsignarVehiculos({ geocerca }: Props) {
       ) : vehiculos.isError ? (
         <p role="alert">No se pudieron cargar los vehículos.</p>
       ) : visibles.length === 0 ? (
-        <p className="muted">Ningún vehículo coincide.</p>
+        <p className="muted">
+          {todosAsignados ? 'Todos los vehículos ya están asignados.' : 'Ningún vehículo coincide.'}
+        </p>
       ) : (
         <ul className="geo__vehiculos" aria-label="Vehículos">
           {visibles.map((v) => (

@@ -20,8 +20,11 @@ function guardarEstado({ origen }: Fila, enabled: boolean): Promise<unknown> {
     : editarReglaPropia(regla.id ?? '', cuerpoDePropia(regla, enabled))
 }
 
+/** Lo que acaba de hacerse y puede sacar la fila de la tabla. */
+export type Retirada = 'eliminada' | 'desactivada' | null
+
 /** Encender, apagar y eliminar una regla desde su fila. */
-export function useAccionesDeRegla(alTerminar: () => void) {
+export function useAccionesDeRegla(alTerminar: (retirada: Retirada) => void) {
   const cliente = useQueryClient()
   const { avisar } = useToast()
 
@@ -43,7 +46,7 @@ export function useAccionesDeRegla(alTerminar: () => void) {
       )
     },
     onError: (e) => avisar(mensajeDeFallo(e, 'No se pudo cambiar el estado'), 'error'),
-    onSettled: alTerminar,
+    onSettled: (_, error, { activa }) => alTerminar(!error && !activa ? 'desactivada' : null),
   })
 
   const eliminar = useMutation({
@@ -54,7 +57,7 @@ export function useAccionesDeRegla(alTerminar: () => void) {
       avisar(`Regla «${fila.nombre}» eliminada`)
     },
     onError: (e) => avisar(mensajeDeFallo(e, 'No se pudo eliminar la regla'), 'error'),
-    onSettled: alTerminar,
+    onSettled: (_, error) => alTerminar(error ? null : 'eliminada'),
   })
 
   return { cambiarEstado, eliminar }

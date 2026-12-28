@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { BarraFiltros } from '../../../shared/ui/BarraFiltros'
 import { Boton } from '../../../shared/ui/Boton'
@@ -54,7 +54,19 @@ export function ReglasAlertaPage() {
     )
   }, [traePedido, setParams])
   const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null)
-  const { cambiarEstado, eliminar } = useAccionesDeRegla(() => setConfirmacion(null))
+  // Cuántas filas han salido de la tabla: con cada una, el foco necesita otro sitio.
+  const [filasRetiradas, setFilasRetiradas] = useState(0)
+  const botonNueva = useRef<HTMLButtonElement>(null)
+  // Corre después de que la ventana devuelva el foco a la fila que ya se va.
+  useEffect(() => {
+    if (filasRetiradas > 0) botonNueva.current?.focus()
+  }, [filasRetiradas])
+  const { cambiarEstado, eliminar } = useAccionesDeRegla((retirada) => {
+    setConfirmacion(null)
+    const soloActivas = params.get('estado') === 'activa'
+    if (retirada === 'eliminada' || (retirada === 'desactivada' && soloActivas))
+      setFilasRetiradas((n) => n + 1)
+  })
 
   const filas = filasDe(reglas.data ?? [], pico.data, { zonas, nombreDe })
   const hayDatos = reglas.data !== undefined || pico.data !== undefined
@@ -124,7 +136,12 @@ export function ReglasAlertaPage() {
     <PaginaConfiguracion
       subtitulo="Cuándo se genera cada alerta. Una regla propia activa reemplaza a la de fábrica en sus tipos de vehículo; las de entrada a una zona y fuera de horario se suman."
       acciones={
-        <Boton icono="crear" variante="primaria" onClick={() => setEditando('nueva')}>
+        <Boton
+          ref={botonNueva}
+          icono="crear"
+          variante="primaria"
+          onClick={() => setEditando('nueva')}
+        >
           Nueva regla
         </Boton>
       }
