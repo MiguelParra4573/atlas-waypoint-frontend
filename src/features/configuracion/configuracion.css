@@ -250,16 +250,9 @@
   gap: 8px;
 }
 
-/* Barra de herramientas de las listas: buscador y chips. */
-.cfgbarra {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
+/* La barra de filtros, separada de la lista. */
+.cfgpag .filtros {
   margin-bottom: 16px;
-}
-.cfgbarra .a-search {
-  width: 280px;
 }
 .cfgacciones {
   display: inline-flex;
@@ -392,24 +385,6 @@
   }
   .cfg__contenido .cfgpag__cab {
     margin-bottom: 16px;
-  }
-
-  /* Filtros: cada control en su fila. */
-  .cfg__contenido .cfgbarra > *,
-  .cfg__contenido .acc__barra > * {
-    flex: 1 1 100%;
-    min-width: 0;
-    max-width: 100%;
-  }
-  .cfg__contenido .cfgbarra .a-search {
-    width: 100%;
-  }
-  .cfg__contenido .chips {
-    overflow-x: auto;
-  }
-  /* Por dentro: la franja con desplazamiento recortaría el contorno exterior. */
-  .cfg__contenido .chips .a-chip:focus-visible {
-    outline-offset: -4px;
   }
 
   /* La tabla se desplaza sola, sin ensanchar la página, con la primera columna fija. */
