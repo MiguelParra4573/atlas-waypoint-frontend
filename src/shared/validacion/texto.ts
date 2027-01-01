@@ -38,13 +38,20 @@ export function validarTexto(valor: string, etiqueta: string, maximo: number): s
   return texto.length > maximo ? `${etiqueta} admite hasta ${maximo} caracteres` : null
 }
 
-/** Código de rol: mayúsculas, números y guion bajo, de 2 a 20 caracteres. */
-export function validarCodigoRol(valor: string): string | null {
+/** Código de un catálogo: mayúsculas, números y guion bajo, de 2 a 20 caracteres. */
+export function validarCodigo(valor: string): string | null {
   const codigo = valor.trim().toUpperCase()
   if (codigo === '') return 'El código es obligatorio'
   return /^[A-Z0-9_]{2,20}$/.test(codigo)
     ? null
     : 'Código inválido: 2 a 20 caracteres entre A-Z, 0-9 y _'
+}
+
+/** Código de rol: como el de un catálogo, pero empieza por letra. */
+export function validarCodigoRol(valor: string): string | null {
+  const error = validarCodigo(valor)
+  if (error) return error
+  return /^[a-z]/i.test(valor.trim()) ? null : 'Código inválido: debe empezar por una letra'
 }
 
 /** Licencia de conducir: letras mayúsculas y números, de 1 a 20 caracteres. */

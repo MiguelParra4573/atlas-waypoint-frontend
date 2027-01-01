@@ -9,7 +9,7 @@ import {
   filtrarCodigo,
   LARGO_MAXIMO,
   useErroresEnLinea,
-  validarCodigoRol,
+  validarCodigo,
   validarNombre,
 } from '../../../shared/validacion'
 import { CLAVE_TIPOS, crearTipo, editarTipo, type TipoVehiculo } from './tiposApi'
@@ -32,7 +32,7 @@ export function TipoPanel({ tipo, onCerrar, onGuardado }: Props) {
 
   const v = useErroresEnLinea(
     {
-      code: tipo ? null : validarCodigoRol(codigo),
+      code: tipo ? null : validarCodigo(codigo),
       name: validarNombre(nombre, 'El nombre'),
     },
     errores.campos,
