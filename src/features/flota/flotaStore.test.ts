@@ -73,6 +73,21 @@ describe('flotaStore', () => {
     expect(rumbo()).toBeNull()
   })
 
+  it('el límite de velocidad es el de cada posición y no se arrastra', () => {
+    const limite = () => {
+      const v = useFlotaStore.getState().vehiculos[ID]
+      return [v?.speedLimitKmh, v?.speedLimitZone]
+    }
+    expect(limite()).toEqual([null, null])
+
+    const { aplicarEvento } = useFlotaStore.getState()
+    aplicarEvento(posicion(ID, { lat: 1, lon: 1, speedLimitKmh: 30, speedLimitZone: 'Centro' }))
+    expect(limite()).toEqual([30, 'Centro'])
+
+    aplicarEvento(posicion(ID, { lat: 2, lon: 2, speedLimitKmh: 90 }))
+    expect(limite()).toEqual([90, null])
+  })
+
   it('ignora tipos desconocidos, vehículos ajenos y datos inválidos', () => {
     const antes = useFlotaStore.getState().vehiculos
     const { aplicarEvento } = useFlotaStore.getState()
