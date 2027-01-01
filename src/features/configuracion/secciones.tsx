@@ -24,6 +24,9 @@ const FeriadosPage = diferida(() => import('./feriados/FeriadosPage').then((m) =
 const GeocercasPage = diferida(() =>
   import('./geocercas/GeocercasPage').then((m) => m.GeocercasPage),
 )
+const IndicadoresPage = diferida(() =>
+  import('./indicadores/IndicadoresPage').then((m) => m.IndicadoresPage),
+)
 const PlantillasPage = diferida(() =>
   import('./plantillas/PlantillasPage').then((m) => m.PlantillasPage),
 )
@@ -70,7 +73,8 @@ export interface GrupoConfiguracion {
  * Los permisos siguen `SecurityConfig` del backend: `/users`, `/roles` -> GESTIONAR_USUARIOS;
  * `/vehicles`, `/drivers`, `/vehicle-types`, `/gps-devices` -> GESTIONAR_FLOTA; `/geofences`, `/locations` -> GESTIONAR_GEOCERCAS;
  * `/deliveries`, `/distribution-centers`, `/delivery-window-templates` -> GESTIONAR_ENTREGAS
- * (lectura VER_OPERACION); `/audit` -> GESTIONAR_USUARIOS; `/alert-rules`, `/holidays` -> GESTIONAR_ALERTAS.
+ * (lectura VER_OPERACION); `/audit` -> GESTIONAR_USUARIOS; `/alert-rules`, `/holidays` -> GESTIONAR_ALERTAS;
+ * `/kpi-settings` -> GESTIONAR_INDICADORES (lectura VER_OPERACION).
  */
 export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
   {
@@ -196,6 +200,13 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
         icono: 'i-calendar-off',
         permiso: 'GESTIONAR_ALERTAS',
         pagina: <FeriadosPage />,
+      },
+      {
+        ruta: 'indicadores',
+        etiqueta: 'Indicadores',
+        icono: 'i-gauge',
+        permiso: 'GESTIONAR_INDICADORES',
+        pagina: <IndicadoresPage />,
       },
     ],
   },
