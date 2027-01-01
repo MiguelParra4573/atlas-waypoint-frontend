@@ -184,7 +184,11 @@ export function UsuariosPage() {
           onCreado={(r) => {
             setEditando(undefined)
             setTemporales((avisos) => conTemporal(avisos, r))
-            avisar(`Usuario ${r.user.email} creado`)
+            avisar(
+              r.temporaryPassword
+                ? `Usuario ${r.user.email} creado`
+                : `Usuario creado. Enviamos a ${r.user.email} un enlace para crear su contraseña`,
+            )
             void refrescar()
           }}
           onEditado={(u) => {
