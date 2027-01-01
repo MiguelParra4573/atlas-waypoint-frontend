@@ -24,6 +24,7 @@ const FeriadosPage = diferida(() => import('./feriados/FeriadosPage').then((m) =
 const GeocercasPage = diferida(() =>
   import('./geocercas/GeocercasPage').then((m) => m.GeocercasPage),
 )
+const HorarioPage = diferida(() => import('./horario/HorarioPage').then((m) => m.HorarioPage))
 const IndicadoresPage = diferida(() =>
   import('./indicadores/IndicadoresPage').then((m) => m.IndicadoresPage),
 )
@@ -74,7 +75,8 @@ export interface GrupoConfiguracion {
  * `/vehicles`, `/drivers`, `/vehicle-types`, `/gps-devices` -> GESTIONAR_FLOTA; `/geofences`, `/locations` -> GESTIONAR_GEOCERCAS;
  * `/deliveries`, `/distribution-centers`, `/delivery-window-templates` -> GESTIONAR_ENTREGAS
  * (lectura VER_OPERACION); `/audit` -> GESTIONAR_USUARIOS; `/alert-rules`, `/holidays` -> GESTIONAR_ALERTAS;
- * `/kpi-settings` -> GESTIONAR_INDICADORES (lectura VER_OPERACION).
+ * `/kpi-settings` -> GESTIONAR_INDICADORES (lectura VER_OPERACION);
+ * `/work-schedules` -> GESTIONAR_ENTREGAS (lectura VER_OPERACION).
  */
 export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
   {
@@ -186,6 +188,13 @@ export const GRUPOS_CONFIGURACION: GrupoConfiguracion[] = [
         icono: 'i-calendar-clock',
         permiso: 'GESTIONAR_ENTREGAS',
         pagina: <PlantillasPage />,
+      },
+      {
+        ruta: 'horario-de-trabajo',
+        etiqueta: 'Horario de trabajo',
+        icono: 'i-clock',
+        permiso: 'GESTIONAR_ENTREGAS',
+        pagina: <HorarioPage />,
       },
       {
         ruta: 'reglas-de-alerta',
