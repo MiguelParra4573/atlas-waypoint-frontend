@@ -334,8 +334,7 @@
   left: 16px;
   bottom: 16px;
   z-index: 1000;
-  min-width: 200px;
-  padding: 12px 14px;
+  padding: 6px;
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--sh-1);
@@ -374,7 +373,16 @@
   border-width: 2px;
 }
 
-/* En el celular se pliega: el botón es lo único que queda sobre el mapa. */
+/* Plegada, el botón es lo único que queda sobre el mapa. */
+.leyenda__plegar {
+  width: 100%;
+}
+
+.leyenda:has([aria-expanded='true']) {
+  min-width: 180px;
+  padding: 6px 14px 12px;
+}
+
 .leyenda__plegar[aria-expanded='true'] {
   margin-bottom: 8px;
 }
@@ -387,12 +395,7 @@
   .flota .totales__total {
     min-height: 44px;
   }
-  .leyenda {
-    min-width: 0;
-    padding: 6px;
-  }
   .leyenda__plegar {
-    width: 100%;
     min-height: 44px;
   }
 }
@@ -423,9 +426,6 @@
   }
   .torre__cuerpo--ancho {
     grid-template-columns: 260px minmax(0, 1fr) 56px;
-  }
-  .leyenda {
-    min-width: 180px;
   }
 }
 

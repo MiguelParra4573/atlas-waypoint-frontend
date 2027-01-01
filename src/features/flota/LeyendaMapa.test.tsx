@@ -7,9 +7,9 @@ const zonas = { propositos: [], visibles: true, mostrar: () => {} }
 describe('LeyendaMapa', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('en el celular empieza plegada y se despliega con su botón', () => {
+  it('hasta 1440 px empieza plegada y se despliega con su botón', () => {
     vi.stubGlobal('matchMedia', (consulta: string) => ({
-      matches: consulta === '(max-width: 600px)',
+      matches: consulta === '(max-width: 1440px)',
       addEventListener: () => {},
       removeEventListener: () => {},
     }))
@@ -23,9 +23,11 @@ describe('LeyendaMapa', () => {
     expect(screen.getByText('Sin señal')).toBeInTheDocument()
   })
 
-  it('en pantallas mayores se ve entera, sin botón', () => {
+  it('en pantallas mayores empieza abierta y se puede plegar', () => {
+    vi.stubGlobal('matchMedia', undefined)
     render(<LeyendaMapa conBajas={false} zonas={zonas} />)
     expect(screen.getByText('Sin señal')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Leyenda' }))
+    expect(screen.queryByText('Sin señal')).not.toBeInTheDocument()
   })
 })
