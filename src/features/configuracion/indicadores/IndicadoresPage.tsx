@@ -112,6 +112,7 @@ function Editor({ guardados }: { guardados: AjusteIndicador[] }) {
 
   return (
     <form
+      className="indics__form"
       onSubmit={(e) => {
         e.preventDefault()
         if (cambios && !conError && !guardar.isPending) guardar.mutate()

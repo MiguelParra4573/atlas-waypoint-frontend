@@ -1,3 +1,7 @@
+/* Contiene el texto solo para lectores: suelto, alargaría la página entera. */
+.indics__form {
+  position: relative;
+}
 .indics {
   display: flex;
   flex-direction: column;
