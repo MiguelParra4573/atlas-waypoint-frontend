@@ -4,6 +4,8 @@ import { useCallback, useSyncExternalStore } from 'react'
 export const CONSULTA_ESTRECHA = '(max-width: 900px)'
 /** Teléfonos: los paneles ocupan la pantalla y los objetivos táctiles crecen. */
 export const CONSULTA_CELULAR = '(max-width: 600px)'
+/** Hasta aquí, lo que flota abierto sobre el mapa tapa buena parte de él. */
+export const CONSULTA_MAPA_MEDIANO = '(max-width: 1440px)'
 export const CONSULTA_MENOS_MOVIMIENTO = '(prefers-reduced-motion: reduce)'
 
 /** Si la consulta de medios se cumple ahora; `false` donde no existe `matchMedia`. */

@@ -56,6 +56,8 @@ const cargada = () => screen.findByRole('complementary')
 describe('FlotaPage', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
+    // Pantalla grande: la leyenda del mapa empieza abierta.
+    vi.stubGlobal('matchMedia', undefined)
     fetchMock.mockImplementation((url) =>
       Promise.resolve(
         String(url).includes('/alerts?')

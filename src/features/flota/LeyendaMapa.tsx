@@ -3,7 +3,7 @@ import { MarcaDeZona } from '../../shared/mapa/MarcaDeZona'
 import { Boton } from '../../shared/ui/Boton'
 import { codigosDe, entradaDe } from '../../shared/ui/catalogo'
 import { etiquetaEstadoVehiculo } from '../../shared/ui/etiquetas'
-import { CONSULTA_CELULAR, useCoincide } from '../../shared/ui/medios'
+import { CONSULTA_MAPA_MEDIANO, useCoincide } from '../../shared/ui/medios'
 import { estiloMarcador } from './listaFlota'
 import type { VehicleStatus } from './types'
 
@@ -36,13 +36,15 @@ interface Props {
 }
 
 /**
- * Qué significa cada marcador; las cifras por estado están en la franja de la lista. En el celular
- * empieza plegada: desplegada tapa medio mapa.
+ * Qué significa cada marcador; las cifras por estado están en la franja de la lista. Se puede plegar
+ * siempre, y empieza plegada donde abierta taparía buena parte del mapa.
  */
 export function LeyendaMapa({ conBajas, zonas }: Props) {
   const estados: VehicleStatus[] = conBajas ? [...OPERATIVOS, 'DECOMMISSIONED'] : OPERATIVOS
-  const celular = useCoincide(CONSULTA_CELULAR)
-  const [abierta, setAbierta] = useState(false)
+  const mediano = useCoincide(CONSULTA_MAPA_MEDIANO)
+  // Hasta que alguien la toca, manda el ancho de la pantalla.
+  const [elegida, setElegida] = useState<boolean | null>(null)
+  const abierta = elegida ?? !mediano
   const contenido = (
     <>
       <p className="a-cap">Estado del vehículo</p>
@@ -87,18 +89,16 @@ export function LeyendaMapa({ conBajas, zonas }: Props) {
 
   return (
     <div className="leyenda" role="group" aria-label="Leyenda del mapa">
-      {celular && (
-        <Boton
-          icono="desplegar"
-          tamano="alto"
-          className="leyenda__plegar"
-          aria-expanded={abierta}
-          onClick={() => setAbierta(!abierta)}
-        >
-          Leyenda
-        </Boton>
-      )}
-      {(!celular || abierta) && contenido}
+      <Boton
+        icono="desplegar"
+        tamano="sm"
+        className="leyenda__plegar"
+        aria-expanded={abierta}
+        onClick={() => setElegida(!abierta)}
+      >
+        Leyenda
+      </Boton>
+      {abierta && contenido}
     </div>
   )
 }
