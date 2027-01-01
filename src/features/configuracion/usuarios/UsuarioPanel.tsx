@@ -110,8 +110,8 @@ export function UsuarioPanel({ usuario, roles, esPropio, onCerrar, onCreado, onE
 
   const form = carga?.form ?? VACIO
   const codigos = roles.map((r) => r.code)
-  // Al crear se propone el primer rol del catálogo, aunque este llegue después de abrir.
-  const role = form.role || (usuario ? '' : (codigos[0] ?? ''))
+  // Al crear no se propone ninguno: el primero del catálogo es Administrador y se colaba sin querer.
+  const role = form.role
   const opciones = role === '' || codigos.includes(role) ? codigos : [role, ...codigos]
 
   const locales: Record<string, string | null> =
@@ -307,6 +307,7 @@ export function UsuarioPanel({ usuario, roles, esPropio, onCerrar, onCreado, onE
               onBlur={() => v.tocar('role')}
               onChange={(e) => cambiar('role')(e.target.value)}
             >
+              {!usuario && <option value="">Elige un rol</option>}
               {opciones.map((c) => (
                 <option key={c} value={c}>
                   {nombreRol(roles, c)}
