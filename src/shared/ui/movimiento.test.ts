@@ -20,7 +20,7 @@ function sueltas(ruta: string, css: string): string[] {
 
 describe('duraciones', () => {
   it('se leen las hojas de verdad', () => {
-    expect(HOJAS['/src/features/flota/torre.css']).toContain('kpi-pulso')
+    expect(HOJAS['/src/features/flota/kpis.css']).toContain('kpi-pulso')
     expect(HOJAS['/src/shared/ui/movimiento.css']).toContain('--dur-media')
   })
 
