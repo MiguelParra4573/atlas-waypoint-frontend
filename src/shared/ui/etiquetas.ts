@@ -123,6 +123,7 @@ export const ENTIDADES_AUDITORIA = [
   'users',
   'roles',
   'alert-rules',
+  'kpi-settings',
   'distribution-centers',
   'delivery-window-templates',
   'gps-devices',
@@ -140,6 +141,7 @@ export const etiquetaEntidadAuditoria = mapa({
   users: 'Usuarios',
   roles: 'Roles',
   'alert-rules': 'Reglas de alerta',
+  'kpi-settings': 'Indicadores',
   'distribution-centers': 'Centros de distribución',
   'delivery-window-templates': 'Plantillas de ventana',
   'gps-devices': 'Dispositivos GPS',
@@ -158,4 +160,5 @@ export const etiquetaPermiso = mapa({
   GESTIONAR_GEOCERCAS: 'Gestionar geocercas y puntos de entrega',
   CONFIRMAR_ENTREGAS: 'Confirmar entregas',
   GESTIONAR_ALERTAS: 'Gestionar las reglas de alerta',
+  GESTIONAR_INDICADORES: 'Gestionar los indicadores de la torre',
 })

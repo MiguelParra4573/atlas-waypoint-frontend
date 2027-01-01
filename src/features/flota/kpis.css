@@ -1,0 +1,170 @@
+/* Franja de indicadores de la torre: una fila, plegable. El color nunca va solo: cada estado lleva
+   icono y texto. */
+.kpis {
+  position: relative;
+  /* Sin esto la fila ensancha la torre en vez de deslizarse. */
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+.kpis__fila {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(200px, 1fr);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.kpis__plegar {
+  flex: none;
+  align-self: center;
+  margin: 0 8px;
+}
+.kpis__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 4px 16px;
+}
+
+.kpi {
+  --tono: var(--border);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 4px 12px 7px;
+  border-right: 1px solid var(--border);
+}
+.kpi--ok {
+  --tono: var(--ok-solid);
+  --tinta: var(--ok-fg);
+}
+.kpi--wa {
+  --tono: var(--wa-solid);
+  --tinta: var(--wa-fg);
+  background: var(--wa-bg);
+}
+.kpi--er {
+  --tono: var(--er-solid);
+  --tinta: var(--er-fg);
+  background: var(--er-bg);
+}
+.kpi--curso {
+  --tono: var(--text-3);
+}
+.kpi > .a-cap {
+  font-size: 12px;
+  line-height: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kpi > p {
+  line-height: 22px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kpi__valor {
+  font: 600 20px/22px var(--f-head);
+}
+.kpi--wa .kpi__valor,
+.kpi--er .kpi__valor {
+  color: var(--tinta);
+}
+.kpi__nota {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.kpi > .kpi__meta {
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 15px;
+}
+.kpi__meta strong,
+.kpi__meta .i {
+  color: var(--tinta, var(--text-2));
+}
+.kpi__meta .i {
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+.kpi__barra {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--surface-3);
+}
+.kpi__barra > span {
+  display: block;
+  height: 100%;
+  background: var(--tono);
+  transition: width var(--dur-panel) var(--curva);
+}
+
+.kpi__sk {
+  display: block;
+  width: 60%;
+  height: 22px;
+  margin: 6px 0;
+  border-radius: 4px;
+  background: var(--border);
+  animation: kpi-pulso var(--dur-pulso) ease-in-out infinite;
+}
+@keyframes kpi-pulso {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.kpis__resumen {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 4px 16px;
+  font-size: 14px;
+}
+.kpis__grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-1);
+  font-weight: 600;
+}
+.kpis__grupo .i {
+  width: 14px;
+  height: 14px;
+}
+.kpis__grupo--ok {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+.kpis__grupo--wa {
+  background: var(--wa-bg);
+  color: var(--wa-fg);
+}
+.kpis__grupo--er {
+  background: var(--er-bg);
+  color: var(--er-fg);
+}
+.kpis__fuera {
+  color: var(--text-2);
+}
+
+@media (max-width: 900px) {
+  .kpis__plegar {
+    margin: 0 4px;
+  }
+}
