@@ -176,6 +176,7 @@ describe('UsuariosPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
     fireEvent.change(screen.getByLabelText(/Nombre completo/), { target: { value: 'Nuevo Uno' } })
     fireEvent.change(screen.getByLabelText(/Correo/), { target: { value: 'nuevo@atlas.demo' } })
+    escribir(/Rol/, 'SUPERVISOR')
     fireEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Crear usuario' }),
     )
@@ -186,7 +187,7 @@ describe('UsuariosPage', () => {
     expect(llamadas.find((l) => l.method === 'POST')?.body).toEqual({
       email: 'nuevo@atlas.demo',
       fullName: 'Nuevo Uno',
-      role: 'ADMIN',
+      role: 'SUPERVISOR',
       phone: null,
       jobTitle: null,
       document: null,
@@ -217,12 +218,32 @@ describe('UsuariosPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
     fireEvent.change(screen.getByLabelText(/Nombre completo/), { target: { value: 'Nuevo Uno' } })
     const correo = screen.getByLabelText(/Correo/)
+    escribir(/Rol/, 'DESPACHADOR')
     fireEvent.change(correo, { target: { value: 'nuevo@atlas' } })
     fireEvent.blur(correo)
     expect(screen.getByText(/Correo inválido/)).toBeInTheDocument()
     const crear = within(screen.getByRole('dialog')).getByRole('button', { name: 'Crear usuario' })
     expect(crear).toBeDisabled()
     fireEvent.change(correo, { target: { value: 'nuevo@atlas.demo' } })
+    expect(crear).toBeEnabled()
+  })
+
+  it('al crear no propone ningún rol y obliga a elegirlo', async () => {
+    servidor()
+    await conLista()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
+    escribir(/Nombre completo/, 'Nuevo Uno')
+    escribir(/Correo/, 'nuevo@atlas.demo')
+    const rol = ventana().getByLabelText(/Rol/)
+    const crear = ventana().getByRole('button', { name: 'Crear usuario' })
+
+    expect(await ventana().findByRole('option', { name: 'Administrador' })).toBeInTheDocument()
+    expect(rol).toHaveValue('')
+    expect(crear).toBeDisabled()
+    fireEvent.blur(rol)
+    expect(rol).toHaveAttribute('aria-invalid', 'true')
+
+    escribir(/Rol/, 'DESPACHADOR')
     expect(crear).toBeEnabled()
   })
 
@@ -265,6 +286,7 @@ describe('UsuariosPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
     escribir(/Nombre completo/, 'Nuevo Uno')
     escribir(/Correo/, 'nuevo@atlas.demo')
+    escribir(/Rol/, 'DESPACHADOR')
     const crear = ventana().getByRole('button', { name: 'Crear usuario' })
     expect(crear).toBeEnabled()
 
@@ -541,6 +563,7 @@ describe('UsuariosPage', () => {
     fireEvent.click(crear)
     escribir(/Nombre completo/, 'Nuevo Uno')
     escribir(/Correo/, 'nuevo@atlas.demo')
+    escribir(/Rol/, 'DESPACHADOR')
     fireEvent.click(ventana().getByRole('button', { name: 'Crear usuario' }))
 
     const aviso = await screen.findByRole('status', { name: /^Contraseña temporal de/ })

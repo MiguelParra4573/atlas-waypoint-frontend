@@ -4,7 +4,8 @@
 }
 .menuacc__panel {
   position: fixed;
-  z-index: 15;
+  /* Por encima de los avisos (40): si no, uno recién salido tapa las últimas acciones. */
+  z-index: 45;
   width: max-content;
   min-width: 200px;
   max-width: calc(100vw - 16px);
