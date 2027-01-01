@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './authService'
@@ -103,6 +103,22 @@ describe('crear la contraseña con el enlace', () => {
     pantalla('/crear-contrasena#token=abc')
     guardar('Nueva-Clave-123')
     expect(await screen.findByRole('link', { name: 'Pedir otro enlace' })).toBeInTheDocument()
+  })
+
+  it('abrir otro enlace en la misma pestaña usa el secreto nuevo', async () => {
+    fetchMock.mockResolvedValueOnce(respuestaJson({ field: 'token', detail: 'Venció' }, 422))
+    const router = pantalla('/crear-contrasena#token=viejo')
+    guardar('Nueva-Clave-123')
+    await screen.findByRole('link', { name: 'Pedir otro enlace' })
+
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await act(() => router.navigate('/crear-contrasena#token=nuevo'))
+    expect(router.state.location.hash).toBe('')
+    guardar('Nueva-Clave-123')
+
+    expect(await screen.findByText(/Contraseña guardada/)).toBeInTheDocument()
+    expect(cuerpo()).toEqual({ token: 'nuevo', newPassword: 'Nueva-Clave-123' })
   })
 
   it('sin secreto en la dirección no muestra el formulario', () => {
