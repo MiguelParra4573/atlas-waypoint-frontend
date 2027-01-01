@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 32px;
-  max-width: 760px;
+  max-width: 1240px;
 }
 .horario__form,
 .horario__centros {
@@ -40,7 +40,7 @@
   grid-template-columns: 96px 110px repeat(2, minmax(0, 160px));
   align-items: center;
   gap: 8px 16px;
-  padding: 8px 0;
+  padding: 6px 0;
 }
 .horario__dia + .horario__dia {
   border-top: 1px solid var(--border);
@@ -130,6 +130,44 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
+}
+
+/* Entrada y Salida encabezan la tabla en el primer día; en los demás quedan para el lector. */
+@media (min-width: 601px) {
+  .horario__dia + .horario__dia .a-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .horario__dia:first-child {
+    align-items: end;
+  }
+  .horario__dia:first-child .horario__nombre {
+    line-height: 40px;
+  }
+}
+/* Con sitio, los días a la izquierda y los tiempos con su resumen a la derecha. */
+@media (min-width: 1200px) {
+  .horario > .horario__form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px 24px;
+  }
+  .horario > .horario__form > * {
+    grid-column: 1 / -1;
+  }
+  .horario > .horario__form > .horario__grupo:first-of-type {
+    grid-column: 1;
+    grid-row: span 2;
+  }
+  .horario > .horario__form > .horario__grupo ~ .horario__grupo,
+  .horario > .horario__form > .horario__resumen {
+    grid-column: 2;
+  }
 }
 
 @media (max-width: 600px) {
