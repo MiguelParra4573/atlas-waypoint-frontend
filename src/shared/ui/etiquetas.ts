@@ -110,6 +110,7 @@ const ACCIONES: Record<string, string> = {
   ASIGNAR: 'Asignar',
   DESASIGNAR: 'Desasignar',
   CONFIRMAR: 'Confirmar',
+  REGISTRAR_NO_ENTREGA: 'Registrar no entrega',
   RESOLVER: 'Resolver',
   RECONOCER: 'Reconocer',
   GENERAR_TOKEN: 'Generar token',
