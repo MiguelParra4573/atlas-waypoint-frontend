@@ -178,7 +178,7 @@ export function UsuarioPanel({ usuario, roles, esPropio, onCerrar, onCreado, onE
           : {
               textoGuardar: 'Crear usuario',
               iconoGuardar: 'crear' as const,
-              nota: 'El sistema genera una contraseña temporal',
+              nota: 'Recibirá un correo para crear su contraseña. Si no se puede enviar, verás una temporal.',
             })}
         guardando={guardando}
         bloqueado={guardando}

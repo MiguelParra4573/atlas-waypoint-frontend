@@ -1,6 +1,8 @@
 import { Navigate, type RouteObject } from 'react-router'
 import { CambiarClavePage } from '../features/auth/CambiarClavePage'
+import { CrearClavePage } from '../features/auth/CrearClavePage'
 import { LoginPage } from '../features/auth/LoginPage'
+import { OlvideClavePage } from '../features/auth/OlvideClavePage'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { RequirePermission } from '../features/auth/RequirePermission'
 import { ConfiguracionInicio } from '../features/configuracion/ConfiguracionInicio'
@@ -24,6 +26,8 @@ const ConfigLayout = diferida(() =>
 const pantallas: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   { path: '/cambiar-clave', element: <CambiarClavePage /> },
+  { path: '/recuperar-contrasena', element: <OlvideClavePage /> },
+  { path: '/crear-contrasena', element: <CrearClavePage /> },
   {
     element: <RequireAuth />,
     children: [

@@ -1,4 +1,5 @@
 import {
+  apiFetch,
   apiFetchConTurno,
   configureHttp,
   refreshAccessToken,
@@ -62,6 +63,22 @@ export async function cambiarContrasena(currentPassword: string, newPassword: st
   useSessionStore.getState().clear()
 }
 
+/** Pide el enlace por correo. Responde igual exista o no la cuenta. */
+export async function pedirEnlace(email: string): Promise<void> {
+  await apiFetch<void>('/auth/password-reset', { method: 'POST', json: { email }, auth: false })
+}
+
+/** Guarda la contraseña con el secreto del enlace; cierra también la sesión de este navegador. */
+export async function crearContrasena(token: string, newPassword: string): Promise<void> {
+  await apiFetch<void>('/auth/password-reset/confirm', {
+    method: 'POST',
+    json: { token, newPassword },
+    auth: false,
+  })
+  anunciarCierre()
+  useSessionStore.getState().clear()
+}
+
 /**
  * Cierra la sesión en el backend (borra la cookie) y siempre la limpia en local y en las demás
  * pestañas. Se les avisa antes, para que no renueven mientras tanto, y después, por las que se
@@ -104,7 +121,7 @@ export function reiniciarRestauracion(): void {
 export function mensajeDeLogin(error: unknown): string {
   if (esApiError(error)) {
     if (error.status === 401 && error.problem?.code === 'TEMPORARY_PASSWORD_EXPIRED') {
-      return 'Tu contraseña temporal venció. Pide otra al administrador.'
+      return 'Tu contraseña temporal venció. Usa «¿Olvidaste tu contraseña?» para crear otra.'
     }
     if (error.status === 401) return 'Correo o contraseña incorrectos.'
     if (error.status === 422) return 'Revisa el correo y la contraseña.'

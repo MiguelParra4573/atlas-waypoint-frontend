@@ -44,3 +44,18 @@
   font-size: 14px;
   font-weight: 500;
 }
+
+.login__ayuda {
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.login__enlace {
+  align-self: center;
+  padding: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
