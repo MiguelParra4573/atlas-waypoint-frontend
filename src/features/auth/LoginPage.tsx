@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { Marca } from '../../shared/ui/Marca'
 import { esApiError } from '../../shared/api/problem'
 import { LARGO_MAXIMO } from '../../shared/validacion'
@@ -109,6 +109,9 @@ export function LoginPage() {
           >
             {enviando ? 'Ingresando…' : 'Ingresar'}
           </Boton>
+          <Link className="login__enlace" to="/recuperar-contrasena">
+            ¿Olvidaste tu contraseña?
+          </Link>
         </form>
       </div>
     </main>

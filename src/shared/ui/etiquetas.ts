@@ -107,6 +107,8 @@ const ACCIONES: Record<string, string> = {
   CAMBIAR_ROL: 'Cambiar rol',
   CAMBIAR_PERMISOS: 'Cambiar permisos',
   RESTABLECER_CONTRASENA: 'Restablecer contraseña',
+  SOLICITAR_RECUPERACION: 'Pedir enlace de recuperación',
+  RECUPERAR_CONTRASENA: 'Recuperar contraseña',
   CERRAR_SESION: 'Cerrar sesión',
 }
 export const etiquetaAccionAuditoria = mapa(ACCIONES)

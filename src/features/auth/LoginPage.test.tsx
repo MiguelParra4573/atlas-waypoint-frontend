@@ -57,7 +57,7 @@ describe('LoginPage', () => {
     rellenar('ana@waypoint.test', 'temporal')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Tu contraseña temporal venció. Pide otra al administrador.',
+      'Tu contraseña temporal venció. Usa «¿Olvidaste tu contraseña?» para crear otra.',
     )
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
