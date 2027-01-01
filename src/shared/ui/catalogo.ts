@@ -48,8 +48,14 @@ export const CATALOGOS = {
   },
   entrega: {
     etiqueta: etiquetaEstadoEntrega,
-    tono: segun({ IN_TRANSIT: 'in', DELAYED: 'wa', DELIVERED: 'ok' }),
-    iconos: { PENDING: 'i-clock', IN_TRANSIT: 'i-truck', DELAYED: 'i-late', DELIVERED: 'i-check' },
+    tono: segun({ IN_TRANSIT: 'in', DELAYED: 'wa', DELIVERED: 'ok', NOT_DELIVERED: 'er' }),
+    iconos: {
+      PENDING: 'i-clock',
+      IN_TRANSIT: 'i-truck',
+      DELAYED: 'i-late',
+      DELIVERED: 'i-check',
+      NOT_DELIVERED: 'i-ban',
+    },
   },
   estadoAlerta: {
     etiqueta: etiquetaEstadoAlerta,

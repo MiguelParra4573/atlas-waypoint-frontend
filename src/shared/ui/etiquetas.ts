@@ -47,6 +47,16 @@ export const etiquetaEstadoEntrega = mapa({
   IN_TRANSIT: 'En tránsito',
   DELIVERED: 'Entregada',
   DELAYED: 'Retrasada',
+  NOT_DELIVERED: 'No entregada',
+})
+
+export const etiquetaMotivoNoEntrega = mapa({
+  RECIPIENT_ABSENT: 'Destinatario ausente',
+  WRONG_ADDRESS: 'Dirección incorrecta',
+  REJECTED: 'Rechazado',
+  DAMAGED: 'Dañado',
+  NO_TIME: 'Sin tiempo',
+  NOT_LOADED: 'No cargado',
 })
 
 export const etiquetaEstadoUsuario = mapa({ ACTIVE: 'Activo', INACTIVE: 'Inactivo' })

@@ -143,5 +143,11 @@ describe('evento delivery', () => {
       deliveryId: 'd1',
       deliveryStatus: 'IN_TRANSIT',
     })
+
+    aplicarEventoNombrado(c, 'delivery', entrega({ vehicleId: V, status: 'NOT_DELIVERED' }))
+    expect(c.getQueryData<Entrega[]>(CLAVE_ENTREGAS)).toHaveLength(0)
+    expect(c.getQueryData<VehicleDetail>(['vehiculo', V, 'detalle'])).toMatchObject({
+      deliveryStatus: 'NOT_DELIVERED',
+    })
   })
 })

@@ -14,6 +14,8 @@ export interface Entrega {
   cargoKg: number | null
   status: string
   actualArrivalAt: string | null
+  /** Solo en las `NOT_DELIVERED`. */
+  failureReason?: MotivoNoEntrega | null
 }
 
 /**
@@ -45,7 +47,10 @@ export interface VehiculoAsignable {
 
 export const CLAVE_ENTREGAS = ['deliveries'] as const
 
-export type EstadoEntrega = 'PENDING' | 'IN_TRANSIT' | 'DELAYED' | 'DELIVERED'
+export type EstadoEntrega = 'PENDING' | 'IN_TRANSIT' | 'DELAYED' | 'DELIVERED' | 'NOT_DELIVERED'
+
+export type MotivoNoEntrega =
+  'RECIPIENT_ABSENT' | 'WRONG_ADDRESS' | 'REJECTED' | 'DAMAGED' | 'NO_TIME' | 'NOT_LOADED'
 
 export interface PaginaEntregas {
   items: Entrega[]

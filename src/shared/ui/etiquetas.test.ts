@@ -4,6 +4,7 @@ import {
   etiquetaEstadoAlerta,
   etiquetaEstadoEntrega,
   etiquetaEstadoVehiculo,
+  etiquetaMotivoNoEntrega,
   etiquetaPermiso,
   etiquetaSeveridad,
   etiquetaTipoAlerta,
@@ -31,6 +32,17 @@ describe('etiquetas en español', () => {
     expect(etiquetaEstadoAlerta('ACTIVE')).toBe('Sin reconocer')
     expect(etiquetaEstadoVehiculo('MAINTENANCE')).toBe('Mantenimiento')
     expect(etiquetaEstadoEntrega('IN_TRANSIT')).toBe('En tránsito')
+  })
+
+  it.each([
+    ['RECIPIENT_ABSENT', 'Destinatario ausente'],
+    ['WRONG_ADDRESS', 'Dirección incorrecta'],
+    ['REJECTED', 'Rechazado'],
+    ['DAMAGED', 'Dañado'],
+    ['NO_TIME', 'Sin tiempo'],
+    ['NOT_LOADED', 'No cargado'],
+  ])('traduce el motivo de no entrega %s', (motivo, esperado) => {
+    expect(etiquetaMotivoNoEntrega(motivo)).toBe(esperado)
   })
 
   it.each(PERMISSIONS)('el permiso %s tiene etiqueta en español', (permiso) => {

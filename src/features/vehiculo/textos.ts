@@ -5,7 +5,8 @@ import type { VehicleDetail } from './vehiculoApi'
 export const conductorDe = (d: VehicleDetail) => d.driverName ?? 'Sin conductor asignado'
 
 export function entregaDe(d: VehicleDetail): string {
-  // Ya entregada no está en curso, aunque el detalle todavía la traiga.
-  if (!d.deliveryId || d.deliveryStatus === 'DELIVERED') return 'Sin entrega en curso'
+  // En un estado final ya no está en curso, aunque el detalle todavía la traiga.
+  const final = d.deliveryStatus === 'DELIVERED' || d.deliveryStatus === 'NOT_DELIVERED'
+  if (!d.deliveryId || final) return 'Sin entrega en curso'
   return d.deliveryStatus ? etiquetaEstadoEntrega(d.deliveryStatus) : 'En curso'
 }
