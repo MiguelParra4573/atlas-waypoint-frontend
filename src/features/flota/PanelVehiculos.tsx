@@ -2,6 +2,8 @@ import { memo } from 'react'
 import { Boton } from '../../shared/ui/Boton'
 import { useFilasNuevas } from '../../shared/ui/useFilasNuevas'
 import { etiquetaEstadoVehiculo, tonoEstadoVehiculo } from '../../shared/ui/etiquetas'
+import { kmhMostrados, nivelDeVelocidad } from '../../shared/velocidad'
+import { entradaDe } from '../../shared/ui/catalogo'
 import { BarraFiltros } from '../../shared/ui/BarraFiltros'
 import { FranjaTotales } from '../../shared/ui/FranjaTotales'
 import { SinResultados } from '../../shared/ui/SinResultados'
@@ -15,16 +17,38 @@ interface FilaProps {
   vehiculo: VehiculoEnVivo
   /** Antigüedad de la señal, o «Sin señal». */
   senal: string
+  conSenal: boolean
   restringido: boolean
   /** Acaba de aparecer en la lista. */
   nueva: boolean
   onVerDetalle: (id: string) => void
 }
 
+const CLASE_DE_NIVEL = { ok: 'flota__kmh--ok', wa: 'flota__kmh--wa', er: 'flota__kmh--er' }
+
+/** Los km/h con el color del semáforo; un exceso lleva además icono y se dice con palabras. */
+function Velocidad({ vehiculo: v, conSenal }: { vehiculo: VehiculoEnVivo; conSenal: boolean }) {
+  if (v.speedKmh === null) return <span className="num">—</span>
+  const limite = conSenal ? v.speedLimitKmh : null
+  const nivel = nivelDeVelocidad(v.speedKmh, limite)
+  return (
+    <span className={`num flota__kmh${nivel ? ` ${CLASE_DE_NIVEL[nivel]}` : ''}`}>
+      {nivel === 'er' && (
+        <>
+          <span className={`i ${entradaDe('tipoAlerta', 'SPEEDING').icono}`} aria-hidden="true" />
+          <span className="sr">Exceso de velocidad, límite {limite}: </span>
+        </>
+      )}
+      {kmhMostrados(v.speedKmh, limite)} km/h
+    </span>
+  )
+}
+
 /** Solo se repinta si cambia su vehículo o si se le señala o fija: no con cada cambio de la flota. */
 const Fila = memo(function Fila({
   vehiculo: v,
   senal,
+  conSenal,
   restringido,
   nueva,
   onVerDetalle,
@@ -60,7 +84,7 @@ const Fila = memo(function Fila({
         </span>
         <span className="flota__linea muted">
           <span>{senal}</span>
-          <span className="num">{v.speedKmh !== null ? `${v.speedKmh} km/h` : '—'}</span>
+          <Velocidad vehiculo={v} conSenal={conSenal} />
         </span>
       </button>
       <Boton
@@ -120,6 +144,7 @@ export function PanelVehiculos({
           <Fila
             key={v.id}
             vehiculo={v}
+            conSenal={tieneSenal(v, ahora)}
             senal={tieneSenal(v, ahora) ? haceCuanto(v.ts, ahora) : 'Sin señal'}
             restringido={restringidosHoy.has(v.id)}
             nueva={nuevas.has(v.id)}

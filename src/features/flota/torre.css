@@ -212,6 +212,26 @@
   outline-offset: -2px;
 }
 
+.flota__kmh {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.flota__kmh--ok {
+  color: var(--ok-fg);
+}
+
+.flota__kmh--wa {
+  font-weight: 600;
+  color: var(--wa-fg);
+}
+
+.flota__kmh--er {
+  font-weight: 600;
+  color: var(--er-text);
+}
+
 .flota__linea {
   display: flex;
   flex-wrap: wrap;
