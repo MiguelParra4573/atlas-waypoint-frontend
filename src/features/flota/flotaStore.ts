@@ -41,6 +41,8 @@ function delSnapshot(posiciones: UltimaPosicion[]): Record<string, VehiculoEnViv
       lat: p.lat,
       lon: p.lon,
       speedKmh: p.speedKmh,
+      speedLimitKmh: p.speedLimitKmh ?? null,
+      speedLimitZone: p.speedLimitZone ?? null,
       headingDeg: p.headingDeg,
       ts: p.ts,
     }
@@ -75,7 +77,17 @@ export const useFlotaStore = create<FlotaState>((set) => ({
       // Lo que el evento no trae no se arrastra de la lectura anterior.
       const speedKmh = numero(evento.datos['speedKmh'])
       const headingDeg = numero(evento.datos['headingDeg'])
-      const movido = { ...actual, lat, lon, ts, speedKmh, headingDeg }
+      const zona = evento.datos['speedLimitZone']
+      const movido = {
+        ...actual,
+        lat,
+        lon,
+        ts,
+        speedKmh,
+        speedLimitKmh: numero(evento.datos['speedLimitKmh']),
+        speedLimitZone: typeof zona === 'string' ? zona : null,
+        headingDeg,
+      }
       return { vehiculos: { ...s.vehiculos, [actual.id]: movido } }
     })
   },

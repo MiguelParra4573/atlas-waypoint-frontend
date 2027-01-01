@@ -14,7 +14,7 @@ import { useVehicleAlerts, useVehicleDetail } from './vehiculoApi'
 import './vehiculo.css'
 
 /** La velocidad y la señal se quedan viejas: se vuelven a pedir mientras se mira la ficha. */
-export const REFRESCO_FICHA_MS = 10_000
+export const REFRESCO_FICHA_MS = 2_000
 
 /** La ficha no se pudo abrir: qué pasó, y por dónde seguir. */
 function SinFicha({ error, onReintentar }: { error: Error; onReintentar: () => void }) {

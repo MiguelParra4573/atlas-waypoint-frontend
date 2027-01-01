@@ -11,6 +11,10 @@ export interface UltimaPosicion {
   lat: number
   lon: number
   speedKmh: number | null
+  /** Límite que rige donde está; falta si el backend no lo envía. */
+  speedLimitKmh?: number | null
+  /** La geocerca que pone el límite; nula si es el general. */
+  speedLimitZone?: string | null
   headingDeg: number | null
   plate: string | null
   status: string | null
@@ -32,6 +36,10 @@ export interface VehiculoEnVivo {
   lat: number
   lon: number
   speedKmh: number | null
+  /** Límite que rige donde está; falta si el backend no lo envía. */
+  speedLimitKmh?: number | null
+  /** La geocerca que pone el límite; nula si es el general. */
+  speedLimitZone?: string | null
   /** Rumbo en grados (0 = norte, sentido horario). */
   headingDeg: number | null
   ts: string

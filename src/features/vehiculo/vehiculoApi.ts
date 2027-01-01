@@ -14,6 +14,10 @@ export interface VehicleDetail {
   lat: number | null
   lon: number | null
   speedKmh: number | null
+  /** Límite que rige donde está; falta si el backend no lo envía. */
+  speedLimitKmh?: number | null
+  /** La geocerca que pone el límite; nula si es el general. */
+  speedLimitZone?: string | null
   headingDeg: number | null
   deliveryId: string | null
   deliveryStatus: string | null

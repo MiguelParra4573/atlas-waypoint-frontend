@@ -23,6 +23,18 @@
   stroke-width: 8;
 }
 
+.tacometro__arco--ok {
+  stroke: var(--ok-solid);
+}
+
+.tacometro__arco--wa {
+  stroke: var(--wa-solid);
+}
+
+.tacometro__arco--er {
+  stroke: var(--er-solid);
+}
+
 .tacometro__marca {
   stroke: var(--text-2);
   stroke-width: 1.5;
@@ -33,15 +45,52 @@
 }
 
 .tacometro__aguja line {
-  stroke: var(--er-solid);
+  stroke: var(--text);
   stroke-width: 4;
   stroke-linecap: round;
+}
+
+/* El color del tramo en el que va: fuerte en la aguja, el de texto en el número. */
+.tacometro--ok {
+  --tramo: var(--ok-solid);
+  --tramo-texto: var(--ok-fg);
+}
+
+.tacometro--wa {
+  --tramo: var(--wa-solid);
+  --tramo-texto: var(--wa-fg);
+}
+
+.tacometro--er {
+  --tramo: var(--er-solid);
+  --tramo-texto: var(--er-text);
+}
+
+.tacometro:is(.tacometro--ok, .tacometro--wa, .tacometro--er) .tacometro__aguja line {
+  stroke: var(--tramo);
+}
+
+/* Dos renglones siempre, para que la tarjeta no salte al entrar en exceso. */
+.tacometro__limite {
+  min-height: 2.6em;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+}
+
+.tacometro--er .tacometro__limite {
+  font-weight: 600;
+  color: var(--er-text);
 }
 
 .tacometro text.tacometro__valor {
   font: 600 40px var(--f-head);
   font-variant-numeric: tabular-nums;
-  fill: var(--text);
+  fill: var(--tramo-texto, var(--text));
 }
 
 .tacometro__unidad {
@@ -59,10 +108,6 @@
 
 .tacometro--apagado text.tacometro__valor {
   fill: var(--text-2);
-}
-
-.tacometro__aguja {
-  transition: transform var(--dur-panel) var(--curva);
 }
 
 /* El dibujo mide 200 unidades de ancho: por debajo de 200 px la letra se encoge con él. Con 17
