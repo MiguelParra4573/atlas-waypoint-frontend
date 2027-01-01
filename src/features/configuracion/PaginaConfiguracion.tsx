@@ -10,20 +10,20 @@ interface Props {
   children?: ReactNode
 }
 
-/** Marco común de las pantallas de Configuración: migas de pan "Configuración / Grupo / Sección". */
+/** Marco común de las pantallas de Configuración: migas de pan "Configuración > Grupo > Sección". */
 export function PaginaConfiguracion({ subtitulo, acciones, children }: Props) {
-  const { grupo, tono, etiqueta } = useSeccionActual()
+  const { grupo, etiqueta } = useSeccionActual()
   return (
     <section className="cfgpag">
       <CabeceraPagina
         className="cfgpag__cab"
         sobretitulo={
-          <nav aria-label="Migas de pan" className="cfgpag__migas">
-            Configuración /{' '}
-            <span className="cfgpag__grupo" data-tono={tono}>
-              {grupo}
-            </span>{' '}
-            / {etiqueta}
+          <nav aria-label="Migas de pan">
+            <ol className="cfgpag__migas">
+              <li>Configuración</li>
+              <li>{grupo}</li>
+              <li aria-current="page">{etiqueta}</li>
+            </ol>
           </nav>
         }
         titulo={etiqueta}

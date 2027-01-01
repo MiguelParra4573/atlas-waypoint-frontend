@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { PaginaConfiguracion } from './PaginaConfiguracion'
 import { SeccionContext } from './seccionActual'
@@ -18,10 +18,13 @@ describe('PaginaConfiguracion', () => {
       </SeccionContext>,
     )
 
-    expect(screen.getByRole('navigation', { name: 'Migas de pan' })).toHaveTextContent(
-      'Configuración / Flota / Vehículos',
-    )
-    expect(screen.getByText('Flota')).toHaveAttribute('data-tono', 'flota')
+    const migas = within(screen.getByRole('navigation', { name: 'Migas de pan' }))
+    expect(migas.getAllByRole('listitem').map((paso) => paso.textContent)).toEqual([
+      'Configuración',
+      'Flota',
+      'Vehículos',
+    ])
+    expect(migas.getByText('Vehículos')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('heading', { name: 'Vehículos' })).toBeInTheDocument()
     expect(screen.getByText('128 vehículos')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nuevo' })).toBeInTheDocument()
