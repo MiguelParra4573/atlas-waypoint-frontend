@@ -66,7 +66,7 @@ export function medidaDelDia(codigo: CodigoIndicador, k: Kpis): Medida | null {
   switch (codigo) {
     case 'ENTREGAS_A_TIEMPO':
       return k.entregasCerradas === 0
-        ? { valor: null, texto: SIN_DATOS, nota: 'sin entregas cerradas' }
+        ? { valor: null, texto: SIN_DATOS, nota: 'nada cerrado hoy' }
         : {
             valor: k.entregasATiempo,
             texto: porcentaje(k.entregasATiempo),

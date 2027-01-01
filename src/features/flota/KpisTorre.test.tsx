@@ -88,10 +88,8 @@ describe('KpisTorre', () => {
     await screen.findByText('87.5 %')
     expect(await tarjeta('Vehículos con señal')).toHaveClass('kpi--er')
     expect(await tarjeta('Entregas a tiempo')).toHaveClass('kpi--wa')
-    expect(await tarjeta('Alertas sin reconocer')).toHaveTextContent('En meta Meta: máximo 10')
-    expect(await tarjeta('Utilización de flota')).toHaveTextContent(
-      'Fuera de meta Meta: 60 % o más',
-    )
+    expect(await tarjeta('Alertas sin reconocer')).toHaveTextContent('En meta · máx. 10')
+    expect(await tarjeta('Utilización de flota')).toHaveTextContent('Fuera de meta · mín. 60 %')
     expect(await tarjeta('Km recorridos')).not.toHaveTextContent('Meta')
   })
 

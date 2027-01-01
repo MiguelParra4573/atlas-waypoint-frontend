@@ -45,7 +45,7 @@ it('la barra no pasa de llena ni divide por cero', () => {
 })
 
 it('la meta se lee en la unidad del usuario', () => {
-  expect(textoDeMeta('ENTREGAS_A_TIEMPO', 95)).toBe('95 % o más')
-  expect(textoDeMeta('TIEMPO_DETENIDO', 90)).toBe('máximo 1.5 h')
-  expect(textoDeMeta('ALERTAS_SIN_RECONOCER', 10)).toBe('máximo 10')
+  expect(textoDeMeta('ENTREGAS_A_TIEMPO', 95)).toBe('mín. 95 %')
+  expect(textoDeMeta('TIEMPO_DETENIDO', 90)).toBe('máx. 1.5 h')
+  expect(textoDeMeta('ALERTAS_SIN_RECONOCER', 10)).toBe('máx. 10')
 })

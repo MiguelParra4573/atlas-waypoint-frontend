@@ -58,7 +58,10 @@ function Kpi({ code, target, medida, estado }: Tarjeta) {
                 <strong>{TEXTO_CUMPLIMIENTO[estado]}</strong>{' '}
               </>
             )}
-            <span>Meta: {textoDeMeta(code, target)}</span>
+            <span>
+              {estado ? '· ' : 'Meta: '}
+              {textoDeMeta(code, target)}
+            </span>
           </p>
           <span className="kpi__barra" aria-hidden="true">
             <span style={{ width: `${avanceDe(medida.valor, target) * 100}%` }} />

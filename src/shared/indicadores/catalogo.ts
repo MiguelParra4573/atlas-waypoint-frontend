@@ -112,9 +112,9 @@ export const INDICADORES: Record<CodigoIndicador, DefinicionIndicador> = {
   },
 }
 
-/** La meta como se lee: "95 % o más", "máximo 10". Recibe la del backend, en su unidad. */
+/** La meta como se lee: "mín. 95 %", "máx. 10". Recibe la del backend, en su unidad. */
 export function textoDeMeta(codigo: CodigoIndicador, meta: number): string {
   const { unidad, meta: tipo, porUnidad } = INDICADORES[codigo]
   const cifra = `${Number((meta / porUnidad).toFixed(2))}${unidad && ` ${unidad}`}`
-  return tipo === 'minimo' ? `${cifra} o más` : `máximo ${cifra}`
+  return `${tipo === 'minimo' ? 'mín.' : 'máx.'} ${cifra}`
 }
