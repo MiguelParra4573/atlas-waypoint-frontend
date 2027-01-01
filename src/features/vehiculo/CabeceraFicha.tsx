@@ -65,7 +65,12 @@ export function CabeceraFicha({ v }: { v: VehicleDetail }) {
             valor={v.capacityKg === null ? 'Sin registrar' : `${v.capacityKg} kg`}
           />
         </dl>
-        <Tacometro velocidad={v.speedKmh} enVivo={conSenal} />
+        <Tacometro
+          velocidad={v.speedKmh}
+          enVivo={conSenal}
+          limite={v.speedLimitKmh}
+          zona={v.speedLimitZone}
+        />
       </div>
     </>
   )

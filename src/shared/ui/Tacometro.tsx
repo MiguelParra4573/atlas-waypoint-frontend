@@ -1,3 +1,5 @@
+import { kmhMostrados, nivelDeVelocidad, PARTE_CERCANA } from '../velocidad'
+import { useValorSuave } from './useValorSuave'
 import './tacometro.css'
 
 interface Props {
@@ -5,6 +7,10 @@ interface Props {
   velocidad: number | null
   /** `false` sin señal: queda gris y avisa que el dato no es de ahora. */
   enVivo: boolean
+  /** Límite que rige donde está el vehículo; sin él no hay colores. */
+  limite?: number | null | undefined
+  /** La geocerca que pone el límite; sin ella es el general. */
+  zona?: string | null | undefined
 }
 
 const ESCALA_BASE = 120
@@ -13,11 +19,9 @@ const BARRIDO = 240
 const CENTRO = { x: 100, y: 92 }
 const RADIO = 80
 
-/** El tope de la escala: 120, o el múltiplo de 20 que alcance a la velocidad. */
-function topeDeEscala(velocidad: number | null): number {
-  return velocidad === null || velocidad <= ESCALA_BASE
-    ? ESCALA_BASE
-    : Math.ceil(velocidad / 20) * 20
+/** El tope de la escala: 120, o el múltiplo de 20 que alcance a lo que hay que mostrar. */
+function topeDeEscala(...valores: number[]): number {
+  return Math.max(ESCALA_BASE, Math.ceil(Math.max(...valores) / 20) * 20)
 }
 
 const angulo = (valor: number, tope: number) => -BARRIDO / 2 + (BARRIDO * valor) / tope
@@ -30,9 +34,25 @@ function punto(grados: number, radio: number) {
   }
 }
 
-const inicio = punto(-BARRIDO / 2, RADIO)
-const fin = punto(BARRIDO / 2, RADIO)
-const ARCO = `M ${inicio.x} ${inicio.y} A ${RADIO} ${RADIO} 0 1 1 ${fin.x} ${fin.y}`
+/** El trozo del arco entre dos valores de la escala. */
+function arco(desde: number, hasta: number, tope: number): string {
+  const inicio = punto(angulo(desde, tope), RADIO)
+  const fin = punto(angulo(hasta, tope), RADIO)
+  const largo = angulo(hasta, tope) - angulo(desde, tope) > 180 ? 1 : 0
+  return `M ${inicio.x} ${inicio.y} A ${RADIO} ${RADIO} 0 ${largo} 1 ${fin.x} ${fin.y}`
+}
+
+/** Verde hasta cerca del límite, amarillo hasta el límite y rojo desde ahí. */
+function Tramos({ limite, tope }: { limite: number; tope: number }) {
+  const cerca = limite * PARTE_CERCANA
+  return (
+    <>
+      <path className="tacometro__arco tacometro__arco--ok" d={arco(0, cerca, tope)} />
+      <path className="tacometro__arco tacometro__arco--wa" d={arco(cerca, limite, tope)} />
+      <path className="tacometro__arco tacometro__arco--er" d={arco(limite, tope, tope)} />
+    </>
+  )
+}
 
 function Marcas({ tope }: { tope: number }) {
   // Con escalas largas los números no caben cada 20.
@@ -68,29 +88,55 @@ function Marcas({ tope }: { tope: number }) {
   )
 }
 
-function descripcion(velocidad: number | null, enVivo: boolean): string {
+function descripcion(velocidad: number | null, enVivo: boolean, limite: string | null): string {
   const dato = velocidad === null ? 'sin datos' : `${velocidad} kilómetros por hora`
-  return enVivo ? `Velocidad: ${dato}` : `Sin señal. Última velocidad: ${dato}`
+  if (!enVivo) return `Sin señal. Última velocidad: ${dato}`
+  return limite === null ? `Velocidad: ${dato}` : `Velocidad: ${dato}. ${limite}`
 }
 
-/** Velocímetro de 0 a 120 km/h cuya escala crece si la lectura la supera. */
-export function Tacometro({ velocidad, enVivo }: Props) {
-  const v = velocidad === null ? null : Math.max(0, Math.round(velocidad))
-  const tope = topeDeEscala(v)
+/** Dice con palabras lo mismo que el color. */
+function textoDelLimite(v: number | null, limite: number, zona: string | null | undefined) {
+  return v !== null && v > limite
+    ? `Exceso: ${v - limite} km/h sobre el límite de ${limite}`
+    : `Límite ${limite}${zona ? ` · ${zona}` : ' km/h'}`
+}
+
+/**
+ * Velocímetro de 0 a 120 km/h cuya escala crece si la lectura la supera. Con límite, el arco se
+ * pinta como un semáforo y la aguja y el número toman el color de su tramo.
+ *
+ * Entre dos lecturas la aguja se desliza; el lector de pantalla recibe solo la lectura.
+ */
+export function Tacometro({ velocidad, enVivo, limite = null, zona }: Props) {
+  const lectura = velocidad === null ? null : Math.max(0, velocidad)
+  const dibujada = useValorSuave(lectura, enVivo)
+  const rige = enVivo ? limite : null
+  const v = dibujada === null ? null : kmhMostrados(dibujada, rige)
+  const nivel = nivelDeVelocidad(dibujada, rige)
+  const leida = lectura === null ? null : kmhMostrados(lectura, rige)
+  const tope = topeDeEscala(lectura ?? 0, dibujada ?? 0, rige ?? 0)
   return (
     <div
-      className={`tacometro${enVivo ? '' : ' tacometro--apagado'}`}
+      className={`tacometro${enVivo ? '' : ' tacometro--apagado'}${nivel ? ` tacometro--${nivel}` : ''}`}
       role="img"
-      aria-label={descripcion(v, enVivo)}
+      aria-label={descripcion(
+        leida,
+        enVivo,
+        rige === null ? null : textoDelLimite(leida, rige, zona),
+      )}
     >
       <svg viewBox="0 0 200 156" aria-hidden="true">
-        <path className="tacometro__arco" d={ARCO} />
+        {rige === null ? (
+          <path className="tacometro__arco" d={arco(0, tope, tope)} />
+        ) : (
+          <Tramos limite={rige} tope={tope} />
+        )}
         <Marcas tope={tope} />
-        {v !== null && (
+        {dibujada !== null && (
           <g
             className="tacometro__aguja"
             style={{
-              transform: `rotate(${angulo(v, tope)}deg)`,
+              transform: `rotate(${angulo(dibujada, tope)}deg)`,
               transformOrigin: `${CENTRO.x}px ${CENTRO.y}px`,
             }}
           >
@@ -109,6 +155,11 @@ export function Tacometro({ velocidad, enVivo }: Props) {
           </text>
         )}
       </svg>
+      {rige !== null && (
+        <p className="tacometro__limite" aria-hidden="true">
+          {textoDelLimite(v, rige, zona)}
+        </p>
+      )}
     </div>
   )
 }

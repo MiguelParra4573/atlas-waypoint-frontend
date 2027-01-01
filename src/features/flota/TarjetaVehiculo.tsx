@@ -251,7 +251,12 @@ export function TarjetaVehiculo(props: Props) {
             ahora={ahora}
           />
         )}
-        <Tacometro velocidad={vehiculo.speedKmh} enVivo={conSenal} />
+        <Tacometro
+          velocidad={vehiculo.speedKmh}
+          enVivo={conSenal}
+          limite={vehiculo.speedLimitKmh}
+          zona={vehiculo.speedLimitZone}
+        />
         <dl className="a-kv">
           {!desplegada && (
             <>
