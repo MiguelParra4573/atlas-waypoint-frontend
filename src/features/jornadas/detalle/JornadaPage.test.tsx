@@ -30,9 +30,10 @@ vi.mock('react-leaflet', () => ({
       {p.title}
     </button>
   ),
-  Polyline: (p: { pathOptions: { dashArray?: string; opacity: number } }) => (
+  Polyline: (p: { positions: unknown[]; pathOptions: { dashArray?: string; opacity: number } }) => (
     <div
       data-testid={p.pathOptions.dashArray ? 'regreso' : 'ida'}
+      data-tramos={p.positions.length}
       data-opacidad={p.pathOptions.opacity}
     />
   ),
@@ -130,7 +131,8 @@ it('muestra la cabecera, el resumen, las paradas con su letra y el trazo de ida 
     expect(screen.getByText(texto)).toBeVisible()
   }
   expect(direcciones()).toEqual(['AAvenida Uno', 'BCalle Dos', 'CPasaje Tres'])
-  expect(screen.getByTestId('ida')).toBeInTheDocument()
+  // Un tramo por parada, sin rectas entre ellos.
+  expect(screen.getByTestId('ida')).toHaveAttribute('data-tramos', '3')
   expect(screen.getByTestId('regreso')).toBeInTheDocument()
   expect(screen.getByText('El orden es una sugerencia: puedes cambiarlo.')).toBeVisible()
   expect(mapa.fitBounds).toHaveBeenCalledTimes(1)

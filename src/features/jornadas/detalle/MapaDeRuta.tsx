@@ -85,8 +85,9 @@ interface Props {
 /** El centro, las paradas con su letra y el trazo por las calles. Sin trazo, solo los puntos. */
 export function MapaDeRuta({ centro, paradas, regreso, elegida, recalculando, onElegir }: Props) {
   const conTrazo = paradas.every((p) => p.legPolyline) && Boolean(regreso)
+  // Cada tramo es su propia línea: con el orden recién cambiado, unirlos dibujaría rectas.
   const ida = useMemo(
-    () => (conTrazo ? paradas.flatMap((p) => decodificarPolilinea(p.legPolyline ?? '')) : []),
+    () => (conTrazo ? paradas.map((p) => decodificarPolilinea(p.legPolyline ?? '')) : []),
     [conTrazo, paradas],
   )
   const vuelta = useMemo(
@@ -97,7 +98,7 @@ export function MapaDeRuta({ centro, paradas, regreso, elegida, recalculando, on
     () => [
       [centro.lat, centro.lon],
       ...paradas.map((p): Punto => [p.lat, p.lon]),
-      ...ida,
+      ...ida.flat(),
       ...vuelta,
     ],
     [centro, paradas, ida, vuelta],
@@ -116,7 +117,7 @@ export function MapaDeRuta({ centro, paradas, regreso, elegida, recalculando, on
         style={{ height: '100%', width: '100%', isolation: 'isolate' }}
       >
         <CapaBase />
-        {ida.length > 1 && (
+        {ida.length > 0 && (
           <Polyline positions={ida} pathOptions={{ ...TRAZO, opacity: opacidad }} />
         )}
         {vuelta.length > 1 && (
