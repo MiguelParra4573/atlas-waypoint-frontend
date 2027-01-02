@@ -54,20 +54,31 @@
   flex: 1 1 100%;
 }
 
+/* Con sitio ya reservado para «Limpiar todo»: la lista no salta al filtrar. */
+.flota .filtros__resumen {
+  justify-content: space-between;
+  min-height: 32px;
+}
+
+.flota .filtros__resumen .a-btn {
+  height: 32px;
+  padding-block: 0;
+}
+
 /* Los totales, con nombre y cifra en una línea: la lista necesita el alto. «Mantenimiento» pide
    más ancho que «Disponible». */
 .flota .totales {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.16fr 1fr;
   gap: 6px;
 }
 
 .flota__atajos {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1.16fr 1fr;
   gap: 6px;
 }
 
 .flota__atajos .a-chip {
-  flex: 1 1 auto;
   justify-content: space-between;
   height: 32px;
   padding: 0 8px;
@@ -425,6 +436,9 @@
   }
   .flota .totales__nombre .i {
     display: none;
+  }
+  .flota__atajos {
+    grid-template-columns: 1fr;
   }
 
   .torre__cuerpo {

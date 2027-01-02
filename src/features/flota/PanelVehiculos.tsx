@@ -169,16 +169,16 @@ export function PanelVehiculos({
       />
       <div className="flota__atajos" role="group" aria-label="Otros filtros">
         <Atajo
-          nombre="Sin señal"
-          cuantos={sinSenal}
-          puesto={filtrado.valores.sinsenal === SI}
-          alCambiar={(sinsenal) => filtrado.cambiar({ sinsenal })}
-        />
-        <Atajo
           nombre="Pico y placa hoy"
           cuantos={restringidosHoy.size}
           puesto={filtrado.valores.pico === SI}
           alCambiar={(pico) => filtrado.cambiar({ pico })}
+        />
+        <Atajo
+          nombre="Sin señal"
+          cuantos={sinSenal}
+          puesto={filtrado.valores.sinsenal === SI}
+          alCambiar={(sinsenal) => filtrado.cambiar({ sinsenal })}
         />
       </div>
       <ul className="flota__lista" tabIndex={-1} aria-label="Vehículos">
