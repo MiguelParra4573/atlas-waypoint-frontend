@@ -9,7 +9,7 @@ function ejemplo(separador: string): string {
   const dia = sumarDias(hoyEnQuito(), 1).split('-').reverse().join('/')
   return [
     CAMPOS.map((c) => NOMBRE_CAMPO[c]),
-    [dia, 'PBA-1234', 'PQ-001', 'María Pérez', 'Av. Amazonas N34-120', '12,5', '09:00', '12:00'],
+    [dia, 'PBA-1234', 'PQ-001', 'María Pérez', 'Av. Amazonas N34-120', '12', '09:00', '12:00'],
     [dia, 'PBA-1234', 'PQ-002', 'Juan Andrade', 'Calle Guayaquil 456', '8', '', ''],
     [dia, 'PBB-5678', 'PQ-003', 'Tienda La Esquina', 'Av. 6 de Diciembre 789', '40', '', ''],
   ]
