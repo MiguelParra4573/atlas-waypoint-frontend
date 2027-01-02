@@ -170,11 +170,22 @@ describe('FlotaPage', () => {
     expect(lista().getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
   })
 
-  it('«Más filtros» deja solo los que no tienen señal, en la lista y en el mapa', async () => {
+  it('el estado se elige en un solo sitio y nada queda escondido en «Más filtros»', async () => {
     pantalla()
     await within(await cargada()).findByRole('button', { name: /^ABC123/ })
-    fireEvent.click(screen.getByRole('button', { name: 'Más filtros' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Sin señal' }))
+    expect(screen.queryByLabelText('Estado')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /filtros$/i })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Disponible 1' }))
+    // Lo puesto se ve en su propio botón: no se repite como etiqueta.
+    expect(await screen.findByRole('button', { name: 'Limpiar todo' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Quitar filtro/ })).not.toBeInTheDocument()
+  })
+
+  it('«Sin señal» deja solo los que no la tienen, en la lista y en el mapa', async () => {
+    pantalla()
+    await within(await cargada()).findByRole('button', { name: /^ABC123/ })
+    fireEvent.click(screen.getByRole('button', { name: 'Sin señal 1' }))
 
     await waitFor(() => expect(screen.getByTestId('mapa')).toHaveTextContent('1 marcadores'))
     expect(lista().getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
@@ -185,7 +196,6 @@ describe('FlotaPage', () => {
     pantalla('/flota?estado=TODOS')
     await within(await cargada()).findByRole('button', { name: /^ABC123/ })
     expect(lista().getByRole('button', { name: /^ZZZ999/ })).toBeInTheDocument()
-    expect(screen.getByLabelText('Estado')).toHaveDisplayValue('Operativos')
     const totales = within(screen.getByRole('list', { name: 'Vehículos por estado' }))
     expect(totales.getAllByRole('button')).toHaveLength(4)
     expect(totales.queryByRole('button', { name: /^Todos/ })).not.toBeInTheDocument()
@@ -221,7 +231,6 @@ describe('FlotaPage', () => {
   it('muestra chips con conteos, cifras calculadas y la leyenda del mapa', async () => {
     pantalla()
     await within(await cargada()).findByRole('button', { name: /^ABC123/ })
-    expect(screen.getByLabelText('Estado')).toHaveDisplayValue('Operativos')
     const activo = screen.getByRole('button', { name: 'Activo 1' })
     fireEvent.click(activo)
     await waitFor(() => expect(activo).toHaveAttribute('aria-pressed', 'true'))

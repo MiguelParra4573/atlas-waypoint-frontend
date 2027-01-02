@@ -21,6 +21,8 @@ interface Comun {
   etiqueta: string
   /** Va en «Más filtros»; los demás quedan a la vista. */
   secundario?: boolean | undefined
+  /** La pantalla lo pinta con su propio control: la barra ni lo ofrece ni lo repite como puesto. */
+  propio?: boolean | undefined
 }
 
 /** `P` son los nombres de los parámetros en la dirección. */
@@ -122,6 +124,7 @@ export interface Aplicado<P extends string> {
   /** Los parámetros que se borran al quitarlo. */
   params: P[]
   secundario: boolean
+  propio: boolean
 }
 
 /** Los filtros puestos, sin la búsqueda: esa ya se ve en su caja. */
@@ -133,7 +136,8 @@ export function aplicadosDe<P extends string>(
     if (filtro.tipo === 'busqueda') return []
     const texto = textoAplicado(filtro, valores, fechas, errores)
     if (texto === null) return []
-    return [{ texto, params: parametrosDe(filtro), secundario: filtro.secundario ?? false }]
+    const { secundario = false, propio = false } = filtro
+    return [{ texto, params: parametrosDe(filtro), secundario, propio }]
   })
 }
 

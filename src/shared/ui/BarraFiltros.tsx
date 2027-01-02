@@ -146,10 +146,11 @@ export function BarraFiltros<P extends string>({
   const [abierto, setAbierto] = useState(false)
   const idMas = useId()
   const barra = useRef<HTMLDivElement>(null)
-  const { definicion, aplicados, hayFiltros, texto, escribir, cambiar, limpiar } = filtrado
+  const { definicion, hayFiltros, texto, escribir, cambiar, limpiar } = filtrado
+  const aplicados = filtrado.aplicados.filter((a) => !a.propio)
 
   const busqueda = definicion.find((f) => f.tipo === 'busqueda')
-  const controles = definicion.filter((f) => f.tipo !== 'busqueda')
+  const controles = definicion.filter((f) => f.tipo !== 'busqueda').filter((f) => !f.propio)
   const principales = controles.filter((f) => !f.secundario)
   const secundarios = controles.filter((f) => f.secundario)
   const enMas = aplicados.filter((a) => a.secundario).length
