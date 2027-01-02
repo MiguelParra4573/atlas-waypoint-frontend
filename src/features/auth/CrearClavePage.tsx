@@ -8,17 +8,31 @@ import { Field, Input } from '../../shared/ui/Field'
 import { crearContrasena } from './authService'
 import { TarjetaDeAcceso } from './TarjetaDeAcceso'
 
+const secretoDe = (hash: string) => new URLSearchParams(hash.slice(1)).get('token') ?? ''
+
 /** Crea la contraseña con el enlace del correo: recuperación o primera vez. */
 export function CrearClavePage() {
   const navigate = useNavigate()
   const { hash, pathname } = useLocation()
-  const [token] = useState(() => new URLSearchParams(hash.slice(1)).get('token') ?? '')
+  const [token, setToken] = useState(() => secretoDe(hash))
   const [nueva, setNueva] = useState('')
   const [confirmacion, setConfirmacion] = useState('')
   const [servidor, setServidor] = useState<Record<string, string>>({})
   const [general, setGeneral] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [rechazado, setRechazado] = useState(false)
+
+  // Abrir otro enlace en la misma pestaña solo cambia el hash: la página no se vuelve a montar.
+  const [hashLeido, setHashLeido] = useState(hash)
+  if (hash !== hashLeido) {
+    setHashLeido(hash)
+    if (hash) {
+      setToken(secretoDe(hash))
+      setRechazado(false)
+      setServidor({})
+      setGeneral(null)
+    }
+  }
 
   // El secreto no se queda en la barra de direcciones ni en el historial.
   useEffect(() => {
