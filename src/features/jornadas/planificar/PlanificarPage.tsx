@@ -405,6 +405,7 @@ export function PlanificarPage() {
       {/* Uno para toda la lista, y fuera del `fieldset` que la bloquea. */}
       {filas && filaMarcada && (
         <MarcarEnMapa
+          seccion={`Jornadas · Fila ${filaMarcada.id}`}
           fila={filaMarcada}
           paquetes={paquetesQueUbica(filas, filaMarcada.id)}
           onCerrar={() => setMarcando(null)}

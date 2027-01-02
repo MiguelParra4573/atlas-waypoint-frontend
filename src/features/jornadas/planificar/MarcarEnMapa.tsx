@@ -16,7 +16,12 @@ import type { Lugar } from './planificarApi'
 import type { Fila } from './revision'
 
 interface Props {
-  fila: Fila
+  /** Línea sobre el título: de qué fila o paquete es la dirección. */
+  seccion: string
+  /** Una fila de la revisión lo cumple tal cual. */
+  fila: Pick<Fila, 'lugar' | 'candidatos'> & {
+    valores: Pick<Fila['valores'], 'address' | 'recipient'>
+  }
   /** Cuántos quedan en el punto, contando el de esta fila. */
   paquetes: number
   onCerrar: () => void
@@ -37,7 +42,7 @@ const aMirar = ({ lat, lon, text }: Lugar): LugarDelMapa => ({
 })
 
 /** Marcar en el mapa dónde queda la dirección de una fila (P23, etapa 2). */
-export function MarcarEnMapa({ fila, paquetes, onCerrar, onConfirmar }: Props) {
+export function MarcarEnMapa({ seccion, fila, paquetes, onCerrar, onConfirmar }: Props) {
   const { lugar, candidatos, valores } = fila
   const [lat, setLat] = useState(lugar ? lugar.lat.toFixed(6) : '')
   const [lon, setLon] = useState(lugar ? lugar.lon.toFixed(6) : '')
@@ -60,7 +65,7 @@ export function MarcarEnMapa({ fila, paquetes, onCerrar, onConfirmar }: Props) {
   return (
     <FormModal
       abierto
-      seccion={`Jornadas · Fila ${fila.id}`}
+      seccion={seccion}
       titulo="Marcar en el mapa"
       textoGuardar="Confirmar punto"
       iconoGuardar="confirmar"
