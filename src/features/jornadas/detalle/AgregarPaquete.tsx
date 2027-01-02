@@ -101,31 +101,33 @@ export function AgregarPaquete({ jornada: j, hacer, onAgregado, onCerrar }: Prop
       onCerrar={onCerrar}
       onGuardar={() => envio.mutate(aEnviar(valores, punto))}
     >
-      {CAMPOS.map((c) => (
-        <Field
-          key={c.campo}
-          etiqueta={c.etiqueta}
-          error={campos[c.campo]}
-          requerido={'requerido' in c}
-          ancho={c.campo === 'cargoKg' || 'tipo' in c ? 'corto' : undefined}
-          ayuda={c.campo === 'windowStart' ? 'Sin franja vale el horario del día.' : undefined}
-        >
-          {(p) => (
-            <Input
-              {...p}
-              type={'tipo' in c ? c.tipo : 'text'}
-              inputMode={c.campo === 'cargoKg' ? 'numeric' : undefined}
-              maxLength={'maximo' in c ? c.maximo : undefined}
-              autoComplete="off"
-              value={valores[c.campo]}
-              onChange={(e) => {
-                setValores((v) => ({ ...v, [c.campo]: e.target.value }))
-                if (c.campo === 'address') setPunto(null)
-              }}
-            />
-          )}
-        </Field>
-      ))}
+      <div className="jornada__campos">
+        {CAMPOS.map((c) => (
+          <Field
+            key={c.campo}
+            etiqueta={c.etiqueta}
+            error={campos[c.campo]}
+            requerido={'requerido' in c}
+            ancho={c.campo === 'cargoKg' || 'tipo' in c ? 'corto' : undefined}
+          >
+            {(p) => (
+              <Input
+                {...p}
+                type={'tipo' in c ? c.tipo : 'text'}
+                inputMode={c.campo === 'cargoKg' ? 'numeric' : undefined}
+                maxLength={'maximo' in c ? c.maximo : undefined}
+                autoComplete="off"
+                value={valores[c.campo]}
+                onChange={(e) => {
+                  setValores((v) => ({ ...v, [c.campo]: e.target.value }))
+                  if (c.campo === 'address') setPunto(null)
+                }}
+              />
+            )}
+          </Field>
+        ))}
+      </div>
+      <p className="a-field__ayuda">Sin franja vale el horario del día.</p>
       {punto && <p>Punto marcado en el mapa.</p>}
       {(sinUbicar || punto) && valores.address.trim() !== '' && (
         <Boton icono="verEnMapa" tamano="alto" onClick={() => setMarcando(true)}>

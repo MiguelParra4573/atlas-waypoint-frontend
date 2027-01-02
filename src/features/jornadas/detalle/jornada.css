@@ -271,6 +271,16 @@
   white-space: normal;
 }
 
+/* Peso y franja comparten línea: el formulario cabe sin desplazarse. */
+.jornada__campos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.jornada__campos > :nth-child(-n + 3) {
+  grid-column: 1 / -1;
+}
+
 /* Celular y tableta angosta: el mapa arriba, de alto moderado, y la lista debajo. */
 @media (max-width: 900px) {
   .jornada__rejilla {
