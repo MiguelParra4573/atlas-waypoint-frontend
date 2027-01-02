@@ -100,7 +100,13 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
   const problemas = problemasDeLaJornada(j)
 
   const [agregando, setAgregando] = useState(false)
-  const [quitando, setQuitando] = useState<PaqueteDeParada | null>(null)
+  /** Si era el único se decide al preguntar: al quitar otro, la pregunta no debe cambiar. */
+  const [quitando, setQuitando] = useState<{
+    paquete: PaqueteDeParada
+    esElUltimo: boolean
+  } | null>(null)
+  const preguntarSiQuitar = (paquete: PaqueteDeParada) =>
+    setQuitando({ paquete, esElUltimo: totalDePaquetes(j.stops) === 1 })
   const tituloDeParadas = useRef<HTMLHeadingElement>(null)
   const quitar = async (paquete: PaqueteDeParada) => {
     const nueva = await ejecutar(
@@ -186,7 +192,7 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
             onReordenar={acciones.editar ? reordenar : undefined}
             // Mientras viaja el orden se puede seguir moviendo; con otro cambio, no.
             ocupada={guardando && !recalculando}
-            onQuitar={acciones.editar ? setQuitando : undefined}
+            onQuitar={acciones.editar ? preguntarSiQuitar : undefined}
             sinQuitar={ocupado}
           />
         </section>
@@ -214,8 +220,8 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
         />
       )}
       <QuitarPaquete
-        paquete={quitando}
-        esElUltimo={totalDePaquetes(j.stops) === 1}
+        paquete={quitando?.paquete ?? null}
+        esElUltimo={quitando?.esElUltimo ?? false}
         procesando={ocupado}
         onQuitar={(paquete) => void quitar(paquete)}
         onCancelarJornada={() => void dar('cancel').then(() => setQuitando(null))}
