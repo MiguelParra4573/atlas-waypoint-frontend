@@ -56,9 +56,9 @@ export function FilaJornada({ jornada: j }: { jornada: ResumenJornada }) {
       {problemas.length > 0 && (
         <ul className="jornadas__problemas" aria-label={`Problemas de ${plate}`}>
           {problemas.map((p) => (
-            <li key={p} className="a-badge is-er">
+            <li key={p.codigo} className="a-badge is-er">
               <span className="i i-alert" aria-hidden="true" />
-              {p}
+              {p.texto}
             </li>
           ))}
         </ul>
