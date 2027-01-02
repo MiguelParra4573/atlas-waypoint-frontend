@@ -290,13 +290,16 @@
     width: 44px;
     height: 44px;
   }
-  /* La dirección no cabe junto a tres controles. */
-  .jornada__parada h3,
-  .jornada__mover {
+  /* La dirección no cabe junto a tres controles: van en la línea de la llegada. */
+  .jornada__parada h3 {
     grid-column: 1 / -1;
   }
   .jornada__mover {
-    justify-content: flex-end;
+    grid-area: 2 / 2;
+  }
+  .jornada__mover + .jornada__llegada {
+    grid-column: 1;
+    align-self: center;
   }
 }
 
