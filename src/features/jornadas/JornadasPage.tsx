@@ -11,6 +11,7 @@ import { ToastProvider } from '../../shared/ui/Toast'
 import { useFiltros } from '../../shared/ui/useFiltros'
 import { useToast } from '../../shared/ui/useToast'
 import { useTienePermiso } from '../auth/sessionStore'
+import { AvisoDePlanificacion } from './AvisoDePlanificacion'
 import { diaLargo, diaPedido, tiraDe } from './dias'
 import { FilaJornada } from './FilaJornada'
 import { FILTROS_JORNADAS } from './filtrosJornadas'
@@ -107,6 +108,8 @@ function Jornadas() {
           )
         }
       />
+
+      <AvisoDePlanificacion />
 
       <TiraDeDias
         dias={dias}

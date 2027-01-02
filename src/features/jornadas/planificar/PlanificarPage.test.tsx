@@ -92,6 +92,9 @@ beforeEach(() => {
       guardados.push(JSON.parse(String(init?.body)) as Lista)
       return Promise.resolve(alGuardar())
     }
+    if (ruta.includes('/workday-notices')) {
+      return Promise.resolve(respuestaJson({ notices: [], unscheduledPackages: [] }))
+    }
     return Promise.resolve(respuestaJson([]))
   })
 })
