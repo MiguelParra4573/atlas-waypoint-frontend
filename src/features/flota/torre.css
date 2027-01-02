@@ -5,6 +5,10 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 
+.torre:has(> .aviso-plan) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
 .torre__cuerpo {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr) 360px;
