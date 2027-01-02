@@ -5,6 +5,7 @@
 import {
   etiquetaEstadoAlerta,
   etiquetaEstadoEntrega,
+  etiquetaEstadoJornada,
   etiquetaEstadoUsuario,
   etiquetaEstadoVehiculo,
   etiquetaProposito,
@@ -55,6 +56,17 @@ export const CATALOGOS = {
       DELAYED: 'i-late',
       DELIVERED: 'i-check',
       NOT_DELIVERED: 'i-ban',
+    },
+  },
+  jornada: {
+    etiqueta: etiquetaEstadoJornada,
+    tono: segun({ DRAFT: 'wa', CONFIRMED: 'ok', IN_PROGRESS: 'in' }),
+    iconos: {
+      DRAFT: 'i-pencil',
+      CONFIRMED: 'i-check',
+      IN_PROGRESS: 'i-truck',
+      CLOSED: 'i-warehouse',
+      CANCELLED: 'i-ban',
     },
   },
   estadoAlerta: {

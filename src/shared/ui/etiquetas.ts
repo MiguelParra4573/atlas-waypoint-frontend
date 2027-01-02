@@ -59,6 +59,14 @@ export const etiquetaMotivoNoEntrega = mapa({
   NOT_LOADED: 'No cargado',
 })
 
+export const etiquetaEstadoJornada = mapa({
+  DRAFT: 'Borrador',
+  CONFIRMED: 'Confirmada',
+  IN_PROGRESS: 'En ruta',
+  CLOSED: 'Cerrada',
+  CANCELLED: 'Cancelada',
+})
+
 export const etiquetaEstadoUsuario = mapa({ ACTIVE: 'Activo', INACTIVE: 'Inactivo' })
 
 export const etiquetaProposito = mapa({
