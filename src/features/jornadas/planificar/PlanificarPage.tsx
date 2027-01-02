@@ -15,6 +15,7 @@ import { CLAVE_JORNADAS } from '../jornadasQueries'
 import { analizarPegado, type Campo } from './analizarPegado'
 import { CargaPorVehiculo } from './CargaPorVehiculo'
 import { FilaRevision } from './FilaRevision'
+import { MarcarEnMapa } from './MarcarEnMapa'
 import { PasoPegar } from './PasoPegar'
 import {
   guardarBorrador,
@@ -34,6 +35,7 @@ import {
   filasAEnviar,
   heredarLugares,
   ordenar,
+  paquetesQueUbica,
   rutasDe,
   type Fila,
 } from './revision'
@@ -72,6 +74,8 @@ export function PlanificarPage() {
   const [errorCentro, setErrorCentro] = useState<string | null>(null)
   const [fallo, setFallo] = useState<string | null>(null)
   const [volviendo, setVolviendo] = useState(false)
+  /** La fila cuyo punto se está marcando en el mapa. */
+  const [marcando, setMarcando] = useState<number | null>(null)
 
   const centroElegido = centro || (activos.length === 1 ? (activos[0]?.id ?? '') : '')
   const guardado = useRef(false)
@@ -190,6 +194,7 @@ export function PlanificarPage() {
 
   const porId = useMemo(() => new Map(filas?.map((f) => [f.id, f])), [filas])
   const enVista = vista.ids.flatMap((id) => porId.get(id) ?? [])
+  const filaMarcada = marcando === null ? undefined : porId.get(marcando)
   const pagina = usePaginaEnPantalla(enVista, String(vista.vuelta))
 
   // Con la lista a la mano, quitar no cambia de función y las demás filas no se repintan.
@@ -346,6 +351,7 @@ export function PlanificarPage() {
                   fila={f}
                   onEditar={editar}
                   onElegir={elegir}
+                  onMarcar={setMarcando}
                   onQuitar={quitar}
                 />
               ))}
@@ -394,6 +400,19 @@ export function PlanificarPage() {
             </Boton>
           </div>
         </>
+      )}
+
+      {/* Uno para toda la lista, y fuera del `fieldset` que la bloquea. */}
+      {filas && filaMarcada && (
+        <MarcarEnMapa
+          fila={filaMarcada}
+          paquetes={paquetesQueUbica(filas, filaMarcada.id)}
+          onCerrar={() => setMarcando(null)}
+          onConfirmar={(lugar) => {
+            setMarcando(null)
+            elegir(filaMarcada.id, lugar)
+          }}
+        />
       )}
 
       <ConfirmDialog

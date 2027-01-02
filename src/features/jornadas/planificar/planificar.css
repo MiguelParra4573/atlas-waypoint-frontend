@@ -164,6 +164,13 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.a-btn.plan__marcar {
+  align-self: flex-start;
+}
+.plan__destino p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .plan__ubicada {
   display: flex;
   flex-wrap: wrap;

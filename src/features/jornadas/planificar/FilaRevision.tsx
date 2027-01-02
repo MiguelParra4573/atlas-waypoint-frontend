@@ -16,6 +16,7 @@ interface Props {
   onEditar: (id: number, campo: Campo, valor: string) => void
   /** `null` deshace la elección. */
   onElegir: (id: number, lugar: Lugar | null) => void
+  onMarcar: (id: number) => void
   onQuitar: (id: number) => void
 }
 
@@ -24,6 +25,7 @@ export const FilaRevision = memo(function FilaRevision({
   fila,
   onEditar,
   onElegir,
+  onMarcar,
   onQuitar,
 }: Props) {
   const [abierta, setAbierta] = useState(false)
@@ -84,7 +86,6 @@ export const FilaRevision = memo(function FilaRevision({
         </div>
       )}
 
-      {/* F5: junto a estas opciones va «Marcar en el mapa»; el punto marcado entra por `onElegir`. */}
       {!lugar && candidatos.length > 0 && (
         <ul className="plan__lugares" aria-label={`Lugares posibles para la fila ${id}`}>
           {candidatos.map((c) => (
@@ -96,19 +97,29 @@ export const FilaRevision = memo(function FilaRevision({
           ))}
         </ul>
       )}
+      {!lugar && v.address.trim() !== '' && (
+        <Boton
+          icono="verEnMapa"
+          tamano="alto"
+          className="plan__marcar"
+          aria-label={`Marcar en el mapa la fila ${id}`}
+          onClick={() => onMarcar(id)}
+        >
+          Marcar en el mapa
+        </Boton>
+      )}
       {fila.elegido && lugar && (
         <p className="plan__ubicada">
           <span>Ubicada en: {lugar.text}</span>
-          {candidatos.length > 0 && (
-            <Boton
-              icono="deshacer"
-              tamano="sm"
-              aria-label={`Cambiar el lugar de la fila ${id}`}
-              onClick={() => onElegir(id, null)}
-            >
-              Cambiar
-            </Boton>
-          )}
+          {/* Con sugerencias se vuelve a ellas; sin ellas, se corrige el punto en el mapa. */}
+          <Boton
+            icono={candidatos.length > 0 ? 'deshacer' : 'verEnMapa'}
+            tamano="sm"
+            aria-label={`Cambiar el lugar de la fila ${id}`}
+            onClick={() => (candidatos.length > 0 ? onElegir(id, null) : onMarcar(id))}
+          >
+            Cambiar
+          </Boton>
         </p>
       )}
     </li>

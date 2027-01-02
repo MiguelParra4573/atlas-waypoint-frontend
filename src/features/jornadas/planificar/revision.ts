@@ -11,7 +11,7 @@ import {
 } from './analizarPegado'
 import type { EstadoFila, Lugar, ResultadoFila } from './planificarApi'
 
-export const PEDIR_DIRECCION = 'Corrige la dirección o elige una de la lista'
+export const PEDIR_DIRECCION = 'Corrige la dirección, elige una sugerencia o márcala en el mapa'
 
 export type Errores = Partial<Record<Campo | 'general', string>>
 
@@ -137,17 +137,30 @@ export function editarFila(fila: Fila, campo: Campo, valor: string): Fila {
   return campo === 'address' ? { ...nueva, lugar: null, elegido: false, candidatos: [] } : nueva
 }
 
+/** Si elegir (o deshacer) el lugar de `origen` arrastra también a `f`. */
+function leAlcanza(origen: Fila, f: Fila, ubica: boolean): boolean {
+  if (f.id === origen.id) return true
+  const clave = claveDireccion(origen.valores.address)
+  if (clave === '' || claveDireccion(f.valores.address) !== clave) return false
+  // Lo que ubicó el servidor no se pisa; lo que eligió la persona se corrige junto.
+  return f.elegido || (ubica && f.lugar === null)
+}
+
+/** Cuántos paquetes quedarían en el punto que se marque para la fila `id`. */
+export function paquetesQueUbica(filas: Fila[], id: number): number {
+  const origen = filas.find((f) => f.id === id)
+  return origen ? filas.filter((f) => leAlcanza(origen, f, true)).length : 0
+}
+
 /**
- * Ubica la fila y las demás sin ubicar con la misma dirección escrita. Con `null` deshace la
- * elección. F5 entra por aquí con el punto marcado en el mapa.
+ * Ubica la fila y las demás con la misma dirección escrita que estén sin ubicar o con un lugar
+ * elegido por la persona. Con `null` deshace la elección.
  */
 export function elegirLugar(filas: Fila[], id: number, lugar: Lugar | null): Fila[] {
   const origen = filas.find((f) => f.id === id)
   if (!origen) return filas
-  const clave = claveDireccion(origen.valores.address)
   return filas.map((f): Fila => {
-    const misma = f.id === id || (clave !== '' && claveDireccion(f.valores.address) === clave)
-    if (!misma || (f.id !== id && (lugar ? f.lugar !== null : !f.elegido))) return f
+    if (!leAlcanza(origen, f, lugar !== null)) return f
     const errores = { ...f.errores }
     delete errores.address
     const limpia = Object.keys(errores).length === 0
