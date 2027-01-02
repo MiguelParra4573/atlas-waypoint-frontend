@@ -67,6 +67,13 @@ export const etiquetaEstadoJornada = mapa({
   CANCELLED: 'Cancelada',
 })
 
+/** El resultado de cada fila al revisar una lista antes de guardarla. */
+export const etiquetaFilaDeCarga = mapa({
+  ERROR: 'Con errores',
+  UNRESOLVED: 'Por ubicar',
+  OK: 'Listas',
+})
+
 export const etiquetaEstadoUsuario = mapa({ ACTIVE: 'Activo', INACTIVE: 'Inactivo' })
 
 export const etiquetaProposito = mapa({
