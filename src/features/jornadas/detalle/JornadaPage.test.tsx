@@ -297,3 +297,155 @@ it('sin permiso de gestión se lee todo y no hay cómo cambiar nada', async () =
   expect(screen.queryByRole('button', { name: /Subir|Bajar/ })).not.toBeInTheDocument()
   expect(screen.queryByText(/El orden es una sugerencia/)).not.toBeInTheDocument()
 })
+
+const botones = () => screen.queryAllByRole('button').map((b) => b.textContent)
+const DE_ESTADO = [
+  'Confirmar',
+  'Reabrir para corregir',
+  'Cambiar vehículo',
+  'Cancelar jornada',
+] as const
+
+it.each([
+  ['DRAFT', ['Confirmar', 'Cambiar vehículo', 'Cancelar jornada']],
+  ['CONFIRMED', ['Reabrir para corregir', 'Cambiar vehículo', 'Cancelar jornada']],
+  ['IN_PROGRESS', []],
+  ['CLOSED', []],
+  ['CANCELLED', []],
+] as const)('en %s ofrece %j', async (status, esperados) => {
+  servidor.status = status
+  abrir()
+  await screen.findByRole('list', { name: 'Paradas en orden' })
+
+  expect(DE_ESTADO.filter((nombre) => botones().includes(nombre))).toEqual(esperados)
+  expect(screen.queryAllByRole('button', { name: /^Subir/ }).length > 0).toBe(status === 'DRAFT')
+})
+
+it('sin permiso no aparece ninguna acción', async () => {
+  useSessionStore.getState().clear()
+  conPermiso()
+  servidor = sinTrazo(servidor)
+  abrir()
+  await screen.findByRole('list', { name: 'Paradas en orden' })
+
+  for (const nombre of [...DE_ESTADO, 'Reintentar el trazo']) {
+    expect(botones()).not.toContain(nombre)
+  }
+})
+
+it('confirma enviando la versión y el siguiente cambio usa la que volvió', async () => {
+  alEscribir = (ruta) => {
+    const status = ruta.endsWith('confirm') ? 'CONFIRMED' : 'DRAFT'
+    servidor = { ...servidor, status, version: servidor.version + 1 }
+    return respuestaJson(servidor)
+  }
+  abrir()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Confirmar' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Reabrir para corregir' }))
+  await screen.findByRole('button', { name: 'Confirmar' })
+
+  expect(escrituras).toEqual([
+    { metodo: 'POST', ruta: '/workdays/j1/confirm', cuerpo: { version: 3 } },
+    { metodo: 'POST', ruta: '/workdays/j1/reopen', cuerpo: { version: 4 } },
+  ])
+})
+
+it('pasarse de hora no impide confirmar, pero se avisa antes', async () => {
+  servidor.issues = ['OVERTIME']
+  servidor.route.overtimeMinutes = 20
+  abrir()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Confirmar' }))
+
+  const pregunta = screen.getByRole('alertdialog')
+  expect(pregunta).toHaveTextContent('El regreso previsto se pasa 20 min de las 18:00.')
+  expect(escrituras).toEqual([])
+  fireEvent.click(within(pregunta).getByRole('button', { name: 'Confirmar' }))
+  await waitFor(() => expect(escrituras).toHaveLength(1))
+})
+
+it('con exceso de peso no se confirma, y el cambio de vehículo se ofrece una sola vez', async () => {
+  servidor.totalKg = 1200
+  servidor.issues = ['OVER_CAPACITY', 'VEHICLE_NOT_OPERATIONAL']
+  abrir()
+
+  const confirmar = await screen.findByRole('button', { name: 'Confirmar' })
+  expect(confirmar).toBeDisabled()
+  expect(confirmar).toHaveAccessibleDescription(/No se puede confirmar todavía.*200 kg de más/)
+  expect(screen.getAllByRole('button', { name: 'Cambiar vehículo' })).toHaveLength(1)
+})
+
+it('reintenta el trazo y dice si sigue sin salir', async () => {
+  servidor = sinTrazo(servidor)
+  abrir()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Reintentar el trazo' }))
+
+  expect(
+    await screen.findByText('Seguimos sin poder trazar la ruta. Inténtalo en un momento.'),
+  ).toBeInTheDocument()
+  expect(escrituras[0]).toEqual({
+    metodo: 'POST',
+    ruta: '/workdays/j1/route',
+    cuerpo: { version: 3 },
+  })
+})
+
+it('cancelar pide confirmación y deja la jornada en solo lectura', async () => {
+  alEscribir = () => {
+    servidor = { ...servidor, status: 'CANCELLED', version: 4 }
+    return respuestaJson(servidor)
+  }
+  abrir()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancelar jornada' }))
+  expect(escrituras).toEqual([])
+  pulsar('Cancelar la jornada')
+
+  expect(await screen.findByText('Cancelada')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Cancelar jornada' })).not.toBeInTheDocument()
+})
+
+it('cambia de vehículo entre los operativos y pone el error en su campo', async () => {
+  const vehiculo = (id: string, plate: string, acceptsDeliveries = true) => ({
+    id,
+    plate,
+    acceptsDeliveries,
+    type: 'VAN',
+    typeName: 'Furgoneta',
+    status: 'IDLE',
+    capacityKg: 900,
+  })
+  const vehiculos = [
+    vehiculo('v1', 'PBA-1234'),
+    vehiculo('v2', 'PBB-0002'),
+    vehiculo('v3', 'PBC-0003', false),
+  ]
+  const servir = fetchMock.getMockImplementation() as typeof fetch
+  fetchMock.mockImplementation((entrada, init) =>
+    String(entrada).includes('/deliveries/assignable-vehicles')
+      ? Promise.resolve(respuestaJson(vehiculos))
+      : servir(entrada, init),
+  )
+  alEscribir = () =>
+    respuestaJson({ field: 'vehicleId', detail: 'Ese vehículo ya tiene ruta ese día.' }, 422)
+  abrir()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Cambiar vehículo' }))
+  const campo = screen.getByRole('combobox', { name: /Vehículo nuevo/ })
+  fireEvent.keyDown(campo, { key: 'ArrowDown' })
+  expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual([
+    expect.stringContaining('PBB-0002'),
+  ])
+  fireEvent.click(screen.getByRole('option'))
+  fireEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
+
+  expect(await screen.findByText('Ese vehículo ya tiene ruta ese día.')).toBeInTheDocument()
+  expect(campo).toHaveAttribute('aria-invalid', 'true')
+  expect(escrituras[0]).toEqual({
+    metodo: 'PUT',
+    ruta: '/workdays/j1/vehicle',
+    cuerpo: { version: 3, vehicleId: 'v2' },
+  })
+})

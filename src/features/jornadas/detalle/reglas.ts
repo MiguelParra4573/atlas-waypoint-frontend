@@ -73,3 +73,7 @@ export function enOrden(paradas: Parada[], ids: string[] | null): Parada[] {
   // Copias: las originales siguen en la caché con sus letras.
   return ordenadas.map((p, i) => Object.assign({}, p, { letter: letraDe(i) }))
 }
+
+/** Los problemas que se arreglan cambiando de vehículo. */
+export const esDelVehiculo = (codigo: string) =>
+  codigo === 'VEHICLE_NOT_OPERATIONAL' || codigo === 'OVER_CAPACITY'

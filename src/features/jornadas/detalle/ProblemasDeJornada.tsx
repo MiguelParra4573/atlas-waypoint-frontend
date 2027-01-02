@@ -1,7 +1,8 @@
 import { horaCorta } from '../../../shared/tiempo'
+import { Boton } from '../../../shared/ui/Boton'
 import { problemasDe, type Problema } from '../problemas'
 import type { Jornada } from '../types'
-import { datosDeProblemas, impideConfirmar } from './reglas'
+import { datosDeProblemas, esDelVehiculo, impideConfirmar } from './reglas'
 
 function queHacer({ codigo }: Problema, jornada: Jornada, editable: boolean): string {
   switch (codigo) {
@@ -24,14 +25,27 @@ interface Props {
   editable: boolean
   /** En borrador, lo que no deja confirmar se dice en el encabezado del bloque. */
   porConfirmar: boolean
+  ocupado: boolean
+  /** Lo que se puede hacer desde aquí; sin ello, el problema solo se dice. */
+  onReintentarTrazo?: (() => void) | undefined
+  onCambiarVehiculo?: (() => void) | undefined
 }
 
 export const ID_PROBLEMAS = 'jornada-problemas'
 
-export function ProblemasDeJornada({ jornada, editable, porConfirmar }: Props) {
+export function ProblemasDeJornada({
+  jornada,
+  editable,
+  porConfirmar,
+  ocupado,
+  onReintentarTrazo,
+  onCambiarVehiculo,
+}: Props) {
   const problemas = problemasDe(datosDeProblemas(jornada))
   if (problemas.length === 0) return null
   const bloquea = porConfirmar && problemas.some((p) => impideConfirmar(p.codigo))
+  // El cambio de vehículo se ofrece una sola vez, aunque dos problemas lo pidan.
+  const delVehiculo = problemas.find((p) => esDelVehiculo(p.codigo))?.codigo
   return (
     <section id={ID_PROBLEMAS} className="jornada__problemas" aria-label="Problemas de la ruta">
       <h2 className="a-cap">{bloquea ? 'No se puede confirmar todavía' : 'Avisos'}</h2>
@@ -46,6 +60,16 @@ export function ProblemasDeJornada({ jornada, editable, porConfirmar }: Props) {
               {p.texto}
             </span>
             <span>{queHacer(p, jornada, editable)}</span>
+            {p.codigo === 'ROUTE_MISSING' && onReintentarTrazo && (
+              <Boton icono="reintentar" tamano="sm" disabled={ocupado} onClick={onReintentarTrazo}>
+                Reintentar el trazo
+              </Boton>
+            )}
+            {p.codigo === delVehiculo && onCambiarVehiculo && (
+              <Boton icono="asignar" tamano="sm" disabled={ocupado} onClick={onCambiarVehiculo}>
+                Cambiar vehículo
+              </Boton>
+            )}
           </li>
         ))}
       </ul>

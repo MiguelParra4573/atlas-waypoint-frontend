@@ -18,3 +18,14 @@ const cambiar = (ruta: string, init: ApiRequestInit) =>
 
 export const guardarOrden = (id: string, version: number, stopIds: string[]) =>
   cambiar(`${rutaDe(id)}/order`, { method: 'PUT', json: { version, stopIds } })
+
+export type Paso = 'confirm' | 'reopen' | 'cancel'
+
+export const darPaso = (id: string, paso: Paso, version: number) =>
+  cambiar(`${rutaDe(id)}/${paso}`, { method: 'POST', json: { version } })
+
+export const reintentarTrazo = (id: string, version: number) =>
+  cambiar(`${rutaDe(id)}/route`, { method: 'POST', json: { version } })
+
+export const cambiarVehiculo = (id: string, version: number, vehicleId: string) =>
+  cambiar(`${rutaDe(id)}/vehicle`, { method: 'PUT', json: { version, vehicleId } })

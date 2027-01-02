@@ -55,11 +55,9 @@ export function ResumenDeRuta({
           </div>
         ))}
       </dl>
-      {recalculando && (
-        <p role="status" className="sr">
-          Recalculando horas y trazo…
-        </p>
-      )}
+      <p role="status" className="jornada__recalculando muted">
+        {recalculando && 'Recalculando horas y trazo…'}
+      </p>
     </>
   )
 }

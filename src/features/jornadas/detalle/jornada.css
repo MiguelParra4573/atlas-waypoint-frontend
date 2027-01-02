@@ -45,6 +45,13 @@
   opacity: 0.45;
 }
 
+.jornada__recalculando:empty {
+  position: absolute;
+}
+.jornada__recalculando {
+  font-size: 13px;
+}
+
 .jornada__problemas {
   display: flex;
   flex-direction: column;

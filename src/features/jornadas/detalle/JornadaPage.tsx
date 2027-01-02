@@ -7,15 +7,18 @@ import { useToast } from '../../../shared/ui/useToast'
 import { useTienePermiso } from '../../auth/sessionStore'
 import { diaLargo } from '../dias'
 import type { Jornada } from '../types'
+import { AccionesDeJornada } from './AccionesDeJornada'
+import { CambiarVehiculo } from './CambiarVehiculo'
 import './jornada.css'
-import { guardarOrden, noExiste } from './jornadaApi'
+import { darPaso, guardarOrden, noExiste, reintentarTrazo, type Paso } from './jornadaApi'
 import { ListaDeParadas } from './ListaDeParadas'
 import { MapaDeRuta } from './MapaDeRuta'
 import { ProblemasDeJornada } from './ProblemasDeJornada'
-import { accionesDe, enOrden } from './reglas'
+import { accionesDe, enOrden, esDelVehiculo } from './reglas'
 import { ResumenDeRuta } from './ResumenDeRuta'
 import { SinJornada } from './SinJornada'
 import { useCambios } from './useCambios'
+import { useEjecutar } from './useEjecutar'
 import { useJornada } from './useJornada'
 import { useOrdenDeParadas } from './useOrdenDeParadas'
 
@@ -49,7 +52,9 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
   const [elegida, setElegida] = useState<string | null>(null)
   const elegir = useCallback((id: string) => setElegida(id), [])
   const { avisar } = useToast()
-  const { hacer } = useCambios(j.id)
+  const { hacer, ocupado: guardando } = useCambios(j.id)
+  const ejecutar = useEjecutar(hacer)
+  const [cambiandoVehiculo, setCambiandoVehiculo] = useState(false)
   const guardar = useCallback(
     (stopIds: string[]) => hacer((version) => guardarOrden(j.id, version, stopIds)),
     [hacer, j.id],
@@ -61,6 +66,21 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
   const { pedido, reordenar } = useOrdenDeParadas(j.stops, guardar, sinGuardar)
   const paradas = useMemo(() => enOrden(j.stops, pedido), [j.stops, pedido])
   const recalculando = pedido !== null
+  const ocupado = guardando || recalculando
+
+  const pasos: Record<Paso, string> = {
+    confirm: 'Jornada confirmada',
+    reopen: 'Jornada reabierta para corregir',
+    cancel: 'Jornada cancelada',
+  }
+  const dar = (paso: Paso) => ejecutar((version) => darPaso(j.id, paso, version), pasos[paso])
+  const reintentar = async () => {
+    const nueva = await ejecutar((version) => reintentarTrazo(j.id, version))
+    if (!nueva) return
+    if (nueva.route.status === 'READY') avisar('Trazo calculado')
+    else avisar('Seguimos sin poder trazar la ruta. Inténtalo en un momento.', 'error')
+  }
+  const vehiculoEnProblemas = j.issues.some(esDelVehiculo)
 
   return (
     <section className="pagina jornada">
@@ -72,6 +92,18 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
         detalle={[diaLargo(j.date), j.driverName ?? 'Sin conductor', `Sale de ${j.center.name}`]
           .join(' · ')
           .replace(/^./, (l) => l.toUpperCase())}
+        acciones={
+          (acciones.cancelar || acciones.reabrir) && (
+            <AccionesDeJornada
+              jornada={j}
+              acciones={acciones}
+              ocupado={ocupado}
+              conVehiculo={!vehiculoEnProblemas}
+              onPaso={dar}
+              onCambiarVehiculo={() => setCambiandoVehiculo(true)}
+            />
+          )
+        }
       />
       {sinActualizar && (
         <p role="status" className="jornada__aviso is-wa">
@@ -83,6 +115,9 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
         jornada={j}
         editable={acciones.editar}
         porConfirmar={acciones.confirmar}
+        ocupado={ocupado}
+        onReintentarTrazo={acciones.editar ? () => void reintentar() : undefined}
+        onCambiarVehiculo={acciones.cambiarVehiculo ? () => setCambiandoVehiculo(true) : undefined}
       />
       <div className="jornada__rejilla">
         <MapaDeRuta
@@ -104,9 +139,14 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
             recalculando={recalculando}
             onElegir={elegir}
             onReordenar={acciones.editar ? reordenar : undefined}
+            // Mientras viaja el orden se puede seguir moviendo; con otro cambio, no.
+            ocupada={guardando && !recalculando}
           />
         </section>
       </div>
+      {cambiandoVehiculo && (
+        <CambiarVehiculo jornada={j} hacer={hacer} onCerrar={() => setCambiandoVehiculo(false)} />
+      )}
     </section>
   )
 }
