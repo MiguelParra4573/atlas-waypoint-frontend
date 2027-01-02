@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useParams } from 'react-router'
 import { CabeceraPagina } from '../../../shared/ui/CabeceraPagina'
+import { EnlaceInterno } from '../../../shared/ui/EnlaceInterno'
 import { EtiquetaDeEstado } from '../../../shared/ui/EtiquetaDeEstado'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { useToast } from '../../../shared/ui/useToast'
@@ -68,6 +69,17 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
   const [cambiandoVehiculo, setCambiandoVehiculo] = useState(false)
   const pedirOtroVehiculo = () => setCambiandoVehiculo(true)
   const problemas = problemasDeLaJornada(j)
+  const confirmada = j.status === 'CONFIRMED'
+  const hoja = (
+    <EnlaceInterno
+      a={`/jornadas/${j.id}/hoja`}
+      icono="imprimir"
+      variante={confirmada ? 'primaria' : 'secundaria'}
+      tamano="alto"
+    >
+      Hoja de ruta
+    </EnlaceInterno>
+  )
 
   const dar = (paso: Paso) => ejecutar((version) => darPaso(j.id, paso, version), HECHO[paso])
   const reintentar = async () => {
@@ -86,16 +98,22 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
         estado={<EtiquetaDeEstado catalogo="jornada" codigo={j.status} conIcono />}
         detalle={encabezado(j)}
         acciones={
-          (acciones.cancelar || acciones.reabrir) && (
-            <AccionesDeJornada
-              jornada={j}
-              acciones={acciones}
-              impedida={problemas.some((p) => impideConfirmar(p.codigo))}
-              ocupado={ocupado}
-              conVehiculo={!problemas.some((p) => esDelVehiculo(p.codigo))}
-              onPaso={dar}
-              onCambiarVehiculo={pedirOtroVehiculo}
-            />
+          j.status !== 'CANCELLED' && (
+            <>
+              {confirmada && hoja}
+              {(acciones.cancelar || acciones.reabrir) && (
+                <AccionesDeJornada
+                  jornada={j}
+                  acciones={acciones}
+                  impedida={problemas.some((p) => impideConfirmar(p.codigo))}
+                  ocupado={ocupado}
+                  conVehiculo={!problemas.some((p) => esDelVehiculo(p.codigo))}
+                  onPaso={dar}
+                  onCambiarVehiculo={pedirOtroVehiculo}
+                />
+              )}
+              {!confirmada && hoja}
+            </>
           )
         }
       />

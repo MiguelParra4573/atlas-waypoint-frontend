@@ -77,6 +77,8 @@ function Jornadas() {
   const visibles = dePlaca.filter((j) => (estado ? j.status === estado : j.status !== 'CANCELLED'))
   const filtros = filtrado.hayFiltros
   const nombreDelDia = diaLargo(dia)
+  const planificable = PANTALLAS_DE_JORNADA.planificar && puedePlanificar
+  const imprimible = PANTALLAS_DE_JORNADA.detalle && delDia.some((j) => j.status === 'CONFIRMED')
 
   return (
     <section className="pagina jornadas">
@@ -84,11 +86,24 @@ function Jornadas() {
         titulo="Jornadas"
         detalle={`Rutas del ${nombreDelDia}`}
         acciones={
-          PANTALLAS_DE_JORNADA.planificar &&
-          puedePlanificar && (
-            <EnlaceInterno a="/jornadas/planificar" icono="crear" variante="primaria" tamano="alto">
-              Planificar
-            </EnlaceInterno>
+          (planificable || imprimible) && (
+            <>
+              {imprimible && (
+                <EnlaceInterno a={`/jornadas/hojas?dia=${dia}`} icono="imprimir" tamano="alto">
+                  Imprimir hojas
+                </EnlaceInterno>
+              )}
+              {planificable && (
+                <EnlaceInterno
+                  a="/jornadas/planificar"
+                  icono="crear"
+                  variante="primaria"
+                  tamano="alto"
+                >
+                  Planificar
+                </EnlaceInterno>
+              )}
+            </>
           )
         }
       />

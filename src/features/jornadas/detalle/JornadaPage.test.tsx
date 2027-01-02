@@ -567,3 +567,26 @@ it('confirmada con exceso de peso, dice qué hacer y no ofrece reintentar ni qui
   expect(within(problemas).getByRole('button', { name: 'Cambiar vehículo' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Quitar el paquete/ })).not.toBeInTheDocument()
 })
+
+it.each([
+  ['DRAFT', false],
+  ['CONFIRMED', true],
+  ['IN_PROGRESS', false],
+  ['CLOSED', false],
+] as const)('en %s ofrece la hoja de ruta, como principal: %s', async (status, principal) => {
+  servidor = jornadaDePrueba({ status })
+  conPermiso()
+  abrir()
+
+  const enlace = await screen.findByRole('link', { name: 'Hoja de ruta' })
+  expect(enlace).toHaveAttribute('href', '/jornadas/j1/hoja')
+  expect(enlace.classList.contains('a-btn--primary')).toBe(principal)
+})
+
+it('una cancelada no ofrece hoja de ruta', async () => {
+  servidor = jornadaDePrueba({ status: 'CANCELLED' })
+  abrir()
+
+  await screen.findByRole('heading', { level: 1 })
+  expect(screen.queryByRole('link', { name: 'Hoja de ruta' })).not.toBeInTheDocument()
+})

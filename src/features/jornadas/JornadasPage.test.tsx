@@ -184,3 +184,20 @@ it.each([
   )
   expect(screen.queryByRole('link', { name: 'Planificar' }) !== null).toBe(planifica)
 })
+
+it('con alguna ruta confirmada en el día, ofrece imprimir las hojas', async () => {
+  abrir('/jornadas?dia=2027-01-04')
+
+  expect(await screen.findByRole('link', { name: 'Imprimir hojas' })).toHaveAttribute(
+    'href',
+    '/jornadas/hojas?dia=2027-01-04',
+  )
+})
+
+it('sin ninguna confirmada no ofrece imprimir', async () => {
+  jornadas.forEach((j) => (j.status = 'DRAFT'))
+  abrir('/jornadas?dia=2027-01-04')
+
+  await screen.findByRole('list', { name: 'Rutas del día' })
+  expect(screen.queryByRole('link', { name: 'Imprimir hojas' })).not.toBeInTheDocument()
+})
