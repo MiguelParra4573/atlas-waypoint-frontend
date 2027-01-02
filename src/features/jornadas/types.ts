@@ -79,4 +79,6 @@ export interface Jornada {
   totalKg: number
   issues: ProblemaJornada[]
   stops: Parada[]
+  /** Ids de parada en el orden de carga: lo último que se entrega entra primero. */
+  loadOrder: string[]
 }

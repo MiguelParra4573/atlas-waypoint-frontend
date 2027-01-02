@@ -86,6 +86,31 @@ describe('rutas protegidas', () => {
     expect(await screen.findByRole('heading', { name: 'Esta ruta no existe' })).toBeInTheDocument()
   })
 
+  it.each(['/jornadas/j1/hoja', '/jornadas/hojas?dia=2027-01-04'])(
+    'la hoja %s se lee con el mismo permiso, sin el menú de la aplicación',
+    async (ruta) => {
+      iniciarSesion('VER_OPERACION')
+      fetchMock.mockImplementation((url) =>
+        Promise.resolve(
+          String(url).includes('/workdays/') ? respuestaJson({}, 404) : respuestaJson([]),
+        ),
+      )
+
+      abrir(ruta)
+
+      expect(await screen.findByRole('link', { name: /^Volver a/ })).toBeInTheDocument()
+      expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument()
+    },
+  )
+
+  it.each(['/jornadas/j1/hoja', '/jornadas/hojas'])('sin permiso no se ve %s', (ruta) => {
+    iniciarSesion('RECONOCER_ALERTAS')
+
+    abrir(ruta)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No tienes permiso')
+  })
+
   it('planificar jornadas exige poder gestionar entregas', async () => {
     iniciarSesion('VER_OPERACION')
     abrir('/jornadas/planificar')
