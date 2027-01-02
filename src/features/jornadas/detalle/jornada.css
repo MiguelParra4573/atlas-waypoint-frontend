@@ -115,7 +115,8 @@
   border-top: 4px dashed #c2410c;
 }
 
-.jornada__pin {
+/* Con las dos clases: la hoja de Leaflet carga después y pondría `display: block`. */
+.leaflet-marker-icon.jornada__pin {
   display: grid;
   place-items: center;
   border: 2px solid #fff;
@@ -125,12 +126,12 @@
   color: #fff;
   font: 600 14px/1 var(--f-body);
 }
-.jornada__pin--centro {
+.leaflet-marker-icon.jornada__pin--centro {
   border-radius: var(--r-2);
   background: #121519;
 }
 /* Señalada: más grande y con aro, no solo otro color. */
-.jornada__pin--elegido {
+.leaflet-marker-icon.jornada__pin--elegido {
   outline: 3px solid #121519;
   outline-offset: 2px;
   background: #b07612;
