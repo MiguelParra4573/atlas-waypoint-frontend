@@ -99,6 +99,8 @@
 
 .layout__content {
   grid-area: contenido;
+  /* Lo absoluto de dentro, como los textos para lectores, no debe alargar la ventana. */
+  position: relative;
   min-width: 0;
   min-height: 0;
   overflow: auto;
