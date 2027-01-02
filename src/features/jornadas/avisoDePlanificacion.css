@@ -1,0 +1,94 @@
+/* Lo que falta planificar: una línea, y el detalle solo si se pide. */
+.aviso-plan {
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.aviso-plan__linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 4px 8px 4px 12px;
+}
+.aviso-plan__linea > .i {
+  color: var(--wa-solid);
+}
+.aviso-plan__linea p {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+}
+.aviso-plan__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.aviso-plan [aria-expanded='true'] .i {
+  transform: rotate(180deg);
+}
+.aviso-plan__detalle {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 0 32px;
+  max-height: min(40vh, 260px);
+  overflow-y: auto;
+  padding: 0 12px 12px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.aviso-plan__detalle[hidden] {
+  display: none;
+}
+.aviso-plan__detalle h2 {
+  margin: 12px 0 4px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.aviso-plan__detalle ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aviso-plan__detalle li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  border-top: 1px solid var(--border);
+}
+.aviso-plan__detalle a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 600;
+}
+.aviso-plan__dato {
+  min-width: 0;
+  color: var(--text-2);
+}
+
+/* Sobre el mapa: por encima de sus capas y sin encogerlo. */
+.aviso-plan--flotante {
+  border-width: 0 0 1px;
+}
+.aviso-plan--flotante .aviso-plan__detalle {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: 1100;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--sh-1);
+}
+
+@media (max-width: 600px) {
+  .aviso-plan .a-btn,
+  .aviso-plan__detalle a {
+    min-height: 44px;
+  }
+}

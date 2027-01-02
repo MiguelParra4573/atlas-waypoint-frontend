@@ -82,3 +82,27 @@ export interface Jornada {
   /** Ids de parada en el orden de carga: lo último que se entrega entra primero. */
   loadOrder: string[]
 }
+
+export interface RutaPendiente {
+  id: string
+  plate: string
+  centerName: string
+}
+
+/** Lo que falta de un día. */
+export interface AvisoDelDia {
+  date: string
+  draftWorkdays: RutaPendiente[]
+  workdaysWithIssues: (RutaPendiente & { issues: ProblemaJornada[] })[]
+  vehiclesWithoutRoute: { id: string; plate: string }[]
+}
+
+export interface AvisosDeJornada {
+  notices: AvisoDelDia[]
+  unscheduledPackages: {
+    deliveryId: string
+    code: string
+    recipient: string
+    reason: 'FREE' | 'NOT_DELIVERED'
+  }[]
+}

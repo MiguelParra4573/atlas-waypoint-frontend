@@ -9,6 +9,7 @@ import { AlertasOperativas } from '../alertas/AlertasOperativas'
 import { useAlertas, useTotalesAlertas } from '../alertas/alertasQueries'
 import { usePanelContraido } from '../alertas/usePanelContraido'
 import { useResumenOperativo } from '../alertas/useResumenOperativo'
+import { AvisoDePlanificacion } from '../jornadas/AvisoDePlanificacion'
 import { AvisoSinPosicion } from './AvisoSinPosicion'
 import { PARAM_ALERTA, PARAM_VEHICULO } from './enlaceMapa'
 import { consultaDeLaTorre, FILTROS_TORRE } from './filtrosTorre'
@@ -212,6 +213,7 @@ function Torre() {
   return (
     <div className="torre">
       <h1 className="sr">Torre de control</h1>
+      <AvisoDePlanificacion flotante />
       <KpisTorre
         conSenal={conSenal}
         total={operativos}

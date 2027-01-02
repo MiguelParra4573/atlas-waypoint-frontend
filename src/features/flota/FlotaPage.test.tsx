@@ -330,4 +330,24 @@ describe('FlotaPage', () => {
     expect(alerta).toHaveTextContent('Estuvo detenido más tiempo del permitido')
     expect(panel.queryByRole('link')).not.toBeInTheDocument()
   })
+
+  it('avisa arriba del todo lo que falta planificar', async () => {
+    useSessionStore.getState().setAccessToken(jwtDePrueba(['VER_OPERACION']))
+    const habitual = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url, init) =>
+      String(url).includes('/workday-notices')
+        ? Promise.resolve(
+            respuestaJson({
+              notices: [],
+              unscheduledPackages: [
+                { deliveryId: 'd1', code: 'PQ-1', recipient: 'Ana', reason: 'FREE' },
+              ],
+            }),
+          )
+        : habitual(url, init),
+    )
+    pantalla()
+    const aviso = await screen.findByText('Por planificar: 1 paquete sin ruta')
+    expect(aviso.compareDocumentPosition(await cargada())).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
 })

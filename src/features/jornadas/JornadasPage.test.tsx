@@ -33,6 +33,9 @@ const jornada = (
 })
 
 let jornadas: ResumenJornada[]
+const SIN_AVISOS = { notices: [], unscheduledPackages: [] }
+const responder = (url: unknown) =>
+  Promise.resolve(respuestaJson(String(url).includes('/workday-notices') ? SIN_AVISOS : jornadas))
 
 function abrir(ruta = '/jornadas') {
   const router = createMemoryRouter([{ path: '/jornadas', element: <JornadasPage /> }], {
@@ -71,7 +74,7 @@ beforeEach(() => {
     }),
     jornada('PBC-0003', '2027-01-04', { status: 'CANCELLED' }),
   ]
-  fetchMock.mockImplementation(() => Promise.resolve(respuestaJson(jornadas)))
+  fetchMock.mockImplementation(responder)
 })
 
 afterEach(() => {
@@ -89,7 +92,9 @@ it('pide de hoy en Quito a 7 días y cuenta las rutas de cada día sin las cance
   expect(
     await screen.findByRole('button', { name: 'lunes 4 de enero, 2 rutas' }),
   ).toBeInTheDocument()
-  expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/workdays?from=2027-01-01&to=2027-01-08')
+  expect(fetchMock.mock.calls.map(([u]) => String(u))).toContainEqual(
+    expect.stringContaining('/workdays?from=2027-01-01&to=2027-01-08'),
+  )
   expect(screen.getByRole('button', { name: 'viernes 1 de enero, hoy, 0 rutas' })).toHaveAttribute(
     'aria-current',
     'date',
@@ -152,7 +157,12 @@ it('distingue que nada coincide y limpiar conserva el día', async () => {
 })
 
 it('un fallo se dice y se puede reintentar', async () => {
-  fetchMock.mockImplementationOnce(() => Promise.resolve(respuestaJson({}, 500)))
+  let fallo = false
+  fetchMock.mockImplementation((url) => {
+    if (fallo || String(url).includes('/workday-notices')) return responder(url)
+    fallo = true
+    return Promise.resolve(respuestaJson({}, 500))
+  })
   abrir('/jornadas?dia=2027-01-04')
 
   expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar las jornadas.')
@@ -185,19 +195,45 @@ it.each([
   expect(screen.queryByRole('link', { name: 'Planificar' }) !== null).toBe(planifica)
 })
 
-it('con alguna ruta confirmada en el día, ofrece imprimir las hojas', async () => {
+it('ofrece siempre las hojas del día y la de cada ruta confirmada', async () => {
+  jornadas.forEach((j) => (j.status = 'CONFIRMED'))
+  const uno = jornadas.find((j) => j.date === '2027-01-04')!
   abrir('/jornadas?dia=2027-01-04')
 
-  expect(await screen.findByRole('link', { name: 'Imprimir hojas' })).toHaveAttribute(
+  expect(
+    await screen.findByRole('link', { name: `Hoja de ruta de ${uno.vehicle.plate}` }),
+  ).toHaveAttribute('href', `/jornadas/${uno.id}/hoja`)
+  expect(screen.getByRole('link', { name: 'Hojas de ruta' })).toHaveAttribute(
     'href',
     '/jornadas/hojas?dia=2027-01-04',
   )
 })
 
-it('sin ninguna confirmada no ofrece imprimir', async () => {
+it('un borrador no ofrece su hoja en la lista', async () => {
   jornadas.forEach((j) => (j.status = 'DRAFT'))
   abrir('/jornadas?dia=2027-01-04')
 
   await screen.findByRole('list', { name: 'Rutas del día' })
-  expect(screen.queryByRole('link', { name: 'Imprimir hojas' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /^Hoja de ruta de/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Hojas de ruta' })).toBeInTheDocument()
+})
+
+it('avisa entre la cabecera y los días lo que falta planificar', async () => {
+  fetchMock.mockImplementation((url) =>
+    String(url).includes('/workday-notices')
+      ? Promise.resolve(
+          respuestaJson({
+            notices: [],
+            unscheduledPackages: [
+              { deliveryId: 'd1', code: 'PQ-1', recipient: 'Ana', reason: 'FREE' },
+            ],
+          }),
+        )
+      : responder(url),
+  )
+  abrir()
+
+  const aviso = await screen.findByText('Por planificar: 1 paquete sin ruta')
+  const dias = screen.getByRole('button', { name: 'Días anteriores' })
+  expect(aviso.compareDocumentPosition(dias)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 })
