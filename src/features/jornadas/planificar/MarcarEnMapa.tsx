@@ -13,6 +13,7 @@ import type { Lugar as LugarDelMapa } from '../../configuracion/lugares/lugaresA
 import { useLugarElegido } from '../../configuracion/lugares/useLugarElegido'
 import { MapaPuntos } from '../../configuracion/puntos-de-entrega/MapaPuntos'
 import type { Lugar } from './planificarApi'
+import './planificar.css'
 import type { Fila } from './revision'
 
 interface Props {

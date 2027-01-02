@@ -1,7 +1,7 @@
 import type { PointerEvent } from 'react'
 import { horaCorta } from '../../../shared/tiempo'
 import { enKilos } from '../problemas'
-import type { Parada } from '../types'
+import type { PaqueteDeParada, Parada } from '../types'
 import { llegaTarde } from './reglas'
 
 interface Orden {
@@ -20,6 +20,9 @@ interface Props {
   onElegir: (id: string) => void
   /** Si falta, la parada no se mueve desde aquí. */
   orden?: Orden | undefined
+  /** Si falta, los paquetes no se quitan desde aquí. */
+  onQuitar?: ((paquete: PaqueteDeParada) => void) | undefined
+  ocupada: boolean
 }
 
 const PASOS = [
@@ -27,7 +30,15 @@ const PASOS = [
   { paso: 1, verbo: 'Bajar', icono: 'i-down' },
 ] as const
 
-export function ParadaDeRuta({ parada: p, elegida, recalculando, onElegir, orden }: Props) {
+export function ParadaDeRuta({
+  parada: p,
+  elegida,
+  recalculando,
+  onElegir,
+  orden,
+  onQuitar,
+  ocupada,
+}: Props) {
   const llegada = p.plannedArrivalAt
   const clases = [
     'jornada__parada a-card',
@@ -85,6 +96,18 @@ export function ParadaDeRuta({ parada: p, elegida, recalculando, onElegir, orden
               <span className="muted num">
                 {enKilos(q.cargoKg)} · {horaCorta(q.windowStart)}–{horaCorta(q.windowEnd)}
               </span>
+              {onQuitar && (
+                <button
+                  type="button"
+                  className="a-icon-btn jornada__quitar"
+                  aria-label={`Quitar el paquete ${q.code}`}
+                  title="Quitar paquete"
+                  disabled={ocupada}
+                  onClick={() => onQuitar(q)}
+                >
+                  <span className="i i-trash" aria-hidden="true" />
+                </button>
+              )}
             </div>
             {llegaTarde(llegada, q.windowEnd) && (
               <p className={recalculando ? 'a-badge is-wa jornada__viejo' : 'a-badge is-wa'}>

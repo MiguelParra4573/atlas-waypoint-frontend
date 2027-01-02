@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Parada } from '../types'
+import type { PaqueteDeParada, Parada } from '../types'
 import { ParadaDeRuta } from './ParadaDeRuta'
 import { enOrden, moverA } from './reglas'
 import { useArrastre } from './useArrastre'
@@ -13,6 +13,9 @@ interface Props {
   onReordenar?: ((ids: string[]) => void) | undefined
   /** Hay otro cambio en camino: por ahora no se mueve nada. */
   ocupada?: boolean
+  onQuitar?: ((paquete: PaqueteDeParada) => void) | undefined
+  /** Hay algo sin terminar de guardar: por ahora no se quita. */
+  sinQuitar?: boolean
 }
 
 const porId = (paradas: Parada[], id: string) => paradas.find((p) => p.id === id)
@@ -24,6 +27,8 @@ export function ListaDeParadas({
   onElegir,
   onReordenar,
   ocupada = false,
+  onQuitar,
+  sinQuitar = false,
 }: Props) {
   const lista = useRef<HTMLOListElement>(null)
   const [anuncio, setAnuncio] = useState('')
@@ -73,6 +78,8 @@ export function ListaDeParadas({
             elegida={p.id === elegida}
             recalculando={recalculando}
             onElegir={onElegir}
+            onQuitar={onQuitar}
+            ocupada={sinQuitar}
             orden={
               onReordenar && {
                 primera: i === 0,

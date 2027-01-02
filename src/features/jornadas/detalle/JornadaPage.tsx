@@ -1,20 +1,30 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
+import { Boton } from '../../../shared/ui/Boton'
 import { CabeceraPagina } from '../../../shared/ui/CabeceraPagina'
 import { EtiquetaDeEstado } from '../../../shared/ui/EtiquetaDeEstado'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { useToast } from '../../../shared/ui/useToast'
 import { useTienePermiso } from '../../auth/sessionStore'
 import { diaLargo } from '../dias'
-import type { Jornada } from '../types'
+import type { Jornada, PaqueteDeParada } from '../types'
 import { AccionesDeJornada } from './AccionesDeJornada'
+import { AgregarPaquete } from './AgregarPaquete'
 import { CambiarVehiculo } from './CambiarVehiculo'
 import './jornada.css'
-import { darPaso, guardarOrden, noExiste, reintentarTrazo, type Paso } from './jornadaApi'
+import {
+  darPaso,
+  guardarOrden,
+  noExiste,
+  quitarPaquete,
+  reintentarTrazo,
+  type Paso,
+} from './jornadaApi'
 import { ListaDeParadas } from './ListaDeParadas'
 import { MapaDeRuta } from './MapaDeRuta'
 import { ProblemasDeJornada } from './ProblemasDeJornada'
-import { accionesDe, enOrden, esDelVehiculo } from './reglas'
+import { QuitarPaquete } from './QuitarPaquete'
+import { accionesDe, enOrden, esDelVehiculo, totalDePaquetes } from './reglas'
 import { ResumenDeRuta } from './ResumenDeRuta'
 import { SinJornada } from './SinJornada'
 import { useCambios } from './useCambios'
@@ -82,6 +92,19 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
   }
   const vehiculoEnProblemas = j.issues.some(esDelVehiculo)
 
+  const [agregando, setAgregando] = useState(false)
+  const [quitando, setQuitando] = useState<PaqueteDeParada | null>(null)
+  const tituloDeParadas = useRef<HTMLHeadingElement>(null)
+  const quitar = async (paquete: PaqueteDeParada) => {
+    const nueva = await ejecutar(
+      (version) => quitarPaquete(j.id, version, paquete.deliveryId),
+      `Quitamos ${paquete.code}`,
+    )
+    setQuitando(null)
+    // La fila desaparece con el botón que tenía el foco.
+    if (nueva) tituloDeParadas.current?.focus()
+  }
+
   return (
     <section className="pagina jornada">
       <CabeceraPagina
@@ -129,7 +152,21 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
           onElegir={elegir}
         />
         <section className="jornada__lado" aria-label="Paradas">
-          <h2 className="a-h2">Paradas</h2>
+          <div className="jornada__titulo">
+            <h2 ref={tituloDeParadas} tabIndex={-1} className="a-h2">
+              Paradas
+            </h2>
+            {acciones.editar && (
+              <Boton
+                icono="crear"
+                tamano="alto"
+                disabled={ocupado}
+                onClick={() => setAgregando(true)}
+              >
+                Agregar paquete
+              </Boton>
+            )}
+          </div>
           {acciones.editar && (
             <p className="muted">El orden es una sugerencia: puedes cambiarlo.</p>
           )}
@@ -141,12 +178,33 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
             onReordenar={acciones.editar ? reordenar : undefined}
             // Mientras viaja el orden se puede seguir moviendo; con otro cambio, no.
             ocupada={guardando && !recalculando}
+            onQuitar={acciones.editar ? setQuitando : undefined}
+            sinQuitar={ocupado}
           />
         </section>
       </div>
       {cambiandoVehiculo && (
         <CambiarVehiculo jornada={j} hacer={hacer} onCerrar={() => setCambiandoVehiculo(false)} />
       )}
+      {agregando && (
+        <AgregarPaquete
+          jornada={j}
+          hacer={hacer}
+          onCerrar={() => setAgregando(false)}
+          onAgregado={(codigo) => {
+            setAgregando(false)
+            avisar(`Agregamos ${codigo}`)
+          }}
+        />
+      )}
+      <QuitarPaquete
+        paquete={quitando}
+        esElUltimo={totalDePaquetes(j.stops) === 1}
+        procesando={ocupado}
+        onQuitar={(paquete) => void quitar(paquete)}
+        onCancelarJornada={() => void dar('cancel').then(() => setQuitando(null))}
+        onCerrar={() => setQuitando(null)}
+      />
     </section>
   )
 }

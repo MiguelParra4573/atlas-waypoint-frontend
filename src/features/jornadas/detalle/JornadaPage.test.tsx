@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -10,7 +10,10 @@ import { JornadaPage } from './JornadaPage'
 import { enOrden } from './reglas'
 import { jornadaDePrueba, paquete, parada, sinTrazo } from './testing'
 
-const mapa = vi.hoisted(() => ({ fitBounds: vi.fn<(...a: unknown[]) => void>() }))
+const mapa = vi.hoisted(() => ({
+  fitBounds: vi.fn<(...a: unknown[]) => void>(),
+  clic: null as null | ((e: unknown) => void),
+}))
 vi.mock('react-leaflet', () => ({
   MapContainer: (p: { children: ReactNode }) => <div data-testid="mapa">{p.children}</div>,
   Marker: (p: {
@@ -35,7 +38,12 @@ vi.mock('react-leaflet', () => ({
   ),
   TileLayer: () => null,
   Tooltip: () => null,
-  useMap: () => mapa,
+  Circle: () => null,
+  useMap: () => ({ ...mapa, flyTo: () => {}, flyToBounds: () => {} }),
+  useMapEvents: (h: { click: (e: unknown) => void }) => {
+    mapa.clic = h.click
+    return null
+  },
 }))
 
 let servidor: Jornada
@@ -448,4 +456,100 @@ it('cambia de vehículo entre los operativos y pone el error en su campo', async
     ruta: '/workdays/j1/vehicle',
     cuerpo: { version: 3, vehicleId: 'v2' },
   })
+})
+
+const escribir = (etiqueta: RegExp, valor: string) =>
+  fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } })
+
+it('agrega un paquete con el error en su campo y, si no se ubica, marcando en el mapa', async () => {
+  alEscribir = (_, cuerpo) => {
+    const { lat } = cuerpo as { lat?: number }
+    if (lat === undefined) {
+      return respuestaJson(
+        { errors: [{ field: 'address', message: 'No encontramos esa dirección.' }] },
+        422,
+      )
+    }
+    servidor = {
+      ...servidor,
+      version: 4,
+      stops: [...servidor.stops, parada('s4', 'D', 'Calle Nueva', { packages: [paquete('N-1')] })],
+    }
+    return respuestaJson(servidor)
+  }
+  abrir()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Agregar paquete' }))
+  escribir(/^Código/, 'N-1')
+  escribir(/^Destinatario/, 'Ana')
+  escribir(/^Dirección/, 'Calle Nueva')
+  escribir(/^Peso/, '12')
+  escribir(/^Desde/, '09:00')
+  pulsar('Agregar')
+
+  expect(await screen.findByText('No encontramos esa dirección.')).toBeInTheDocument()
+  expect(screen.getByLabelText(/^Dirección/)).toHaveAttribute('aria-invalid', 'true')
+  pulsar('Marcar en el mapa')
+  act(() => mapa.clic?.({ latlng: { lat: -0.2, lng: -78.5 } }))
+  pulsar('Confirmar punto')
+  expect(screen.getByLabelText(/^Código/)).toHaveValue('N-1')
+  pulsar('Agregar')
+
+  expect(await screen.findByText('Agregamos N-1')).toBeInTheDocument()
+  expect(direcciones()).toHaveLength(4)
+  expect(escrituras[1]).toEqual({
+    metodo: 'POST',
+    ruta: '/workdays/j1/packages',
+    cuerpo: {
+      version: 3,
+      code: 'N-1',
+      recipient: 'Ana',
+      address: 'Calle Nueva',
+      cargoKg: '12',
+      windowStart: '09:00',
+      lat: -0.2,
+      lon: -78.5,
+    },
+  })
+  // Cambiaron las paradas: el mapa de la ruta vuelve a encuadrar.
+  expect(mapa.fitBounds).toHaveBeenLastCalledWith(
+    expect.arrayContaining([[-0.1, -78.4]]),
+    expect.anything(),
+  )
+})
+
+it('quita un paquete tras confirmarlo, con la versión en la dirección', async () => {
+  alEscribir = () => {
+    servidor = { ...servidor, version: 4, stops: servidor.stops.slice(1) }
+    return respuestaJson(servidor)
+  }
+  abrir()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Quitar el paquete PQ-s1' }))
+  expect(escrituras).toEqual([])
+  pulsar('Quitar')
+
+  await waitFor(() => expect(direcciones()).toEqual(['BCalle Dos', 'CPasaje Tres']))
+  expect(escrituras[0]).toEqual({
+    metodo: 'DELETE',
+    ruta: '/workdays/j1/packages/d-PQ-s1?version=3',
+    cuerpo: undefined,
+  })
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Paradas' })).toHaveFocus())
+})
+
+it('el último paquete no se quita: explica que hay que cancelar la jornada', async () => {
+  servidor.stops = [parada('s1', 'A', 'Avenida Uno')]
+  alEscribir = () => {
+    servidor = { ...servidor, status: 'CANCELLED' }
+    return respuestaJson(servidor)
+  }
+  abrir()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Quitar el paquete PQ-s1' }))
+  expect(screen.getByRole('alertdialog')).toHaveTextContent('hay que cancelar la jornada')
+  pulsar('Cancelar la jornada')
+
+  await screen.findByText('Cancelada')
+  expect(escrituras.map((e) => e.ruta)).toEqual(['/workdays/j1/cancel'])
 })

@@ -29,3 +29,24 @@ export const reintentarTrazo = (id: string, version: number) =>
 
 export const cambiarVehiculo = (id: string, version: number, vehicleId: string) =>
   cambiar(`${rutaDe(id)}/vehicle`, { method: 'PUT', json: { version, vehicleId } })
+
+/** Los campos de una fila de la lista pegada; la fecha y la placa son las de la jornada. */
+export interface PaqueteNuevo {
+  code: string
+  recipient: string
+  address: string
+  cargoKg: string
+  windowStart?: string
+  windowEnd?: string
+  /** Solo si el punto se marcó en el mapa. */
+  lat?: number
+  lon?: number
+}
+
+export const agregarPaquete = (id: string, version: number, paquete: PaqueteNuevo) =>
+  cambiar(`${rutaDe(id)}/packages`, { method: 'POST', json: { version, ...paquete } })
+
+export const quitarPaquete = (id: string, version: number, deliveryId: string) =>
+  cambiar(`${rutaDe(id)}/packages/${encodeURIComponent(deliveryId)}?version=${version}`, {
+    method: 'DELETE',
+  })

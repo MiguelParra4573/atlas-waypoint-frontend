@@ -146,6 +146,13 @@
 .jornada__lado h2 {
   margin: 0;
 }
+.jornada__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .jornada__paradas {
   display: flex;
   flex-direction: column;
@@ -243,6 +250,13 @@
   align-items: center;
   gap: 0 8px;
 }
+.jornada__quitar {
+  margin-left: auto;
+}
+.jornada__quitar:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 .jornada__paquetes .a-badge {
   height: auto;
   min-height: 24px;
@@ -263,6 +277,7 @@
     min-height: 44px;
   }
   .jornada__mover .a-icon-btn,
+  .jornada__quitar,
   .jornada__agarre {
     width: 44px;
     height: 44px;
