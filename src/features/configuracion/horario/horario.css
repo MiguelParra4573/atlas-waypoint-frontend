@@ -1,0 +1,180 @@
+.horario {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: 1240px;
+}
+.horario__form,
+.horario__centros {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.horario__centros > .a-btn {
+  align-self: flex-start;
+}
+.horario__grupo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.horario__grupo legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+.horario__dias {
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.horario__dia {
+  display: grid;
+  grid-template-columns: 96px 110px repeat(2, minmax(0, 160px));
+  align-items: center;
+  gap: 8px 16px;
+  padding: 6px 0;
+}
+.horario__dia + .horario__dia {
+  border-top: 1px solid var(--border);
+}
+.horario__nombre {
+  font-weight: 600;
+}
+/* El texto del botón es largo: en el celular pasa a dos líneas. */
+.horario__grupo > .a-btn {
+  height: auto;
+  min-height: 40px;
+  white-space: normal;
+  text-align: left;
+}
+.horario__minutos {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.horario__pausa {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.horario__interruptor {
+  appearance: none;
+  flex: none;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  border: 1px solid var(--border-input);
+  background: radial-gradient(circle at 10px 50%, var(--text-2) 7px, transparent 8px);
+  cursor: pointer;
+}
+.horario__interruptor:checked {
+  border-color: var(--focus);
+  background: radial-gradient(circle at 28px 50%, #fff 7px, transparent 8px) var(--focus);
+}
+.horario__resumen {
+  padding: 12px 16px;
+  border-left: 4px solid var(--tono-operacion);
+  background: var(--surface-2);
+}
+.horario__resumen h3,
+.horario__centro h3 {
+  font-size: 15px;
+}
+.horario__resumen ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.horario__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.horario__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.horario__centro {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.horario__centro > div {
+  flex: 1 1 320px;
+}
+.horario__botones {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.horario__vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* Entrada y Salida encabezan la tabla en el primer día; en los demás quedan para el lector. */
+@media (min-width: 601px) {
+  .horario__dia + .horario__dia .a-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .horario__dia:first-child {
+    align-items: end;
+  }
+  .horario__dia:first-child .horario__nombre {
+    line-height: 40px;
+  }
+}
+/* Con sitio, los días a la izquierda y los tiempos con su resumen a la derecha. */
+@media (min-width: 1200px) {
+  .horario > .horario__form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px 24px;
+  }
+  .horario > .horario__form > * {
+    grid-column: 1 / -1;
+  }
+  .horario > .horario__form > .horario__grupo:first-of-type {
+    grid-column: 1;
+    grid-row: span 2;
+  }
+  .horario > .horario__form > .horario__grupo ~ .horario__grupo,
+  .horario > .horario__form > .horario__resumen {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .horario__dia {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .horario__minutos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

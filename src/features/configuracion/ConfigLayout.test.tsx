@@ -119,6 +119,7 @@ describe('Configuración', () => {
       'Centros de distribución',
       'Entregas',
       'Plantillas de ventana',
+      'Horario de trabajo',
     ])
     expect(menu.getByRole('link', { name: 'Conductores' })).toHaveAttribute('aria-current', 'page')
     expect(menu.getByRole('link', { name: 'Geocercas' })).toHaveAttribute(
