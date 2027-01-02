@@ -28,6 +28,12 @@ const PlanificarPage = diferida(() =>
 const JornadaPage = diferida(() =>
   import('../features/jornadas/detalle/JornadaPage').then((m) => m.JornadaPage),
 )
+const HojaPage = diferida(() =>
+  import('../features/jornadas/hoja/HojaPage').then((m) => m.HojaPage),
+)
+const HojasDelDiaPage = diferida(() =>
+  import('../features/jornadas/hoja/HojasDelDiaPage').then((m) => m.HojasDelDiaPage),
+)
 const ConfigLayout = diferida(() =>
   import('../features/configuracion/ConfigLayout').then((m) => m.ConfigLayout),
 )
@@ -47,6 +53,14 @@ const pantallas: RouteObject[] = [
           { index: true, element: <ConfiguracionInicio /> },
           ...rutasConfiguracion,
           { path: '*', element: <NoEncontrada /> },
+        ],
+      },
+      {
+        // Fuera del marco: lo que se ve es lo que sale por la impresora.
+        element: <RequirePermission permission="VER_OPERACION" />,
+        children: [
+          { path: 'jornadas/hojas', element: <HojasDelDiaPage /> },
+          { path: 'jornadas/:id/hoja', element: <HojaPage /> },
         ],
       },
       {

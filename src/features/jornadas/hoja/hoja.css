@@ -1,0 +1,264 @@
+/* La hoja se mide en mm para que en pantalla y en A4 sea la misma: 210 menos 10 de margen por lado. */
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+.hojas {
+  padding: 12px;
+}
+.hojas__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 210mm;
+  margin: 0 auto 12px;
+}
+.hojas__aviso,
+.hojas__estado {
+  max-width: 210mm;
+  margin: 0 auto 12px;
+  padding: 8px 12px;
+}
+.hojas__aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  border: 1px solid var(--border);
+}
+/* En el celular la hoja se desplaza de lado sin ensanchar la página. */
+.hojas__papel {
+  overflow-x: auto;
+}
+
+.hoja {
+  box-sizing: content-box;
+  width: 190mm;
+  margin: 0 auto 12px;
+  padding: 10mm;
+  background: #fff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  color: #000;
+  font-size: 10pt;
+  line-height: 1.35;
+}
+.hoja table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.hoja th,
+.hoja td {
+  padding: 0;
+  font-weight: 400;
+  text-align: left;
+}
+.hoja h1,
+.hoja h2,
+.hoja h3,
+.hoja p,
+.hoja dl,
+.hoja dd,
+.hoja ol,
+.hoja ul,
+.hoja figure {
+  margin: 0;
+  padding: 0;
+}
+.hoja ol,
+.hoja ul {
+  list-style: none;
+}
+.hoja h2 {
+  margin: 3mm 0 1.5mm;
+  font-size: 12pt;
+  break-after: avoid;
+}
+.hoja__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4mm;
+  margin-bottom: 2mm;
+  padding-bottom: 1.5mm;
+  border-bottom: 2px solid #000;
+}
+.hoja__cabecera h1 {
+  font-size: 26pt;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.hoja__cabecera p {
+  text-align: right;
+}
+.hoja p.hoja__borrador {
+  margin-bottom: 2mm;
+  padding: 1mm;
+  border: 3px dashed #000;
+  font-size: 14pt;
+  font-weight: 700;
+  text-align: center;
+}
+
+.hoja__datos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5mm 3mm;
+  margin-bottom: 2mm;
+}
+.hoja__conductor {
+  grid-column: span 2;
+}
+.hoja__datos dt {
+  font-size: 10pt;
+}
+.hoja__datos dd {
+  font-size: 11pt;
+  font-weight: 700;
+}
+.hoja__datos .hoja__linea {
+  display: block;
+  height: 6mm;
+  border-bottom: 1px solid #000;
+}
+
+.hoja__figura {
+  break-inside: avoid;
+}
+.hoja__mapa {
+  width: 190mm;
+  height: 90mm;
+  outline: 1px solid #000;
+  outline-offset: -1px;
+}
+.hoja__mapa .leaflet-tile-pane {
+  filter: grayscale(1) brightness(1.08);
+}
+.hoja__mapa .leaflet-control-attribution {
+  font-size: 10pt;
+}
+.hoja__trazo {
+  display: inline-block;
+  width: 8mm;
+  vertical-align: middle;
+  border-top: 3px solid #000;
+}
+.hoja__trazo--regreso {
+  border-top-style: dashed;
+}
+.hoja__sin-mapa {
+  display: block;
+}
+
+.leaflet-marker-icon.hoja__pin,
+.hoja__letra {
+  display: grid;
+  place-items: center;
+  border: 2px solid #000;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  font-weight: 700;
+  line-height: 1;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.leaflet-marker-icon.hoja__pin--centro {
+  border-radius: 0;
+}
+.hoja__letra {
+  flex: none;
+  width: 7mm;
+  height: 7mm;
+}
+
+.hoja__casilla {
+  display: inline-block;
+  width: 3.5mm;
+  height: 3.5mm;
+  margin-right: 1.5mm;
+  border: 1px solid #000;
+  vertical-align: -0.5mm;
+}
+.hoja__carga li {
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+  padding: 1mm 0;
+  break-inside: avoid;
+}
+.hoja__codigos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 6mm;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hoja__parada {
+  padding: 2mm 0;
+  border-top: 1px solid #000;
+  break-inside: avoid;
+}
+.hoja__parada h3 {
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+  font-size: 11pt;
+}
+.hoja__direccion {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hoja__llegada {
+  flex: none;
+}
+.hoja__parada li {
+  margin-top: 1.5mm;
+  padding-left: 10mm;
+  overflow-wrap: anywhere;
+}
+.hoja__firma {
+  display: flex;
+  align-items: flex-end;
+  gap: 6mm;
+  min-height: 7mm;
+}
+.hoja__firma .hoja__linea {
+  flex: 1;
+  border-bottom: 1px solid #000;
+}
+
+.hoja + .hoja {
+  break-before: page;
+}
+
+@media print {
+  /* El alto fijo de la aplicación cortaría la hoja en la primera página. */
+  html:has(.hojas),
+  html:has(.hojas) body,
+  html:has(.hojas) #root {
+    height: auto;
+    background: #fff;
+  }
+  .hojas {
+    padding: 0;
+  }
+  .hojas__barra,
+  .hojas__aviso,
+  .hojas__estado {
+    display: none;
+  }
+  .hojas__papel {
+    overflow: visible;
+  }
+  .hoja {
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+}

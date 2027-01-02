@@ -56,6 +56,7 @@ export const jornadaDePrueba = (cambios: Partial<Jornada> = {}): Jornada => ({
     parada('s2', 'B', 'Calle Dos'),
     parada('s3', 'C', 'Pasaje Tres'),
   ],
+  loadOrder: ['s3', 's2', 's1'],
   ...cambios,
 })
 

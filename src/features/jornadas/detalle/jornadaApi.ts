@@ -10,7 +10,8 @@ export const noExiste = (error: unknown) =>
 
 const rutaDe = (id: string) => `/workdays/${encodeURIComponent(id)}`
 
-export const obtenerJornada = (id: string) => apiFetch<Jornada>(rutaDe(id))
+export const obtenerJornada = (id: string, signal?: AbortSignal) =>
+  apiFetch<Jornada>(rutaDe(id), signal && { signal })
 
 /** Todo cambio devuelve la jornada entera. Con tope de tiempo: nada queda guardando sin fin. */
 const cambiar = (ruta: string, init: ApiRequestInit) =>
