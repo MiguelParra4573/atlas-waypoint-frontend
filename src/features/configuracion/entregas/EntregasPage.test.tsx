@@ -267,7 +267,7 @@ describe('EntregasPage', () => {
     )
   })
 
-  it('una no entregada muestra su motivo, sin acciones y sin filtro propio', async () => {
+  it('una no entregada muestra su motivo, sin acciones, y se puede filtrar', async () => {
     const FALLIDA = {
       ...ENTREGA,
       vehicleId: 'v1',
@@ -277,12 +277,13 @@ describe('EntregasPage', () => {
     servidor((u) => (u.includes('/deliveries?') ? pagina([FALLIDA]) : undefined))
     pantalla()
 
-    expect(await screen.findByText('No entregada')).toHaveClass('is-er')
+    expect(await screen.findByText('No entregada', { selector: '.a-badge' })).toHaveClass('is-er')
     expect(screen.getByText('Destinatario ausente')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /vehículo de la entrega/ })).toBeNull()
-    expect(
-      within(screen.getByLabelText('Estado')).queryByRole('option', { name: 'No entregada' }),
-    ).toBeNull()
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'NOT_DELIVERED' } })
+    await waitFor(() =>
+      expect(String(fetchMock.mock.calls.at(-1)![0])).toContain('status=NOT_DELIVERED'),
+    )
   })
 
   it('muestra el 422 de cargoKg cuando la carga excede la capacidad', async () => {

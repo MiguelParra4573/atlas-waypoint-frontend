@@ -1,5 +1,5 @@
 import { Combobox, type Opcion } from '../../../shared/ui/Combobox'
-import { codigosDe, opcionesDe } from '../../../shared/ui/catalogo'
+import { opcionesDe } from '../../../shared/ui/catalogo'
 import type { CampoDeLista, Filtro } from '../../../shared/ui/filtros'
 
 export type ParametroDeEntregas =
@@ -37,9 +37,6 @@ function filtroDeLista(
   }
 }
 
-/** El backend todavía no acepta `status=NOT_DELIVERED`: ofrecerlo daría error. */
-const ESTADOS_FILTRABLES = codigosDe('entrega').filter((codigo) => codigo !== 'NOT_DELIVERED')
-
 /**
  * Sin estado elegido se ven las que faltan por asignar; al filtrar por un vehículo esa vista no
  * tiene sentido y son todas las suyas.
@@ -64,7 +61,7 @@ export function filtrosDeEntregas({
       sinFiltro: porVehiculo ? 'Todas' : 'Sin vehículo asignado',
       opciones: [
         ...(porVehiculo ? [] : [{ valor: 'todas', etiqueta: 'Todas' }]),
-        ...opcionesDe('entrega', ESTADOS_FILTRABLES),
+        ...opcionesDe('entrega'),
       ],
     },
     { tipo: 'rango', desde: 'desde', hasta: 'hasta', etiqueta: 'Ventana' },
