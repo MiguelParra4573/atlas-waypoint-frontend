@@ -105,11 +105,12 @@
 
 .hoja__datos {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 1.5mm 3mm;
   margin-bottom: 2mm;
 }
-.hoja__conductor {
+.hoja__conductor,
+.hoja__conductor + div {
   grid-column: span 2;
 }
 .hoja__datos dt {
@@ -143,6 +144,7 @@
 .hoja__trazo {
   display: inline-block;
   width: 8mm;
+  margin: 0 1mm 0 4mm;
   vertical-align: middle;
   border-top: 3px solid #000;
 }
