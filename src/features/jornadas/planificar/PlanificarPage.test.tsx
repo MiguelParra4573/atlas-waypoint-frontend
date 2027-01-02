@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useSessionStore } from '../../auth/sessionStore'
@@ -7,6 +8,20 @@ import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
 import { JornadasPage } from '../JornadasPage'
 import { PlanificarPage } from './PlanificarPage'
 import type { FilaEnviada, Lista, ResultadoFila } from './planificarApi'
+
+const mapa = vi.hoisted(() => ({ clic: null as null | ((e: unknown) => void) }))
+vi.mock('react-leaflet', () => ({
+  MapContainer: (p: { children: ReactNode }) => <div data-testid="mapa">{p.children}</div>,
+  Marker: () => null,
+  useMap: () => ({ flyTo: () => {}, flyToBounds: () => {} }),
+  TileLayer: () => null,
+  Tooltip: () => null,
+  Circle: () => null,
+  useMapEvents: (h: { click: (e: unknown) => void }) => {
+    mapa.clic = h.click
+    return null
+  },
+}))
 
 const CENTRO = {
   id: 'c1',
@@ -24,17 +39,17 @@ const LISTA = [linea('PQ-1', 'Calle Lista'), linea('', 'Av Uno'), linea('PQ-3', 
   '\n',
 )
 
-/** El servidor de mentira: sin código es error; «uno» sin coordenadas, dirección por ubicar. */
+/** El servidor de mentira: sin código es error; sin coordenadas, «uno» se sugiere y «perdida» no. */
 function revisarFila(f: FilaEnviada, index: number): ResultadoFila {
   const errors = f.code ? [] : [{ field: 'code', message: 'Falta el código' }]
-  const dudosa = f.lat === undefined && /uno/i.test(f.address)
+  const dudosa = f.lat === undefined && /uno|perdida/i.test(f.address)
   const location = dudosa ? null : { lat: f.lat ?? -0.3, lon: f.lon ?? -78.6, text: f.address }
   return {
     index,
     status: errors.length > 0 ? 'ERROR' : dudosa ? 'UNRESOLVED' : 'OK',
     errors,
     location,
-    candidates: dudosa ? [LUGAR] : [],
+    candidates: dudosa && /uno/i.test(f.address) ? [LUGAR] : [],
   }
 }
 
@@ -231,4 +246,66 @@ it('con 500 filas solo pinta una página', async () => {
 
   expect(codigos()).toHaveLength(10)
   expect(screen.getByText('1–10 de 500')).toBeVisible()
+})
+
+const PERDIDAS = [linea('PQ-1', 'Calle Perdida'), linea('PQ-2', 'calle  perdida')].join('\n')
+const clicEnMapa = (lat: number, lng: number) => act(() => mapa.clic?.({ latlng: { lat, lng } }))
+const ventana = () => within(screen.getByRole('dialog', { name: 'Marcar en el mapa' }))
+const confirmar = () => ventana().getByRole('button', { name: 'Confirmar punto' })
+
+it('sin sugerencias se marca en el mapa, vale para la misma dirección y se envía', async () => {
+  await pegarYRevisar(PERDIDAS)
+
+  fireEvent.click(boton('Marcar en el mapa la fila 1'))
+  expect(ventana().getByText('Calle Perdida')).toBeVisible()
+  expect(ventana().getByText('Para Ana')).toBeVisible()
+  expect(ventana().getByText('Vale para los 2 paquetes con esta dirección')).toBeVisible()
+  expect(confirmar()).toBeDisabled()
+  clicEnMapa(-0.2123456789, -78.4987654321)
+  expect(ventana().getByRole('textbox', { name: /Latitud/ })).toHaveValue('-0.212346')
+  fireEvent.click(confirmar())
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: /Fila 1/ })).toHaveFocus()
+  expect(screen.getAllByText('Lista')).toHaveLength(2)
+  fireEvent.click(boton('Guardar 1 ruta en borrador'))
+  await waitFor(() => expect(guardados).toHaveLength(1))
+  expect(guardados[0]?.rows).toMatchObject([
+    { lat: -0.212346, lon: -78.498765 },
+    { lat: -0.212346, lon: -78.498765 },
+  ])
+})
+
+it('no acepta un punto fuera de Ecuador y cancelar no cambia nada', async () => {
+  await pegarYRevisar(PERDIDAS)
+  const abridor = boton('Marcar en el mapa la fila 1')
+  abridor.focus()
+  fireEvent.click(abridor)
+
+  clicEnMapa(4.65, -74.05)
+  expect(ventana().getByText(/Latitud fuera de Ecuador/)).toBeVisible()
+  expect(ventana().getByText(/Longitud fuera de Ecuador/)).toBeVisible()
+  expect(confirmar()).toBeDisabled()
+  fireEvent.click(ventana().getByRole('button', { name: 'Cancelar' }))
+
+  expect(abridor).toHaveFocus()
+  expect(screen.queryByText(/Ubicada en/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Revisar de nuevo' })).not.toBeInTheDocument()
+})
+
+it('un punto marcado se corrige partiendo del anterior', async () => {
+  await pegarYRevisar(PERDIDAS)
+  fireEvent.click(boton('Marcar en el mapa la fila 1'))
+  clicEnMapa(-0.2, -78.5)
+  fireEvent.click(confirmar())
+
+  fireEvent.click(boton('Cambiar el lugar de la fila 2'))
+  const latitud = ventana().getByRole('textbox', { name: /Latitud/ })
+  expect(latitud).toHaveValue('-0.200000')
+  fireEvent.change(latitud, { target: { value: '-0.25' } })
+  fireEvent.click(confirmar())
+
+  fireEvent.click(boton('Guardar 1 ruta en borrador'))
+  await waitFor(() => expect(guardados).toHaveLength(1))
+  expect(guardados[0]?.rows).toMatchObject([{ lat: -0.25 }, { lat: -0.25 }])
 })

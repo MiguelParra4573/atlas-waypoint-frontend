@@ -11,7 +11,7 @@ import {
 } from './analizarPegado'
 import type { EstadoFila, Lugar, ResultadoFila } from './planificarApi'
 
-export const PEDIR_DIRECCION = 'Corrige la dirección o elige una de la lista'
+export const PEDIR_DIRECCION = 'Corrige la dirección, elige una sugerencia o márcala en el mapa'
 
 export type Errores = Partial<Record<Campo | 'general', string>>
 
