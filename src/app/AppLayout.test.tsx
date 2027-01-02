@@ -43,11 +43,12 @@ describe('AppLayout', () => {
     vi.unstubAllGlobals()
   })
 
-  it('el riel lleva las dos pantallas y marca la actual', () => {
+  it('el riel lleva las tres pantallas y marca la actual', () => {
     abrir('/alertas')
 
     const nav = within(screen.getByRole('navigation', { name: 'Principal' }))
-    expect(nav.getAllByRole('link')).toHaveLength(2)
+    expect(nav.getAllByRole('link')).toHaveLength(3)
+    expect(nav.getByRole('link', { name: 'Jornadas' })).toHaveAttribute('href', '/jornadas')
     expect(nav.getByRole('link', { name: 'Torre de control' })).toHaveAttribute('href', '/flota')
     expect(nav.getByRole('link', { name: 'Alertas' })).toHaveAttribute('aria-current', 'page')
   })

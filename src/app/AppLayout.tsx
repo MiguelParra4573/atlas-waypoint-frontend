@@ -6,7 +6,7 @@ import { ConexionEnVivo } from './ConexionEnVivo'
 import './layout.css'
 
 /**
- * Marco de la operación: cabecera, riel lateral con las dos pantallas y el perfil al pie. En
+ * Marco de la operación: cabecera, riel lateral con sus pantallas y el perfil al pie. En
  * pantallas estrechas el riel pasa a barra inferior (`layout.css`).
  */
 export function AppLayout() {
@@ -29,6 +29,10 @@ export function AppLayout() {
           <NavLink to="/alertas">
             <span className="i i-24 i-bell" aria-hidden="true" />
             <span>Alertas</span>
+          </NavLink>
+          <NavLink to="/jornadas">
+            <span className="i i-24 i-calendar-days" aria-hidden="true" />
+            <span>Jornadas</span>
           </NavLink>
         </nav>
         <div className="layout__perfil">
