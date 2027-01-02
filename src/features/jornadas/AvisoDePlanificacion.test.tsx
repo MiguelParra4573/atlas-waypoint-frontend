@@ -181,8 +181,8 @@ it('si el almacenamiento falla, se muestra y se puede ocultar', async () => {
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })
 
-it('ofrece planificar solo a quien gestiona entregas', async () => {
-  abrir()
+it('en la Torre ofrece planificar solo a quien gestiona entregas', async () => {
+  abrir(true)
   await screen.findByRole('status')
   expect(screen.queryByRole('link', { name: 'Planificar' })).not.toBeInTheDocument()
   act(() => conPermisos('VER_OPERACION', 'GESTIONAR_ENTREGAS'))
@@ -190,6 +190,13 @@ it('ofrece planificar solo a quien gestiona entregas', async () => {
     'href',
     '/jornadas/planificar',
   )
+})
+
+it('en Jornadas no repite el botón de la cabecera', async () => {
+  conPermisos('VER_OPERACION', 'GESTIONAR_ENTREGAS')
+  abrir()
+  await screen.findByRole('status')
+  expect(screen.queryByRole('link', { name: 'Planificar' })).not.toBeInTheDocument()
 })
 
 it('sin permiso de operación no consulta', () => {

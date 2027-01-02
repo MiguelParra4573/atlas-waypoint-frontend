@@ -169,7 +169,8 @@ export function AvisoDePlanificacion({ flotante = false }: { flotante?: boolean 
           >
             Ver detalle
           </Boton>
-          {puedePlanificar && PANTALLAS_DE_JORNADA.planificar && (
+          {/* Jornadas ya tiene su «Planificar» en la cabecera. */}
+          {flotante && puedePlanificar && PANTALLAS_DE_JORNADA.planificar && (
             <EnlaceInterno a="/jornadas/planificar" icono="crear" tamano="sm">
               Planificar
             </EnlaceInterno>
