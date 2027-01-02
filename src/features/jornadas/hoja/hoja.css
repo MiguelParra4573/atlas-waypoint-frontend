@@ -103,7 +103,7 @@
   text-align: center;
 }
 
-.hoja__datos {
+.hoja dl.hoja__datos {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 1.5mm 3mm;
