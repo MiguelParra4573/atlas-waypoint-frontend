@@ -24,3 +24,59 @@ export interface ResumenJornada {
   overtimeMinutes: number
   issues: ProblemaJornada[]
 }
+
+export interface PaqueteDeParada {
+  deliveryId: string
+  code: string
+  attempt: number
+  recipient: string
+  cargoKg: number
+  windowStart: string
+  windowEnd: string
+  status: string
+  failureReason?: string | null
+  loaded: boolean
+}
+
+export interface Parada {
+  id: string
+  /** A, B... según el orden previsto. */
+  letter: string
+  address: string
+  lat: number
+  lon: number
+  radiusM: number
+  plannedArrivalAt?: string | null
+  arrivedAt?: string | null
+  departedAt?: string | null
+  visitOrder?: number | null
+  /** Trazo desde el punto anterior; nulo si falta. */
+  legPolyline?: string | null
+  packages: PaqueteDeParada[]
+}
+
+/** Una jornada completa, como la devuelve `GET /workdays/{id}` y cada cambio. */
+export interface Jornada {
+  id: string
+  /** La que hay que enviar con el siguiente cambio. */
+  version: number
+  date: string
+  vehicle: ResumenJornada['vehicle']
+  driverName?: string | null
+  center: { id: string; name: string; lat: number; lon: number }
+  status: EstadoJornada
+  departureAt: string
+  returnLimitAt: string
+  route: {
+    status: 'READY' | 'MISSING'
+    distanceM?: number | null
+    durationS?: number | null
+    plannedReturnAt?: string | null
+    overtimeMinutes: number
+    /** De la última parada al centro. */
+    returnPolyline?: string | null
+  }
+  totalKg: number
+  issues: ProblemaJornada[]
+  stops: Parada[]
+}

@@ -75,7 +75,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  PANTALLAS_DE_JORNADA.detalle = false
+  PANTALLAS_DE_JORNADA.detalle = true
   PANTALLAS_DE_JORNADA.planificar = true
   useSessionStore.getState().clear()
   fetchMock.mockReset()
@@ -162,6 +162,7 @@ it('un fallo se dice y se puede reintentar', async () => {
 })
 
 it('mientras no existan las otras pantallas no enlaza a ellas', async () => {
+  PANTALLAS_DE_JORNADA.detalle = false
   PANTALLAS_DE_JORNADA.planificar = false
   useSessionStore.getState().setAccessToken(jwtDePrueba(['VER_OPERACION', 'GESTIONAR_ENTREGAS']))
   abrir('/jornadas?dia=2027-01-04')
@@ -174,8 +175,6 @@ it.each([
   [['VER_OPERACION', 'GESTIONAR_ENTREGAS'], true],
   [['VER_OPERACION'], false],
 ])('con las pantallas activadas y %j, Planificar: %s', async (permisos, planifica) => {
-  PANTALLAS_DE_JORNADA.detalle = true
-  PANTALLAS_DE_JORNADA.planificar = true
   useSessionStore.getState().setAccessToken(jwtDePrueba(permisos))
   abrir('/jornadas?dia=2027-01-04')
 
