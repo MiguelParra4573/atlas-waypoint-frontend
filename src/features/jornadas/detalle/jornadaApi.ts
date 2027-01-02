@@ -1,4 +1,4 @@
-import { apiFetch } from '../../../shared/api/http'
+import { apiFetch, conLimite, type ApiRequestInit } from '../../../shared/api/http'
 import { esApiError } from '../../../shared/api/problem'
 import type { Jornada } from '../types'
 
@@ -11,3 +11,10 @@ export const noExiste = (error: unknown) =>
 const rutaDe = (id: string) => `/workdays/${encodeURIComponent(id)}`
 
 export const obtenerJornada = (id: string) => apiFetch<Jornada>(rutaDe(id))
+
+/** Todo cambio devuelve la jornada entera. Con tope de tiempo: nada queda guardando sin fin. */
+const cambiar = (ruta: string, init: ApiRequestInit) =>
+  conLimite((signal) => apiFetch<Jornada>(ruta, { ...init, signal }))
+
+export const guardarOrden = (id: string, version: number, stopIds: string[]) =>
+  cambiar(`${rutaDe(id)}/order`, { method: 'PUT', json: { version, stopIds } })

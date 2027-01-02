@@ -40,3 +40,36 @@ export const llegaTarde = (llegada: string | null | undefined, finDeFranja: stri
 
 export const totalDePaquetes = (paradas: Parada[]) =>
   paradas.reduce((total, p) => total + p.packages.length, 0)
+
+/** 0 es A, 25 es Z y 26 es AA, como en el servidor. */
+export function letraDe(posicion: number): string {
+  const ultima = String.fromCharCode(65 + (posicion % 26))
+  return posicion < 26 ? ultima : letraDe(Math.floor(posicion / 26) - 1) + ultima
+}
+
+export const mismoOrden = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((id, i) => id === b[i])
+
+/** La lista con `id` en la posición `destino`, sin salirse de ella. */
+export function moverA(ids: string[], id: string, destino: number): string[] {
+  const resto = ids.filter((otro) => otro !== id)
+  resto.splice(Math.max(0, destino), 0, id)
+  return resto
+}
+
+/** Dónde caería lo que se arrastra a la altura `y`, según los puntos medios de las demás filas. */
+export const destinoDeArrastre = (medios: number[], y: number) =>
+  medios.filter((medio) => medio < y).length
+
+/**
+ * Las paradas en el orden pedido y con las letras que les tocarían. Si el orden no habla de las
+ * mismas paradas, manda el del servidor.
+ */
+export function enOrden(paradas: Parada[], ids: string[] | null): Parada[] {
+  if (!ids || ids.length !== paradas.length) return paradas
+  const porId = new Map(paradas.map((p) => [p.id, p]))
+  const ordenadas = ids.flatMap((id) => porId.get(id) ?? [])
+  if (ordenadas.length !== paradas.length) return paradas
+  // Copias: las originales siguen en la caché con sus letras.
+  return ordenadas.map((p, i) => Object.assign({}, p, { letter: letraDe(i) }))
+}

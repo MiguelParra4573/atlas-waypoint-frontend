@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -7,6 +7,7 @@ import { useSessionStore } from '../../auth/sessionStore'
 import { fetchMock, jwtDePrueba, respuestaJson } from '../../auth/testing'
 import type { Jornada } from '../types'
 import { JornadaPage } from './JornadaPage'
+import { enOrden } from './reglas'
 import { jornadaDePrueba, paquete, parada, sinTrazo } from './testing'
 
 const mapa = vi.hoisted(() => ({ fitBounds: vi.fn<(...a: unknown[]) => void>() }))
@@ -84,6 +85,22 @@ beforeEach(() => {
     return alEscribir(ruta, cuerpo)
   })
 })
+
+/** La jornada como la deja el servidor al aceptar ese orden. */
+function conOrden(j: Jornada, { stopIds }: { stopIds: string[] }): Jornada {
+  return { ...j, version: j.version + 1, stops: enOrden(j.stops, stopIds) }
+}
+
+const aceptarOrden = (_: string, cuerpo: unknown) => {
+  servidor = conOrden(servidor, cuerpo as { stopIds: string[] })
+  return respuestaJson(servidor)
+}
+
+const pulsar = (nombre: string) => fireEvent.click(screen.getByRole('button', { name: nombre }))
+
+/** El orden se guarda tras una espera corta. */
+const alGuardar = (cuantas: number) =>
+  waitFor(() => expect(escrituras).toHaveLength(cuantas), { timeout: 3000 })
 
 afterEach(() => {
   useSessionStore.getState().clear()
@@ -163,4 +180,120 @@ it('una jornada que no existe lo dice y lleva a la lista', async () => {
     'href',
     '/jornadas',
   )
+})
+
+it('reordena al momento, anuncia el lugar y guarda los pasos seguidos de una sola vez', async () => {
+  alEscribir = aceptarOrden
+  abrir()
+  await screen.findByRole('list', { name: 'Paradas en orden' })
+
+  pulsar('Subir la parada C: Pasaje Tres')
+  pulsar('Subir la parada B: Pasaje Tres')
+
+  expect(direcciones()).toEqual(['APasaje Tres', 'BAvenida Uno', 'CCalle Dos'])
+  expect(screen.getByText('Pasaje Tres pasó al lugar 1 de 3.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Subir la parada A: Pasaje Tres' })).toHaveFocus()
+  expect(screen.getByText('Recalculando horas y trazo…')).toBeInTheDocument()
+  expect(screen.getByTestId('ida')).toHaveAttribute('data-opacidad', '0.3')
+  expect(escrituras).toEqual([])
+
+  await alGuardar(1)
+  expect(escrituras[0]).toEqual({
+    metodo: 'PUT',
+    ruta: '/workdays/j1/order',
+    cuerpo: { version: 3, stopIds: ['s3', 's1', 's2'] },
+  })
+  await waitFor(() =>
+    expect(screen.queryByText('Recalculando horas y trazo…')).not.toBeInTheDocument(),
+  )
+  // Reordenar no vuelve a encuadrar: son las mismas paradas.
+  expect(mapa.fitBounds).toHaveBeenCalledTimes(1)
+})
+
+it('lo que se mueve mientras se guarda sale después, con la versión nueva', async () => {
+  let responder: () => void = () => {}
+  alEscribir = (ruta, cuerpo) =>
+    new Promise<Response>((resolver) => {
+      responder = () => resolver(aceptarOrden(ruta, cuerpo))
+    })
+  abrir()
+  await screen.findByRole('list', { name: 'Paradas en orden' })
+
+  pulsar('Bajar la parada A: Avenida Uno')
+  await alGuardar(1)
+  // Vuelve a como estaba mientras el primer cambio sigue en camino.
+  pulsar('Subir la parada B: Avenida Uno')
+  await new Promise((seguir) => setTimeout(seguir, 900))
+  expect(escrituras).toHaveLength(1)
+  responder()
+
+  await alGuardar(2)
+  expect(escrituras[1]?.cuerpo).toEqual({ version: 4, stopIds: ['s1', 's2', 's3'] })
+  expect(direcciones()).toEqual(['AAvenida Uno', 'BCalle Dos', 'CPasaje Tres'])
+  responder()
+})
+
+it('si la jornada cambió vuelve al orden del servidor, lo dice y la recarga', async () => {
+  alEscribir = () => {
+    servidor = { ...servidor, version: 9, driverName: 'Luis Mora' }
+    return respuestaJson({ detail: 'La jornada cambió mientras tanto.' }, 409)
+  }
+  abrir()
+  await screen.findByRole('list', { name: 'Paradas en orden' })
+
+  pulsar('Bajar la parada A: Avenida Uno')
+
+  expect(
+    await screen.findByText(
+      'No se guardó el orden. La jornada cambió mientras tanto.',
+      {},
+      { timeout: 3000 },
+    ),
+  ).toBeInTheDocument()
+  expect(direcciones()).toEqual(['AAvenida Uno', 'BCalle Dos', 'CPasaje Tres'])
+  expect(screen.getByText(/Luis Mora/)).toBeInTheDocument()
+})
+
+it('al salir de la pantalla guarda sin esperar', async () => {
+  alEscribir = aceptarOrden
+  const router = abrir()
+  await screen.findByRole('list', { name: 'Paradas en orden' })
+
+  pulsar('Bajar la parada A: Avenida Uno')
+  await router.navigate('/jornadas')
+
+  await waitFor(() => expect(escrituras).toHaveLength(1), { timeout: 300 })
+})
+
+it('arrastrar una parada la cambia de lugar y guarda al soltar', async () => {
+  alEscribir = aceptarOrden
+  abrir()
+  const lista = await screen.findByRole('list', { name: 'Paradas en orden' })
+  // Sin maquetación en las pruebas: cada fila mide 100 px según su lugar en la lista.
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const i = [...lista.children].indexOf(this)
+    return { top: i * 100, height: 100 } as DOMRect
+  })
+
+  const agarre = lista.querySelector('[data-parada="s1"] .jornada__agarre') as Element
+  fireEvent.pointerDown(agarre, { button: 0 })
+  fireEvent.pointerMove(window, { clientY: 290 })
+  expect(direcciones()).toEqual(['ACalle Dos', 'BPasaje Tres', 'CAvenida Uno'])
+  fireEvent.pointerUp(window)
+
+  await alGuardar(1)
+  expect(escrituras[0]?.cuerpo).toEqual({ version: 3, stopIds: ['s2', 's3', 's1'] })
+  vi.restoreAllMocks()
+})
+
+it('sin permiso de gestión se lee todo y no hay cómo cambiar nada', async () => {
+  useSessionStore.getState().clear()
+  conPermiso()
+  abrir()
+  await screen.findByRole('list', { name: 'Paradas en orden' })
+
+  expect(screen.queryByRole('button', { name: /Subir|Bajar/ })).not.toBeInTheDocument()
+  expect(screen.queryByText(/El orden es una sugerencia/)).not.toBeInTheDocument()
 })

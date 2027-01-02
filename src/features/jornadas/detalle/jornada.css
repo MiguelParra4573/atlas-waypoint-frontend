@@ -187,6 +187,32 @@
   background: var(--in-bg);
   color: var(--in-fg);
 }
+.jornada__mover {
+  display: flex;
+  align-items: center;
+}
+.jornada__agarre {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  color: var(--text-2);
+  font-size: 20px;
+  cursor: grab;
+  /* Con el dedo, arrastrar desde aquí no desplaza la pantalla. */
+  touch-action: none;
+  user-select: none;
+}
+.jornada__mover [aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+}
+.jornada__parada.es-arrastrada {
+  border-style: dashed;
+  border-color: var(--in-solid);
+  background: var(--in-bg);
+  cursor: grabbing;
+}
 .jornada__llegada,
 .jornada__paquetes {
   grid-column: 1 / -1;
@@ -228,6 +254,19 @@
   }
   .jornada__senalar {
     min-height: 44px;
+  }
+  .jornada__mover .a-icon-btn,
+  .jornada__agarre {
+    width: 44px;
+    height: 44px;
+  }
+  /* La dirección no cabe junto a tres controles. */
+  .jornada__parada h3,
+  .jornada__mover {
+    grid-column: 1 / -1;
+  }
+  .jornada__mover {
+    justify-content: flex-end;
   }
 }
 

@@ -1,20 +1,23 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { CabeceraPagina } from '../../../shared/ui/CabeceraPagina'
 import { EtiquetaDeEstado } from '../../../shared/ui/EtiquetaDeEstado'
 import { ToastProvider } from '../../../shared/ui/Toast'
+import { useToast } from '../../../shared/ui/useToast'
 import { useTienePermiso } from '../../auth/sessionStore'
 import { diaLargo } from '../dias'
 import type { Jornada } from '../types'
 import './jornada.css'
-import { noExiste } from './jornadaApi'
+import { guardarOrden, noExiste } from './jornadaApi'
 import { ListaDeParadas } from './ListaDeParadas'
 import { MapaDeRuta } from './MapaDeRuta'
 import { ProblemasDeJornada } from './ProblemasDeJornada'
-import { accionesDe } from './reglas'
+import { accionesDe, enOrden } from './reglas'
 import { ResumenDeRuta } from './ResumenDeRuta'
 import { SinJornada } from './SinJornada'
+import { useCambios } from './useCambios'
 import { useJornada } from './useJornada'
+import { useOrdenDeParadas } from './useOrdenDeParadas'
 
 /** La ruta de reparto de un vehículo en un día, para revisarla, corregirla y confirmarla. */
 export function JornadaPage() {
@@ -39,11 +42,25 @@ function Cargada({ id }: { id: string }) {
   )
 }
 
+const mensajeDe = (error: unknown) => (error instanceof Error ? error.message : '')
+
 function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: boolean }) {
   const acciones = accionesDe(j.status, useTienePermiso('GESTIONAR_ENTREGAS'))
   const [elegida, setElegida] = useState<string | null>(null)
   const elegir = useCallback((id: string) => setElegida(id), [])
-  const recalculando = false
+  const { avisar } = useToast()
+  const { hacer } = useCambios(j.id)
+  const guardar = useCallback(
+    (stopIds: string[]) => hacer((version) => guardarOrden(j.id, version, stopIds)),
+    [hacer, j.id],
+  )
+  const sinGuardar = useCallback(
+    (error: unknown) => avisar(`No se guardó el orden. ${mensajeDe(error)}`, 'error'),
+    [avisar],
+  )
+  const { pedido, reordenar } = useOrdenDeParadas(j.stops, guardar, sinGuardar)
+  const paradas = useMemo(() => enOrden(j.stops, pedido), [j.stops, pedido])
+  const recalculando = pedido !== null
 
   return (
     <section className="pagina jornada">
@@ -70,7 +87,7 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
       <div className="jornada__rejilla">
         <MapaDeRuta
           centro={j.center}
-          paradas={j.stops}
+          paradas={paradas}
           regreso={j.route.returnPolyline}
           elegida={elegida}
           recalculando={recalculando}
@@ -78,12 +95,15 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
         />
         <section className="jornada__lado" aria-label="Paradas">
           <h2 className="a-h2">Paradas</h2>
-          <p className="muted">El orden es una sugerencia: puedes cambiarlo.</p>
+          {acciones.editar && (
+            <p className="muted">El orden es una sugerencia: puedes cambiarlo.</p>
+          )}
           <ListaDeParadas
-            paradas={j.stops}
+            paradas={paradas}
             elegida={elegida}
             recalculando={recalculando}
             onElegir={elegir}
+            onReordenar={acciones.editar ? reordenar : undefined}
           />
         </section>
       </div>
