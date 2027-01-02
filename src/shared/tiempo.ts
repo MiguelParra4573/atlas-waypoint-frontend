@@ -12,6 +12,13 @@ const formatoHora = new Intl.DateTimeFormat('es-EC', {
   hour12: false,
 })
 
+const formatoHoraCorta = new Intl.DateTimeFormat('es-EC', {
+  timeZone: ZONA_OPERACION,
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
 const formatoFechaHora = new Intl.DateTimeFormat('es-EC', {
   timeZone: ZONA_OPERACION,
   dateStyle: 'short',
@@ -26,6 +33,9 @@ const formatoFechaHoraLarga = new Intl.DateTimeFormat('es-EC', {
 
 /** `HH:mm:ss` en la zona de la operación, o `—` sin fecha. */
 export const hora = (iso: string | null): string => (iso ? formatoHora.format(new Date(iso)) : '—')
+
+/** `HH:mm` en la zona de la operación, para horas previstas. */
+export const horaCorta = (iso: string): string => formatoHoraCorta.format(new Date(iso))
 
 /** Fecha y hora corta en la zona de la operación, o `—` sin fecha. */
 export const fechaHora = (iso: string | null): string =>

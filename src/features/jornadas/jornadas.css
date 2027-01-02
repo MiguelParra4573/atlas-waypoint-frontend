@@ -1,0 +1,172 @@
+.jornadas {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.jornadas__semana {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  gap: 8px;
+}
+.jornadas__salto.a-btn {
+  height: auto;
+  padding: 0;
+}
+.jornadas__dias {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.jornadas__dia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 64px;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.jornadas__dia:hover {
+  background: var(--surface-2);
+}
+/* Elegido: marco grueso y fondo, no solo color. */
+.jornadas__dia[aria-current='date'] {
+  border-color: var(--in-solid);
+  background: var(--in-bg);
+  color: var(--in-fg);
+  box-shadow: inset 0 0 0 2px var(--in-solid);
+}
+.jornadas__dia strong {
+  font: 600 18px/1.2 var(--f-head);
+}
+
+.jornadas__fallo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.jornadas__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.jornadas__fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 8px 16px;
+  padding: 12px 16px;
+}
+.jornadas__quien {
+  grid-row: span 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 4px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.jornadas__quien h2 {
+  margin: 0;
+  font-size: 18px;
+}
+/* El centro, en su propia línea. */
+.jornadas__quien .muted {
+  flex: 1 0 100%;
+}
+/* Los totales en una línea: la lista necesita el alto. */
+.jornadas .totales__total {
+  flex-direction: row;
+  align-items: center;
+  min-height: 40px;
+}
+.jornadas .totales__cifra {
+  align-self: center;
+  font-size: 18px;
+}
+/* Toda la fila abre la ruta; el nombre accesible sigue siendo el del enlace. */
+.jornadas__enlace {
+  color: var(--brand-text);
+}
+.jornadas__enlace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.jornadas__fila:has(.jornadas__enlace:hover) {
+  background: var(--surface-2);
+}
+.jornadas__datos {
+  display: grid;
+  grid-template-columns: 1.5fr 1.4fr 0.8fr 0.7fr 1.2fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+.jornadas__datos dt {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.jornadas__datos dd {
+  margin: 0;
+}
+.jornadas__problemas {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 600px) {
+  .jornadas .a-btn {
+    min-height: 44px;
+  }
+  .jornadas.pagina {
+    padding: 16px 12px 32px;
+  }
+  .jornadas__semana {
+    grid-template-columns: 1fr 1fr;
+  }
+  .jornadas__dias {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .jornadas__fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .jornadas__quien {
+    grid-row: auto;
+  }
+  .jornadas__problemas {
+    grid-column: 1;
+  }
+  .jornadas__datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jornadas .totales {
+    grid-template-columns: 1fr 1fr;
+  }
+  .jornadas .totales__total {
+    min-height: 44px;
+  }
+}

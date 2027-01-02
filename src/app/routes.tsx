@@ -19,6 +19,9 @@ const VehiculoPage = diferida(() =>
 const AlertasPage = diferida(() =>
   import('../features/alertas/AlertasPage').then((m) => m.AlertasPage),
 )
+const JornadasPage = diferida(() =>
+  import('../features/jornadas/JornadasPage').then((m) => m.JornadasPage),
+)
 const ConfigLayout = diferida(() =>
   import('../features/configuracion/ConfigLayout').then((m) => m.ConfigLayout),
 )
@@ -50,6 +53,7 @@ const pantallas: RouteObject[] = [
               { path: 'flota', element: <FlotaPage /> },
               { path: 'vehiculos/:id', element: <VehiculoPage /> },
               { path: 'alertas', element: <AlertasPage /> },
+              { path: 'jornadas', element: <JornadasPage /> },
             ],
           },
           { path: '*', element: <NoEncontrada /> },
