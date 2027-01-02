@@ -77,6 +77,20 @@ describe('rutas protegidas', () => {
     expect(await screen.findByRole('heading', { name: titulo })).toBeInTheDocument()
   })
 
+  it('planificar jornadas exige poder gestionar entregas', async () => {
+    iniciarSesion('VER_OPERACION')
+    abrir('/jornadas/planificar')
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No tienes permiso')
+  })
+
+  it('con GESTIONAR_ENTREGAS abre la planificación', async () => {
+    iniciarSesion('GESTIONAR_ENTREGAS')
+    abrir('/jornadas/planificar')
+
+    expect(await screen.findByRole('heading', { name: 'Planificar jornadas' })).toBeInTheDocument()
+  })
+
   it('la raíz lleva a la flota', async () => {
     iniciarSesion('VER_OPERACION')
 

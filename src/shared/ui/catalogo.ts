@@ -8,6 +8,7 @@ import {
   etiquetaEstadoJornada,
   etiquetaEstadoUsuario,
   etiquetaEstadoVehiculo,
+  etiquetaFilaDeCarga,
   etiquetaProposito,
   etiquetaSeveridad,
   etiquetaTipoAlerta,
@@ -68,6 +69,11 @@ export const CATALOGOS = {
       CLOSED: 'i-warehouse',
       CANCELLED: 'i-ban',
     },
+  },
+  filaDeCarga: {
+    etiqueta: etiquetaFilaDeCarga,
+    tono: segun({ ERROR: 'er', UNRESOLVED: 'wa', OK: 'ok' }),
+    iconos: { ERROR: 'i-alert', UNRESOLVED: 'i-pin', OK: 'i-check' },
   },
   estadoAlerta: {
     etiqueta: etiquetaEstadoAlerta,

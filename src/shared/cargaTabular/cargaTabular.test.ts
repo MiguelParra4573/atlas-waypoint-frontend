@@ -3,8 +3,10 @@ import {
   decodificar,
   detectarSeparador,
   esLibroExcel,
+  leerDecimal,
   leerFecha,
   leerFilasCarga,
+  leerHora,
   separarCsv,
 } from './cargaTabular'
 
@@ -77,6 +79,46 @@ describe('fechas', () => {
   })
 })
 
+describe('lo que abrevia Excel', () => {
+  it('el año de dos cifras solo vale si se pide', () => {
+    expect(leerFecha('4/1/27', { anioCorto: true })).toEqual({ fecha: '2027-01-04', error: null })
+    expect(leerFecha('1/25/27', { anioCorto: true }).error).toMatch(/El mes 25 no existe/)
+    expect(leerFecha('4/1/27').error).toMatch(/no reconocida/)
+  })
+
+  it.each([
+    ['8:00', '08:00'],
+    ['08:00:00', '08:00'],
+    ['8:00 a. m.', '08:00'],
+    ['12:30 a.m.', '00:30'],
+    ['12:00\u00a0p.\u00a0m.', '12:00'],
+    ['5:15:00 PM', '17:15'],
+  ])('la hora «%s» es %s', (texto, hora) => {
+    expect(leerHora(texto)).toBe(hora)
+  })
+
+  it.each(['', '8', '24:00', '13:00 p. m.', '8:60'])('«%s» no es una hora', (texto) => {
+    expect(leerHora(texto)).toBeNull()
+  })
+
+  it.each([
+    ['12', '12'],
+    ['12,5', '12.5'],
+    ['0,500', '0.500'],
+    ['1234,567', '1234.567'],
+    ['1.234,5', '1234.5'],
+    ['1,234.50', '1234.50'],
+    ['1.234.567', '1234567'],
+    ['1 234', '1234'],
+  ])('el número «%s» es %s', (texto, numero) => {
+    expect(leerDecimal(texto)).toBe(numero)
+  })
+
+  it.each(['1.234', '1,234', '', 'doce', '-3', '1.23.4'])('«%s» no se adivina', (texto) => {
+    expect(leerDecimal(texto)).toBeNull()
+  })
+})
+
 describe('leerFilasCarga', () => {
   it('salta la cabecera y conserva el número de fila de la hoja', () => {
     const { filas } = leerFilasCarga('Cabecera\r\n;;\r\nx;y\r\n', {
@@ -84,6 +126,12 @@ describe('leerFilasCarga', () => {
       esCabecera: (celdas) => celdas[0] === 'Cabecera',
     })
     expect(filas).toEqual([{ numero: 3, celdas: ['x', 'y'] }])
+  })
+
+  it('devuelve la cabecera que saltó', () => {
+    const lectura = leerFilasCarga('b;a\n1;2', { ...sinCabecera, esCabecera: () => true })
+    expect(lectura.cabecera).toEqual(['b', 'a'])
+    expect(leerFilasCarga('1;2', sinCabecera)).not.toHaveProperty('cabecera')
   })
 
   it('el límite de bytes y el de filas usan los valores que se le pasan', () => {

@@ -1,4 +1,5 @@
-import { useSearchParams } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { hoyEnQuito } from '../../shared/tiempo'
 import { BarraFiltros } from '../../shared/ui/BarraFiltros'
 import { Boton } from '../../shared/ui/Boton'
@@ -6,7 +7,9 @@ import { CabeceraPagina } from '../../shared/ui/CabeceraPagina'
 import { EnlaceInterno } from '../../shared/ui/EnlaceInterno'
 import { FranjaTotales } from '../../shared/ui/FranjaTotales'
 import { SinResultados } from '../../shared/ui/SinResultados'
+import { ToastProvider } from '../../shared/ui/Toast'
 import { useFiltros } from '../../shared/ui/useFiltros'
+import { useToast } from '../../shared/ui/useToast'
 import { useTienePermiso } from '../auth/sessionStore'
 import { diaLargo, diaPedido, tiraDe } from './dias'
 import { FilaJornada } from './FilaJornada'
@@ -23,8 +26,34 @@ const porClave = (jornadas: ResumenJornada[], clave: (j: ResumenJornada) => stri
   return cuenta
 }
 
+/** Dice una sola vez lo que trae quien llega, p. ej. «Guardamos 3 rutas en borrador». */
+function AvisoDeLlegada() {
+  const { state, pathname, search } = useLocation()
+  const navegar = useNavigate()
+  const { avisar } = useToast()
+  const dicho = useRef(false)
+  const aviso = (state as { aviso?: string } | null)?.aviso
+  useEffect(() => {
+    if (!aviso || dicho.current) return
+    dicho.current = true
+    avisar(aviso)
+    // Recargar o volver atrás no debe repetirlo.
+    void navegar({ pathname, search }, { replace: true, state: null })
+  }, [aviso, avisar, navegar, pathname, search])
+  return null
+}
+
 /** Rutas de reparto planificadas, un día a la vez y una fila por vehículo. */
 export function JornadasPage() {
+  return (
+    <ToastProvider>
+      <AvisoDeLlegada />
+      <Jornadas />
+    </ToastProvider>
+  )
+}
+
+function Jornadas() {
   const [params, setParams] = useSearchParams()
   const hoy = hoyEnQuito()
   const dia = diaPedido(params.get('dia'), hoy)

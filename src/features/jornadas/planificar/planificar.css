@@ -1,0 +1,233 @@
+.plan {
+  --cab-hueco: 12px;
+  --cab-sangria: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cab-hueco);
+}
+.plan.pagina {
+  padding-top: 16px;
+  padding-bottom: 0;
+}
+.plan__pegar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plan__pegar .carga {
+  gap: 8px;
+}
+.plan__pegar .carga > [role='status']:empty {
+  display: none;
+}
+.plan__ejemplo summary,
+.plan__cargas summary {
+  min-height: 32px;
+  font-weight: 600;
+  line-height: 32px;
+  cursor: pointer;
+}
+.plan__ejemplo pre {
+  overflow-x: auto;
+  margin: 4px 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  font: 13px/1.5 var(--f-mono);
+}
+.plan__ejemplo [role='status'] {
+  margin-left: 12px;
+}
+
+.plan__fallo,
+.plan__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.plan__encabezado h2 {
+  margin: 0;
+}
+.plan__encabezado .a-btn {
+  margin-left: auto;
+}
+.plan .totales__total {
+  flex-direction: row;
+  align-items: center;
+  min-height: 40px;
+}
+.plan .totales__cifra {
+  align-self: center;
+  font-size: 18px;
+}
+
+/* Un `fieldset` no encoge por defecto y ensancharía la página. */
+.plan__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.plan__cargas ul,
+.plan__filas,
+.plan__lugares {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan__cargas ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
+}
+.plan__cargas li {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.plan__cargas li.is-er {
+  border-left: 4px solid var(--x-solid);
+}
+.plan__exceso {
+  color: var(--er-text);
+  font-weight: 600;
+}
+
+.plan__filas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.plan__fila {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+  border-left: 4px solid var(--x-solid);
+}
+.plan__cabeza {
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+}
+.plan__cabeza h3 {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.plan__resumen {
+  grid-column: 1 / 5;
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.plan__acciones {
+  display: flex;
+  grid-column: 5;
+  grid-row: 1 / span 2;
+  gap: 8px;
+}
+.plan__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  align-items: start;
+  gap: 8px 12px;
+}
+.plan__campo {
+  min-width: 0;
+}
+.plan__campo--address {
+  grid-column: span 2;
+}
+.plan__lugares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plan__lugares li {
+  min-width: 0;
+  max-width: 100%;
+}
+.a-btn.plan__lugar {
+  height: auto;
+  min-height: 40px;
+  max-width: 100%;
+  padding-block: 6px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.plan__ubicada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+}
+
+/* Revisar y guardar siempre a mano, aunque la lista sea larga. */
+.plan__pie {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.plan__pie p {
+  flex: 1 1 200px;
+  margin: 0;
+}
+.plan__pie p:empty {
+  flex-basis: 0;
+}
+.plan__pie .plan__aviso {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+.layout__content:has(.plan__pie) {
+  scroll-padding-bottom: 72px;
+}
+
+@media (max-width: 600px) {
+  .plan .a-btn {
+    min-height: 44px;
+  }
+  .layout__content:has(.plan__pie) {
+    scroll-padding-bottom: 140px;
+  }
+  .plan.pagina {
+    --cab-sangria: 12px;
+    padding-inline: 12px;
+  }
+  .plan__cabeza {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .plan__resumen,
+  .plan__acciones {
+    flex: 1 0 100%;
+  }
+  .plan__campo--address {
+    grid-column: auto;
+  }
+  .plan .totales {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .plan .totales__total {
+    flex-direction: column;
+  }
+}
