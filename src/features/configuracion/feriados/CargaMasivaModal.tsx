@@ -5,8 +5,14 @@ import { esApiError } from '../../../shared/api/problem'
 import { enumerar } from '../../../shared/picoYPlaca'
 import { FormModal } from '../../../shared/ui/FormModal'
 import { CLAVE_AVISO_PICO } from '../../flota/picoYPlacaApi'
-import { analizarCarga, type FilaCarga } from './analizarCarga'
-import { EntradaCarga } from './EntradaCarga'
+import { EntradaCarga } from '../../../shared/cargaTabular/EntradaCarga'
+import {
+  analizarCarga,
+  MAXIMO_BYTES,
+  MAXIMO_FILAS,
+  plantillaCsv,
+  type FilaCarga,
+} from './analizarCarga'
 import {
   cargarFeriados,
   CLAVE_FERIADOS,
@@ -176,7 +182,13 @@ export function CargaMasivaModal({ anio, onCerrar, onGuardado }: Props) {
         />
       ) : (
         <EntradaCarga
-          anio={anio}
+          textos={{
+            archivo: 'Archivo CSV',
+            pegar: 'O pega las filas copiadas de Excel',
+            ayudaPegar: `Columnas: fecha (día/mes/año), nombre y clase (Feriado o Suspensión; si falta, Feriado). La cabecera es opcional. Hasta ${MAXIMO_FILAS} filas.`,
+          }}
+          maximoBytes={MAXIMO_BYTES}
+          plantilla={{ nombre: 'plantilla-feriados.csv', contenido: plantillaCsv(anio) }}
           texto={texto}
           error={errorTexto}
           cuadro={cuadro}
