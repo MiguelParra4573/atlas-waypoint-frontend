@@ -226,6 +226,13 @@ it('sin posiciones lo dice y no ofrece el mapa', async () => {
   expect(enlaceMapa()).not.toBeInTheDocument()
 })
 
+it('una entrega no entregada ya no está en curso', async () => {
+  servidor({ deliveryId: 'd1', deliveryStatus: 'NOT_DELIVERED' })
+  montar()
+  await placa()
+  expect(screen.getByText('Sin entrega en curso')).toBeInTheDocument()
+})
+
 const volver = () => screen.getByRole('link', { name: 'Torre de control' })
 
 it('«Volver» devuelve a la torre con la tarjeta del vehículo y lo deja anotado', async () => {

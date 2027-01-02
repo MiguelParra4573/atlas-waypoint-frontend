@@ -16,6 +16,10 @@ describe('catálogo de estados y tipos', () => {
       tono: 'wa',
       icono: 'i-late',
     })
+    expect(entradaDe('entrega', 'NOT_DELIVERED')).toMatchObject({
+      etiqueta: 'No entregada',
+      tono: 'er',
+    })
     expect(entradaDe('usuario', 'INACTIVE').etiqueta).toBe('Inactivo')
   })
 

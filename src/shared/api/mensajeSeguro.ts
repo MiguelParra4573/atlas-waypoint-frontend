@@ -14,7 +14,7 @@ const TECNICO = [
   // Tablas y restricciones de la base
   /\b(uk|fk|ck|pk|idx)_[a-z]+|\bSQL\b|duplicate key|violates/i,
   // Valores internos (IN_TRANSIT, NO_SIGNAL) e instantes en bruto
-  /\b(IN_TRANSIT|NO_SIGNAL|LONG_STOP|GEOFENCE_EXIT|DELIVERY_DELAYED|PICO_Y_PLACA|DECOMMISSIONED)\b/,
+  /\b(IN_TRANSIT|NOT_DELIVERED|NO_SIGNAL|LONG_STOP|GEOFENCE_EXIT|DELIVERY_DELAYED|PICO_Y_PLACA|DECOMMISSIONED)\b/,
   /\d{4}-\d{2}-\d{2}T\d{2}|\bnull\b|\bundefined\b/,
   // Textos en inglés del servidor o del navegador
   /\b(failed to|not supported|bad request|internal server error|must not|must be)\b/i,

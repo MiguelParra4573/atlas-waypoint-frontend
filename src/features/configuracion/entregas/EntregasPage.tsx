@@ -21,7 +21,7 @@ import {
   validarVentana,
 } from '../../../shared/validacion'
 import { FormModal } from '../../../shared/ui/FormModal'
-import { etiquetaEstadoEntrega } from '../../../shared/ui/etiquetas'
+import { etiquetaEstadoEntrega, etiquetaMotivoNoEntrega } from '../../../shared/ui/etiquetas'
 import { useToast } from '../../../shared/ui/useToast'
 import { PaginaConfiguracion } from '../PaginaConfiguracion'
 import { CLAVE_CENTROS, listarCentros } from '../centros/centrosApi'
@@ -103,7 +103,16 @@ function columnasEntregas(
     {
       id: 'estado',
       encabezado: 'Estado',
-      celda: (e) => <span className="a-badge is-wa">{etiquetaEstadoEntrega(e.status)}</span>,
+      celda: (e) => (
+        <>
+          <span className={`a-badge ${e.status === 'NOT_DELIVERED' ? 'is-er' : 'is-wa'}`}>
+            {etiquetaEstadoEntrega(e.status)}
+          </span>
+          {e.failureReason && (
+            <span className="muted"> {etiquetaMotivoNoEntrega(e.failureReason)}</span>
+          )}
+        </>
+      ),
     },
     {
       id: 'acciones',

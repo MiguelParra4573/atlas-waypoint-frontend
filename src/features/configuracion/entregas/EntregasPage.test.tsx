@@ -267,6 +267,24 @@ describe('EntregasPage', () => {
     )
   })
 
+  it('una no entregada muestra su motivo, sin acciones y sin filtro propio', async () => {
+    const FALLIDA = {
+      ...ENTREGA,
+      vehicleId: 'v1',
+      status: 'NOT_DELIVERED',
+      failureReason: 'RECIPIENT_ABSENT',
+    }
+    servidor((u) => (u.includes('/deliveries?') ? pagina([FALLIDA]) : undefined))
+    pantalla()
+
+    expect(await screen.findByText('No entregada')).toHaveClass('is-er')
+    expect(screen.getByText('Destinatario ausente')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /vehículo de la entrega/ })).toBeNull()
+    expect(
+      within(screen.getByLabelText('Estado')).queryByRole('option', { name: 'No entregada' }),
+    ).toBeNull()
+  })
+
   it('muestra el 422 de cargoKg cuando la carga excede la capacidad', async () => {
     servidor((_u, metodo) =>
       metodo === 'PUT'
