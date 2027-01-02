@@ -22,6 +22,7 @@ export const CLASE_ICONO = {
   filtros: 'i-sliders',
   gps: 'i-pin',
   guardar: 'i-save',
+  imprimir: 'i-printer',
   ingresar: 'i-log-in',
   liberar: 'i-link-off',
   limpiar: 'i-x',
