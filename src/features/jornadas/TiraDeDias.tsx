@@ -14,22 +14,12 @@ interface Props {
 export function TiraDeDias({ dias, elegido, hoy, cuantas, alElegir }: Props) {
   return (
     <nav className="jornadas__semana" aria-label="Elegir el día">
-      <div className="jornadas__saltos">
-        <Boton
-          icono="volver"
-          tamano="alto"
-          onClick={() => alElegir(sumarDias(elegido, -DIAS_A_LA_VISTA))}
-        >
-          Días anteriores
-        </Boton>
-        <Boton
-          icono="siguiente"
-          tamano="alto"
-          onClick={() => alElegir(sumarDias(elegido, DIAS_A_LA_VISTA))}
-        >
-          Días siguientes
-        </Boton>
-      </div>
+      <Boton
+        icono="volver"
+        className="jornadas__salto"
+        aria-label="Días anteriores"
+        onClick={() => alElegir(sumarDias(elegido, -DIAS_A_LA_VISTA))}
+      />
       <ul className="jornadas__dias">
         {dias.map((dia) => {
           const n = cuantas?.get(dia) ?? 0
@@ -54,6 +44,12 @@ export function TiraDeDias({ dias, elegido, hoy, cuantas, alElegir }: Props) {
           )
         })}
       </ul>
+      <Boton
+        icono="siguiente"
+        className="jornadas__salto"
+        aria-label="Días siguientes"
+        onClick={() => alElegir(sumarDias(elegido, DIAS_A_LA_VISTA))}
+      />
     </nav>
   )
 }
