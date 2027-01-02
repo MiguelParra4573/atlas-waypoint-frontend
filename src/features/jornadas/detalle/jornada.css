@@ -92,7 +92,8 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  height: calc(100dvh - 140px);
+  /* Lo que queda bajo la cabecera: la ruta entera se ve sin desplazar la página. */
+  height: calc(100dvh - 330px);
   min-height: 360px;
   margin: 0;
 }
@@ -247,12 +248,18 @@
 }
 .jornada__paquete {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  gap: 8px;
+}
+.jornada__datos {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0 8px;
+  min-width: 0;
 }
 .jornada__quitar {
-  margin-left: auto;
+  flex: none;
 }
 .jornada__quitar:disabled {
   opacity: 0.35;

@@ -91,11 +91,13 @@ export function ParadaDeRuta({
         {p.packages.map((q) => (
           <li key={q.deliveryId}>
             <div className="jornada__paquete">
-              <strong>{q.code}</strong>
-              <span>{q.recipient}</span>
-              <span className="muted num">
-                {enKilos(q.cargoKg)} · {horaCorta(q.windowStart)}–{horaCorta(q.windowEnd)}
-              </span>
+              <div className="jornada__datos">
+                <strong>{q.code}</strong>
+                <span>{q.recipient}</span>
+                <span className="muted num">
+                  {enKilos(q.cargoKg)} · {horaCorta(q.windowStart)}–{horaCorta(q.windowEnd)}
+                </span>
+              </div>
               {onQuitar && (
                 <button
                   type="button"

@@ -49,7 +49,7 @@ export function ProblemasDeJornada({
   const delVehiculo = problemas.find((p) => esDelVehiculo(p.codigo))?.codigo
   return (
     <section id={ID_PROBLEMAS} className="jornada__problemas" aria-label="Problemas de la ruta">
-      <h2 className="a-cap">{bloquea ? 'No se puede confirmar todavía' : 'Avisos'}</h2>
+      {bloquea && <h2 className="a-cap">No se puede confirmar todavía</h2>}
       <ul>
         {problemas.map((p) => (
           <li key={p.codigo}>
