@@ -25,6 +25,9 @@ const JornadasPage = diferida(() =>
 const PlanificarPage = diferida(() =>
   import('../features/jornadas/planificar/PlanificarPage').then((m) => m.PlanificarPage),
 )
+const JornadaPage = diferida(() =>
+  import('../features/jornadas/detalle/JornadaPage').then((m) => m.JornadaPage),
+)
 const ConfigLayout = diferida(() =>
   import('../features/configuracion/ConfigLayout').then((m) => m.ConfigLayout),
 )
@@ -57,6 +60,7 @@ const pantallas: RouteObject[] = [
               { path: 'vehiculos/:id', element: <VehiculoPage /> },
               { path: 'alertas', element: <AlertasPage /> },
               { path: 'jornadas', element: <JornadasPage /> },
+              { path: 'jornadas/:id', element: <JornadaPage /> },
             ],
           },
           {

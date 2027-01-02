@@ -77,6 +77,15 @@ describe('rutas protegidas', () => {
     expect(await screen.findByRole('heading', { name: titulo })).toBeInTheDocument()
   })
 
+  it('una ruta de reparto se lee con el mismo permiso que la lista', async () => {
+    iniciarSesion('VER_OPERACION')
+    fetchMock.mockImplementation(() => Promise.resolve(respuestaJson({}, 404)))
+
+    abrir('/jornadas/j1')
+
+    expect(await screen.findByRole('heading', { name: 'Esta ruta no existe' })).toBeInTheDocument()
+  })
+
   it('planificar jornadas exige poder gestionar entregas', async () => {
     iniciarSesion('VER_OPERACION')
     abrir('/jornadas/planificar')

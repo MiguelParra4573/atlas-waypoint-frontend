@@ -4,7 +4,7 @@
  */
 export const PANTALLAS_DE_JORNADA: { detalle: boolean; planificar: boolean } = {
   /** `/jornadas/:id`. */
-  detalle: false,
+  detalle: true,
   /** `/jornadas/planificar`. */
   planificar: true,
 }
