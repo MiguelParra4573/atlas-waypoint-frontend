@@ -223,6 +223,7 @@ function Torre() {
         <PanelVehiculos
           vehiculos={lista}
           conteos={conteos}
+          sinSenal={operativos - conSenal}
           filtrado={filtrado}
           ahora={ahora}
           restringidosHoy={restringidosHoy}

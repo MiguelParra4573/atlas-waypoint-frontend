@@ -34,6 +34,7 @@ function Panel({ lista = vehiculos }: { lista?: VehiculoEnVivo[] }) {
     <PanelVehiculos
       vehiculos={lista}
       conteos={{ TODOS: 500, ACTIVE: 500, IDLE: 0, MAINTENANCE: 0, DECOMMISSIONED: 0 }}
+      sinSenal={500}
       filtrado={filtrado}
       ahora={0}
       restringidosHoy={NINGUNO}

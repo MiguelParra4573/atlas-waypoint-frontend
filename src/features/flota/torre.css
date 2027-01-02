@@ -54,25 +54,30 @@
   flex: 1 1 100%;
 }
 
-/* «Estado» toma lo que deje «Más filtros»: los dos caben en una fila. */
-.flota .filtros__fila > .a-field {
-  flex: 1 1 0;
-}
-
-.flota .filtros__mas {
-  padding: 8px;
-}
-
-/* Los totales, con nombre y cifra en una línea y cada uno según su ancho: la lista necesita el
-   alto. */
+/* Los totales, con nombre y cifra en una línea: la lista necesita el alto. «Mantenimiento» pide
+   más ancho que «Disponible». */
 .flota .totales {
-  display: flex;
-  flex-wrap: wrap;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
 
-.flota .totales li {
+.flota__atajos {
+  display: flex;
+  gap: 6px;
+}
+
+.flota__atajos .a-chip {
   flex: 1 1 auto;
+  justify-content: space-between;
+  height: 32px;
+  padding: 0 8px;
+  border-color: var(--border);
+  font-size: 13px;
+}
+
+.flota__atajos .n {
+  color: inherit;
+  font-weight: 600;
 }
 
 .flota .totales__total {
@@ -392,7 +397,8 @@
 }
 
 @media (max-width: 600px) {
-  .flota .totales__total {
+  .flota .totales__total,
+  .flota__atajos .a-chip {
     min-height: 44px;
   }
   .leyenda__plegar {

@@ -4,6 +4,7 @@ import { useFilasNuevas } from '../../shared/ui/useFilasNuevas'
 import { etiquetaEstadoVehiculo, tonoEstadoVehiculo } from '../../shared/ui/etiquetas'
 import { kmhMostrados, nivelDeVelocidad } from '../../shared/velocidad'
 import { entradaDe } from '../../shared/ui/catalogo'
+import { SI } from '../../shared/ui/filtros'
 import { BarraFiltros } from '../../shared/ui/BarraFiltros'
 import { FranjaTotales } from '../../shared/ui/FranjaTotales'
 import { SinResultados } from '../../shared/ui/SinResultados'
@@ -97,11 +98,37 @@ const Fila = memo(function Fila({
   )
 })
 
+/** Filtro de sí o no con cuántos vehículos lo cumplen. */
+function Atajo({
+  nombre,
+  cuantos,
+  puesto,
+  alCambiar,
+}: {
+  nombre: string
+  cuantos: number
+  puesto: boolean
+  alCambiar: (valor: string | null) => void
+}) {
+  return (
+    <button
+      type="button"
+      className="a-chip"
+      aria-pressed={puesto}
+      onClick={() => alCambiar(puesto ? null : SI)}
+    >
+      {nombre} <span className="n">{cuantos}</span>
+    </button>
+  )
+}
+
 interface Props {
   /** Los que dejan pasar los filtros. */
   vehiculos: VehiculoEnVivo[]
   /** Vehículos por estado en toda la flota: no cambian al filtrar. */
   conteos: Record<FiltroEstado, number>
+  /** Operativos sin señal. */
+  sinSenal: number
   filtrado: Filtrado<ParametroDeLaTorre>
   ahora: number
   /** Vehículos con pico y placa hoy, por id. */
@@ -112,6 +139,7 @@ interface Props {
 export function PanelVehiculos({
   vehiculos,
   conteos,
+  sinSenal,
   filtrado,
   ahora,
   restringidosHoy,
@@ -139,6 +167,20 @@ export function PanelVehiculos({
         seleccionado={filtrado.valores.estado}
         alElegir={(estado) => filtrado.cambiar({ estado })}
       />
+      <div className="flota__atajos" role="group" aria-label="Otros filtros">
+        <Atajo
+          nombre="Sin señal"
+          cuantos={sinSenal}
+          puesto={filtrado.valores.sinsenal === SI}
+          alCambiar={(sinsenal) => filtrado.cambiar({ sinsenal })}
+        />
+        <Atajo
+          nombre="Pico y placa hoy"
+          cuantos={restringidosHoy.size}
+          puesto={filtrado.valores.pico === SI}
+          alCambiar={(pico) => filtrado.cambiar({ pico })}
+        />
+      </div>
       <ul className="flota__lista" tabIndex={-1} aria-label="Vehículos">
         {vehiculos.map((v) => (
           <Fila
