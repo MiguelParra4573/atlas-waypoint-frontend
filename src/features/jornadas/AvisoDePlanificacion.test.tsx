@@ -95,7 +95,7 @@ it('fuera de hora solo cuenta los paquetes', async () => {
   expect(await linea()).toBe('Por planificar: 2 paquetes sin ruta')
 })
 
-it('junta dos fechas en la línea y las separa en el detalle', async () => {
+it('junta dos fechas en la línea y dice la de cada ruta en el detalle', async () => {
   respuesta = {
     notices: [
       dia('2027-01-02', { draftWorkdays: [ruta('PBA-0001')] }),
@@ -108,7 +108,9 @@ it('junta dos fechas en la línea y las separa en el detalle', async () => {
     'Para el sábado 2 de enero y el lunes 4 de enero: 1 ruta en borrador · 1 vehículo sin ruta',
   )
   fireEvent.click(screen.getByRole('button', { name: 'Ver detalle' }))
-  expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2)
+  expect(screen.getByRole('link', { name: 'PBA-0001' }).closest('li')).toHaveTextContent(
+    'sábado 2 de enero',
+  )
 })
 
 it('sin nada pendiente no muestra nada', async () => {
@@ -118,7 +120,7 @@ it('sin nada pendiente no muestra nada', async () => {
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })
 
-it('el detalle enlaza las rutas, dice los problemas y limita las placas', async () => {
+it('el detalle enlaza las rutas y dice los problemas, sin listar los vehículos', async () => {
   abrir(true)
   const boton = await screen.findByRole('button', { name: 'Ver detalle' })
   expect(boton).toHaveAttribute('aria-expanded', 'false')
@@ -131,12 +133,19 @@ it('el detalle enlaza las rutas, dice los problemas y limita las placas', async 
   )
   const conProblemas = screen.getByRole('link', { name: 'PBB-0003' }).closest('li')
   expect(conProblemas).toHaveTextContent('Carga de más, Falta el trazo')
-  expect(screen.getByText('PQ-1 · Cliente 1 · Sin ruta')).toBeInTheDocument()
-  expect(screen.getByText('PQ-2 · Cliente 2 · No entregado')).toBeInTheDocument()
+  expect(screen.getByText('PQ-1').closest('li')).toHaveTextContent('Cliente 1Por asignar')
+  expect(screen.getByText('PQ-2').closest('li')).toHaveTextContent('Cliente 2No entregado')
+  expect(screen.queryByText(/^PZZ-/)).not.toBeInTheDocument()
+})
 
-  expect(screen.getAllByText(/^PZZ-/)).toHaveLength(12)
-  fireEvent.click(screen.getByRole('button', { name: 'Ver los 14' }))
-  expect(screen.getAllByText(/^PZZ-/)).toHaveLength(14)
+it('si solo faltan vehículos no ofrece un detalle vacío', async () => {
+  respuesta = {
+    notices: [dia('2027-01-04', { vehiclesWithoutRoute: placas(3) })],
+    unscheduledPackages: [],
+  }
+  abrir()
+  expect(await linea()).toContain('3 vehículos sin ruta')
+  expect(screen.queryByRole('button', { name: 'Ver detalle' })).not.toBeInTheDocument()
 })
 
 it('se oculta hasta mañana y reaparece con más pendientes o con otra fecha', async () => {

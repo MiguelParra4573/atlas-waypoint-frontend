@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { horaCorta } from '../../shared/tiempo'
+import { EnlaceInterno } from '../../shared/ui/EnlaceInterno'
 import { EtiquetaDeEstado } from '../../shared/ui/EtiquetaDeEstado'
 import { PANTALLAS_DE_JORNADA } from './pantallas'
 import { enKilometros, enKilos, problemasDe } from './problemas'
@@ -10,6 +11,8 @@ const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? un
 export function FilaJornada({ jornada: j }: { jornada: ResumenJornada }) {
   const problemas = problemasDe(j)
   const { plate, capacityKg } = j.vehicle
+  const conHoja =
+    PANTALLAS_DE_JORNADA.detalle && (j.status === 'CONFIRMED' || j.status === 'IN_PROGRESS')
   const datos = [
     [
       'Recorrido',
@@ -53,6 +56,18 @@ export function FilaJornada({ jornada: j }: { jornada: ResumenJornada }) {
           </div>
         ))}
       </dl>
+      {conHoja && (
+        <div className="jornadas__hoja">
+          <EnlaceInterno
+            a={`/jornadas/${j.id}/hoja`}
+            icono="imprimir"
+            tamano="sm"
+            aria-label={`Hoja de ruta de ${plate}`}
+          >
+            Hoja de ruta
+          </EnlaceInterno>
+        </div>
+      )}
       {problemas.length > 0 && (
         <ul className="jornadas__problemas" aria-label={`Problemas de ${plate}`}>
           {problemas.map((p) => (

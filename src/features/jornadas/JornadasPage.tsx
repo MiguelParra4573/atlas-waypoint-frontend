@@ -79,7 +79,8 @@ function Jornadas() {
   const filtros = filtrado.hayFiltros
   const nombreDelDia = diaLargo(dia)
   const planificable = PANTALLAS_DE_JORNADA.planificar && puedePlanificar
-  const imprimible = PANTALLAS_DE_JORNADA.detalle && delDia.some((j) => j.status === 'CONFIRMED')
+  // Siempre a la vista: sin rutas confirmadas, la propia pantalla lo explica.
+  const imprimible = PANTALLAS_DE_JORNADA.detalle
 
   return (
     <section className="pagina jornadas">
@@ -91,7 +92,7 @@ function Jornadas() {
             <>
               {imprimible && (
                 <EnlaceInterno a={`/jornadas/hojas?dia=${dia}`} icono="imprimir" tamano="alto">
-                  Imprimir hojas
+                  Hojas de ruta
                 </EnlaceInterno>
               )}
               {planificable && (

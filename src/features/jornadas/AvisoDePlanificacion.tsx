@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { hoyEnQuito } from '../../shared/tiempo'
 import { Boton } from '../../shared/ui/Boton'
 import { EnlaceInterno } from '../../shared/ui/EnlaceInterno'
+import { EtiquetaDeEstado } from '../../shared/ui/EtiquetaDeEstado'
 import { useTienePermiso } from '../auth/sessionStore'
 import './avisoDePlanificacion.css'
 import { leerOculto, ocultarPorHoy, sigueOculto, type Pendientes } from './avisoOculto'
@@ -11,8 +12,6 @@ import { useAvisos } from './jornadasQueries'
 import { PANTALLAS_DE_JORNADA } from './pantallas'
 import { problemasDe } from './problemas'
 import type { AvisoDelDia, AvisosDeJornada, ProblemaJornada, RutaPendiente } from './types'
-
-const PLACAS_A_LA_VISTA = 12
 
 const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
@@ -56,60 +55,42 @@ const enPalabras = (issues: ProblemaJornada[]) =>
     .map((p) => p.texto)
     .join(', ')
 
-function Ruta({ ruta, nota }: { ruta: RutaPendiente; nota?: string }) {
-  return (
-    <li>
-      <Link to={`/jornadas/${ruta.id}`}>{ruta.plate}</Link> · {ruta.centerName}
-      {nota && ` · ${nota}`}
-    </li>
-  )
+interface PorRevisar {
+  ruta: RutaPendiente
+  fecha: string
+  /** Sin problemas, la ruta está en borrador. */
+  problemas?: string
 }
 
-function SinRuta({ vehiculos }: { vehiculos: AvisoDelDia['vehiclesWithoutRoute'] }) {
-  const [todos, setTodos] = useState(false)
-  const visibles = todos ? vehiculos : vehiculos.slice(0, PLACAS_A_LA_VISTA)
-  return (
-    <>
-      <h3>Vehículos sin ruta</h3>
-      <ul className="aviso-plan__placas">
-        {visibles.map((v) => (
-          <li key={v.id}>{v.plate}</li>
-        ))}
-      </ul>
-      {visibles.length < vehiculos.length && (
-        <Boton icono="desplegar" tamano="sm" onClick={() => setTodos(true)}>
-          Ver los {vehiculos.length}
-        </Boton>
-      )}
-    </>
-  )
-}
+const porRevisar = (dias: AvisoDelDia[]): PorRevisar[] =>
+  dias.flatMap((d) => [
+    ...d.workdaysWithIssues.map((r) => ({
+      ruta: r,
+      fecha: d.date,
+      problemas: enPalabras(r.issues),
+    })),
+    ...d.draftWorkdays.map((r) => ({ ruta: r, fecha: d.date })),
+  ])
 
-function Dia({ dia, conFecha }: { dia: AvisoDelDia; conFecha: boolean }) {
+function Rutas({ rutas, conFecha }: { rutas: PorRevisar[]; conFecha: boolean }) {
   return (
     <section>
-      {conFecha && <h2>{diaLargo(dia.date)}</h2>}
-      {dia.draftWorkdays.length > 0 && (
-        <>
-          <h3>Rutas en borrador</h3>
-          <ul>
-            {dia.draftWorkdays.map((r) => (
-              <Ruta key={r.id} ruta={r} />
-            ))}
-          </ul>
-        </>
-      )}
-      {dia.workdaysWithIssues.length > 0 && (
-        <>
-          <h3>Rutas con problemas</h3>
-          <ul>
-            {dia.workdaysWithIssues.map((r) => (
-              <Ruta key={r.id} ruta={r} nota={enPalabras(r.issues)} />
-            ))}
-          </ul>
-        </>
-      )}
-      {dia.vehiclesWithoutRoute.length > 0 && <SinRuta vehiculos={dia.vehiclesWithoutRoute} />}
+      <h2>Rutas por revisar</h2>
+      <ul>
+        {rutas.map(({ ruta, fecha, problemas }) => (
+          <li key={ruta.id}>
+            <Link to={`/jornadas/${ruta.id}`}>{ruta.plate}</Link>
+            <span className="aviso-plan__dato">
+              {conFecha ? `${diaLargo(fecha)} · ${ruta.centerName}` : ruta.centerName}
+            </span>
+            {problemas ? (
+              <span className="a-badge is-er">{problemas}</span>
+            ) : (
+              <EtiquetaDeEstado catalogo="jornada" codigo="DRAFT" />
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -117,11 +98,15 @@ function Dia({ dia, conFecha }: { dia: AvisoDelDia; conFecha: boolean }) {
 function Paquetes({ paquetes }: { paquetes: AvisosDeJornada['unscheduledPackages'] }) {
   return (
     <section>
-      <h3>Paquetes sin ruta</h3>
+      <h2>Paquetes sin ruta</h2>
       <ul>
         {paquetes.map((p) => (
           <li key={p.deliveryId}>
-            {p.code} · {p.recipient} · {p.reason === 'FREE' ? 'Sin ruta' : 'No entregado'}
+            <strong>{p.code}</strong>
+            <span className="aviso-plan__dato">{p.recipient}</span>
+            <span className={`a-badge ${p.reason === 'FREE' ? 'is-ne' : 'is-wa'}`}>
+              {p.reason === 'FREE' ? 'Por asignar' : 'No entregado'}
+            </span>
           </li>
         ))}
       </ul>
@@ -145,6 +130,9 @@ export function AvisoDePlanificacion({ flotante = false }: { flotante?: boolean 
   const paquetes = data.unscheduledPackages
   if (dias.length === 0 && paquetes.length === 0) return null
   const pendientes = contar(dias, paquetes.length)
+  const rutas = porRevisar(dias)
+  // De los vehículos sin ruta basta la cifra: nombrar media flota no ayuda a decidir.
+  const hayDetalle = rutas.length + paquetes.length > 0
   const hoy = hoyEnQuito()
   if (sigueOculto(oculto, hoy, pendientes)) return null
 
@@ -160,15 +148,17 @@ export function AvisoDePlanificacion({ flotante = false }: { flotante?: boolean 
         <span className="i i-alert" aria-hidden="true" />
         <p role="status">{enUnaLinea(pendientes)}</p>
         <div className="aviso-plan__acciones">
-          <Boton
-            icono="desplegar"
-            tamano="sm"
-            aria-expanded={abierto}
-            aria-controls={idDetalle}
-            onClick={() => setAbierto(!abierto)}
-          >
-            Ver detalle
-          </Boton>
+          {hayDetalle && (
+            <Boton
+              icono="desplegar"
+              tamano="sm"
+              aria-expanded={abierto}
+              aria-controls={idDetalle}
+              onClick={() => setAbierto(!abierto)}
+            >
+              Ver detalle
+            </Boton>
+          )}
           {/* Jornadas ya tiene su «Planificar» en la cabecera. */}
           {flotante && puedePlanificar && PANTALLAS_DE_JORNADA.planificar && (
             <EnlaceInterno a="/jornadas/planificar" icono="crear" tamano="sm">
@@ -180,12 +170,10 @@ export function AvisoDePlanificacion({ flotante = false }: { flotante?: boolean 
           </Boton>
         </div>
       </div>
-      <div id={idDetalle} className="aviso-plan__detalle" hidden={!abierto}>
+      <div id={idDetalle} className="aviso-plan__detalle" hidden={!(abierto && hayDetalle)}>
         {abierto && (
           <>
-            {dias.map((d) => (
-              <Dia key={d.date} dia={d} conFecha={dias.length > 1} />
-            ))}
+            {rutas.length > 0 && <Rutas rutas={rutas} conFecha={dias.length > 1} />}
             {paquetes.length > 0 && <Paquetes paquetes={paquetes} />}
           </>
         )}

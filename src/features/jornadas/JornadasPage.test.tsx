@@ -195,21 +195,27 @@ it.each([
   expect(screen.queryByRole('link', { name: 'Planificar' }) !== null).toBe(planifica)
 })
 
-it('con alguna ruta confirmada en el día, ofrece imprimir las hojas', async () => {
+it('ofrece siempre las hojas del día y la de cada ruta confirmada', async () => {
+  jornadas.forEach((j) => (j.status = 'CONFIRMED'))
+  const uno = jornadas.find((j) => j.date === '2027-01-04')!
   abrir('/jornadas?dia=2027-01-04')
 
-  expect(await screen.findByRole('link', { name: 'Imprimir hojas' })).toHaveAttribute(
+  expect(
+    await screen.findByRole('link', { name: `Hoja de ruta de ${uno.vehicle.plate}` }),
+  ).toHaveAttribute('href', `/jornadas/${uno.id}/hoja`)
+  expect(screen.getByRole('link', { name: 'Hojas de ruta' })).toHaveAttribute(
     'href',
     '/jornadas/hojas?dia=2027-01-04',
   )
 })
 
-it('sin ninguna confirmada no ofrece imprimir', async () => {
+it('un borrador no ofrece su hoja en la lista', async () => {
   jornadas.forEach((j) => (j.status = 'DRAFT'))
   abrir('/jornadas?dia=2027-01-04')
 
   await screen.findByRole('list', { name: 'Rutas del día' })
-  expect(screen.queryByRole('link', { name: 'Imprimir hojas' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /^Hoja de ruta de/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Hojas de ruta' })).toBeInTheDocument()
 })
 
 it('avisa entre la cabecera y los días lo que falta planificar', async () => {

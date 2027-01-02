@@ -29,7 +29,10 @@
   transform: rotate(180deg);
 }
 .aviso-plan__detalle {
-  max-height: min(50vh, 360px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 0 32px;
+  max-height: min(40vh, 260px);
   overflow-y: auto;
   padding: 0 12px 12px;
   border-top: 1px solid var(--border);
@@ -38,18 +41,24 @@
 .aviso-plan__detalle[hidden] {
   display: none;
 }
-.aviso-plan__detalle h2,
-.aviso-plan__detalle h3 {
-  margin: 12px 0 4px;
-  font-size: 14px;
-}
 .aviso-plan__detalle h2 {
-  font-size: 16px;
+  margin: 12px 0 4px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
 }
 .aviso-plan__detalle ul {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.aviso-plan__detalle li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  border-top: 1px solid var(--border);
 }
 .aviso-plan__detalle a {
   display: inline-flex;
@@ -57,12 +66,9 @@
   min-height: 32px;
   font-weight: 600;
 }
-.aviso-plan__detalle .aviso-plan__placas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-bottom: 8px;
-  font-family: var(--f-mono);
+.aviso-plan__dato {
+  min-width: 0;
+  color: var(--text-2);
 }
 
 /* Sobre el mapa: por encima de sus capas y sin encogerlo. */
