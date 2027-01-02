@@ -26,8 +26,12 @@ function iniciarSesion(...permisos: string[]) {
 describe('rutas protegidas', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
-    fetchMock.mockImplementation(() =>
-      Promise.resolve(respuestaJson({ items: [], page: 0, size: 20, total: 0 })),
+    fetchMock.mockImplementation((url) =>
+      Promise.resolve(
+        respuestaJson(
+          String(url).includes('/workdays') ? [] : { items: [], page: 0, size: 20, total: 0 },
+        ),
+      ),
     )
     useSessionStore.getState().clear()
   })
@@ -64,6 +68,7 @@ describe('rutas protegidas', () => {
   it.each([
     ['/flota', 'Torre de control'],
     ['/alertas', 'Alertas'],
+    ['/jornadas', 'Jornadas'],
   ])('con VER_OPERACION muestra %s', async (ruta, titulo) => {
     iniciarSesion('VER_OPERACION')
 
