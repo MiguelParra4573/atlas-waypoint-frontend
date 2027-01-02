@@ -555,3 +555,15 @@ it('el último paquete no se quita: explica que hay que cancelar la jornada', as
   await screen.findByText('Cancelada')
   expect(escrituras.map((e) => e.ruta)).toEqual(['/workdays/j1/cancel'])
 })
+
+it('confirmada con exceso de peso, dice qué hacer y no ofrece reintentar ni quitar', async () => {
+  servidor = { ...servidor, status: 'CONFIRMED', totalKg: 1200 }
+  abrir()
+
+  const problemas = await screen.findByRole('region', { name: 'Problemas de la ruta' })
+  expect(problemas).toHaveTextContent(
+    'Cambia de vehículo o reabre la jornada para quitar paquetes.',
+  )
+  expect(within(problemas).getByRole('button', { name: 'Cambiar vehículo' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Quitar el paquete/ })).not.toBeInTheDocument()
+})

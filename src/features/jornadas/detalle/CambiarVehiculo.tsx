@@ -13,10 +13,11 @@ import type { Cambio } from './useCambios'
 interface Props {
   jornada: Jornada
   hacer: (cambio: Cambio) => Promise<Jornada>
+  onCambiado: (placa: string) => void
   onCerrar: () => void
 }
 
-export function CambiarVehiculo({ jornada: j, hacer, onCerrar }: Props) {
+export function CambiarVehiculo({ jornada: j, hacer, onCambiado, onCerrar }: Props) {
   const [elegido, setElegido] = useState<string | null>(null)
   const vehiculos = useQuery({
     queryKey: [...CLAVE_ENTREGAS, 'vehiculos'],
@@ -25,7 +26,7 @@ export function CambiarVehiculo({ jornada: j, hacer, onCerrar }: Props) {
   const cambio = useMutation({
     mutationFn: (vehicleId: string) =>
       hacer((version) => cambiarVehiculo(j.id, version, vehicleId)),
-    onSuccess: onCerrar,
+    onSuccess: (nueva) => onCambiado(nueva.vehicle.plate),
   })
   const errores = cambio.error ? erroresDeFormulario(cambio.error) : null
   const opciones = (vehiculos.data ?? [])
@@ -48,6 +49,8 @@ export function CambiarVehiculo({ jornada: j, hacer, onCerrar }: Props) {
       textoGuardar="Cambiar"
       iconoGuardar="asignar"
       guardando={cambio.isPending}
+      // Cerrar a medias perdería la respuesta; la petición tiene tope de tiempo.
+      bloqueado={cambio.isPending}
       guardarDeshabilitado={elegido === null}
       error={errores?.general ?? null}
       onCerrar={onCerrar}

@@ -95,6 +95,8 @@ export function AgregarPaquete({ jornada: j, hacer, onAgregado, onCerrar }: Prop
       textoGuardar="Agregar"
       iconoGuardar="crear"
       guardando={envio.isPending}
+      // Cerrar a medias perdería los errores; la petición tiene tope de tiempo.
+      bloqueado={envio.isPending}
       error={general || null}
       onCerrar={onCerrar}
       onGuardar={() => envio.mutate(aEnviar(valores, punto))}

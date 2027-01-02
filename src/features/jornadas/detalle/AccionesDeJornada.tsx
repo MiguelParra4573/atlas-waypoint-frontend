@@ -6,11 +6,13 @@ import { diaLargo } from '../dias'
 import type { Jornada } from '../types'
 import type { Paso } from './jornadaApi'
 import { ID_PROBLEMAS } from './ProblemasDeJornada'
-import { impideConfirmar, type Acciones } from './reglas'
+import type { Acciones } from './reglas'
 
 interface Props {
   jornada: Jornada
   acciones: Acciones
+  /** Algún problema no deja confirmar; el bloque de problemas dice cuál. */
+  impedida: boolean
   /** Hay un cambio sin terminar: por ahora no se pide otro. */
   ocupado: boolean
   /** Falso si el cambio de vehículo ya se ofrece junto a su problema. */
@@ -22,13 +24,13 @@ interface Props {
 export function AccionesDeJornada({
   jornada: j,
   acciones,
+  impedida,
   ocupado,
   conVehiculo,
   onPaso,
   onCambiarVehiculo,
 }: Props) {
   const [preguntando, setPreguntando] = useState<'confirm' | 'cancel' | null>(null)
-  const impedida = j.issues.some(impideConfirmar) || j.route.status === 'MISSING'
   const exceso = j.route.overtimeMinutes
 
   const dar = async (paso: Paso) => {

@@ -24,7 +24,14 @@ import { ListaDeParadas } from './ListaDeParadas'
 import { MapaDeRuta } from './MapaDeRuta'
 import { ProblemasDeJornada } from './ProblemasDeJornada'
 import { QuitarPaquete } from './QuitarPaquete'
-import { accionesDe, enOrden, esDelVehiculo, totalDePaquetes } from './reglas'
+import {
+  accionesDe,
+  enOrden,
+  esDelVehiculo,
+  impideConfirmar,
+  problemasDeLaJornada,
+  totalDePaquetes,
+} from './reglas'
 import { ResumenDeRuta } from './ResumenDeRuta'
 import { SinJornada } from './SinJornada'
 import { useCambios } from './useCambios'
@@ -90,7 +97,7 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
     if (nueva.route.status === 'READY') avisar('Trazo calculado')
     else avisar('Seguimos sin poder trazar la ruta. Inténtalo en un momento.', 'error')
   }
-  const vehiculoEnProblemas = j.issues.some(esDelVehiculo)
+  const problemas = problemasDeLaJornada(j)
 
   const [agregando, setAgregando] = useState(false)
   const [quitando, setQuitando] = useState<PaqueteDeParada | null>(null)
@@ -120,8 +127,9 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
             <AccionesDeJornada
               jornada={j}
               acciones={acciones}
+              impedida={problemas.some((p) => impideConfirmar(p.codigo))}
               ocupado={ocupado}
-              conVehiculo={!vehiculoEnProblemas}
+              conVehiculo={!problemas.some((p) => esDelVehiculo(p.codigo))}
               onPaso={dar}
               onCambiarVehiculo={() => setCambiandoVehiculo(true)}
             />
@@ -136,8 +144,8 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
       <ResumenDeRuta jornada={j} recalculando={recalculando} />
       <ProblemasDeJornada
         jornada={j}
-        editable={acciones.editar}
-        porConfirmar={acciones.confirmar}
+        problemas={problemas}
+        acciones={acciones}
         ocupado={ocupado}
         onReintentarTrazo={acciones.editar ? () => void reintentar() : undefined}
         onCambiarVehiculo={acciones.cambiarVehiculo ? () => setCambiandoVehiculo(true) : undefined}
@@ -184,7 +192,15 @@ function Ruta({ jornada: j, sinActualizar }: { jornada: Jornada; sinActualizar: 
         </section>
       </div>
       {cambiandoVehiculo && (
-        <CambiarVehiculo jornada={j} hacer={hacer} onCerrar={() => setCambiandoVehiculo(false)} />
+        <CambiarVehiculo
+          jornada={j}
+          hacer={hacer}
+          onCerrar={() => setCambiandoVehiculo(false)}
+          onCambiado={(placa) => {
+            setCambiandoVehiculo(false)
+            avisar(`La ruta pasa a ${placa}`)
+          }}
+        />
       )}
       {agregando && (
         <AgregarPaquete

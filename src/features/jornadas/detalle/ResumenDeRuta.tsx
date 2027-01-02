@@ -3,8 +3,6 @@ import { enKilometros, enKilos } from '../problemas'
 import type { Jornada } from '../types'
 import { totalDePaquetes } from './reglas'
 
-const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
-
 interface Dato {
   nombre: string
   valor: string
@@ -47,7 +45,7 @@ export function ResumenDeRuta({
   ]
   return (
     <>
-      <dl className="jornada__resumen" aria-label={cuantos(j.stops.length, 'parada', 'paradas')}>
+      <dl className="jornada__resumen" aria-label="Resumen de la ruta">
         {datos.map((d) => (
           <div key={d.nombre} className={d.delTrazo && recalculando ? 'jornada__viejo' : undefined}>
             <dt>{d.nombre}</dt>

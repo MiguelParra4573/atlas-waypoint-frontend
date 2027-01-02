@@ -1,5 +1,5 @@
 /* Lo que se decide sobre una ruta sin tocar la pantalla ni la red. */
-import type { DatosDeProblemas } from '../problemas'
+import { problemasDe } from '../problemas'
 import type { EstadoJornada, Jornada, Parada } from '../types'
 
 export interface Acciones {
@@ -23,13 +23,15 @@ export function accionesDe(estado: EstadoJornada, puedeGestionar: boolean): Acci
   }
 }
 
-export const datosDeProblemas = (j: Jornada): DatosDeProblemas => ({
-  issues: j.issues,
-  vehicle: j.vehicle,
-  totalKg: j.totalKg,
-  routeStatus: j.route.status,
-  overtimeMinutes: j.route.overtimeMinutes,
-})
+/** Los mismos problemas que dice la lista, sacados de la jornada completa. */
+export const problemasDeLaJornada = (j: Jornada) =>
+  problemasDe({
+    issues: j.issues,
+    vehicle: j.vehicle,
+    totalKg: j.totalKg,
+    routeStatus: j.route.status,
+    overtimeMinutes: j.route.overtimeMinutes,
+  })
 
 /** Pasarse de hora avisa; lo demás no deja confirmar. */
 export const impideConfirmar = (codigo: string) => codigo !== 'OVERTIME'
