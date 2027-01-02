@@ -193,7 +193,7 @@ describe('Configuración', () => {
 
       expect(screen.getByRole('heading', { name: titulo, level: 1 })).toBeInTheDocument()
       expect(screen.getByRole('navigation', { name: 'Migas de pan' })).toHaveTextContent(
-        `Configuración / ${grupo} / ${titulo}`,
+        `Configuración${grupo}${titulo}`,
       )
     },
   )
